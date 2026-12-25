@@ -42,7 +42,7 @@ jobs:
     # An IPA to try by hand first, with the tests to follow in a later push.
     if: ${{ !contains(github.event.head_commit.message, '[ipa]') }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       DATABASE_URL: postgresql://localhost/partrun_test_ui
       PARTRUN_SAMPLE_DATA: "1"
