@@ -1,0 +1,36 @@
+services:
+  db:
+    build:
+      context: ./deploy
+      dockerfile: postgres.Dockerfile
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: partrun
+      POSTGRES_PASSWORD: ${PARTRUN_POSTGRES_ADMIN_PASSWORD:?Set a separate random PostgreSQL admin password}
+      PARTRUN_DB_PASSWORD: ${PARTRUN_DB_PASSWORD:?Set a random URL-safe PARTRUN_DB_PASSWORD}
+    volumes:
+      - partrun_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U partrun -d partrun"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./server
+    environment:
+      DATABASE_URL: postgresql://partrun:${PARTRUN_DB_PASSWORD:?Set PARTRUN_DB_PASSWORD}@db/partrun
+      # Where the source of your version is, if you changed the server.
+      PARTRUN_SOURCE_URL: ${PARTRUN_SOURCE_URL:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18771:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+volumes:
+  partrun_db:

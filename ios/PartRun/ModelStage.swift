@@ -1,0 +1,216 @@
+import CryptoKit
+import RealityKit
+import SwiftUI
+
+/// Downloaded models by SHA-256. Kept for offline use, and left out of backups because the server has them.
+enum ModelFiles {
+    private static func url(_ sha: String) throws -> URL {
+        guard sha.count == 64, sha.allSatisfy(\.isHexDigit) else { throw ModelBundle.Issue.damaged }
+        var folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                 appropriateFor: nil, create: true).appending(path: "PartRun/Models")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        return folder.appending(path: sha + ".prm")
+    }
+
+    static func matches(_ data: Data, _ sha: String) -> Bool {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() == sha.lowercased()
+    }
+
+    nonisolated static func read(_ sha: String) async -> Data? {
+        guard let url = try? url(sha), let data = try? Data(contentsOf: url), matches(data, sha) else { return nil }
+        return data
+    }
+
+    /// Saves one model and removes those no project uses any more.
+    nonisolated static func save(_ data: Data, as sha: String, keeping current: Set<String>) async throws {
+        guard matches(data, sha) else { throw ModelBundle.Issue.damaged }
+        let url = try url(sha)
+        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        let folder = url.deletingLastPathComponent()
+        for file in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        where file.pathExtension == "prm" && file != url && !current.contains(file.deletingPathExtension().lastPathComponent) {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+}
+
+/// A bundle with its meshes ready to draw.
+struct LoadedModel {
+    /// Copies share a mesh, unless one is mirrored or stretched.
+    struct Shape: Hashable {
+        let mesh: Int
+        let baked: ModelBundle.Placement?
+
+        init(_ piece: ModelBundle.Piece) {
+            mesh = piece.mesh
+            baked = piece.placement.isRigid ? nil : piece.placement
+        }
+    }
+
+    let sha: String
+    let bundle: ModelBundle
+    let shapes: [Shape: MeshResource]
+
+    /// Reads, shades and uploads the meshes away from the main thread.
+    nonisolated static func build(_ data: Data, sha: String) async throws -> LoadedModel {
+        let bundle = try ModelBundle(data)
+        var shapes: [Shape: MeshResource] = [:]
+        for shape in Set(bundle.pieces.map(Shape.init)) where bundle.meshes[shape.mesh].triangles > 0 {
+            try Task.checkCancellation()
+            let mesh = bundle.meshes[shape.mesh]
+            let geometry = bundle.geometry(mesh, baking: shape.baked)
+            var descriptor = MeshDescriptor(name: mesh.name)
+            descriptor.positions = MeshBuffers.Positions(geometry.positions)
+            descriptor.normals = MeshBuffers.Normals(geometry.normals)
+            descriptor.primitives = .triangles(geometry.indices)
+            shapes[shape] = try await MeshResource(from: [descriptor])
+        }
+        return LoadedModel(sha: sha, bundle: bundle, shapes: shapes)
+    }
+}
+
+extension AppModel {
+    /// The project's model: already open, saved on this iPhone, or downloaded.
+    func loadModel(_ build: Build) async throws -> LoadedModel {
+        guard let sha = build.model?.sha256 else { throw PartRunError.rejected }
+        if let loadedModel, loadedModel.sha == sha { return loadedModel }
+        var data = await ModelFiles.read(sha)
+        if data == nil {
+            guard let session else { throw PartRunError.unauthorized }
+            let fresh = try await API(session.endpoint.absoluteString).model(project: build.projectID, token: session.token)
+            // The agent can replace the model between the last sync and now. The next sync brings its new hash.
+            guard ModelFiles.matches(fresh, sha) else {
+                Task { await sync() }
+                throw ModelBundle.Issue.damaged
+            }
+            try? await ModelFiles.save(fresh, as: sha, keeping: Set(builds.compactMap(\.model?.sha256)))
+            data = fresh
+        }
+        guard let data else { throw PartRunError.storage }
+        let loaded = try await LoadedModel.build(data, sha: sha)
+        loadedModel = loaded
+        return loaded
+    }
+}
+
+/// The RealityKit scene. It owns the camera, so a drag redraws the model without redrawing any view.
+@MainActor
+final class ModelStage {
+    let loaded: LoadedModel
+    let root = Entity()
+    var camera = OrbitCamera()
+    /// The view's size in points.
+    var size = CGSize.zero
+    /// The engineer moved the camera, so layout changes leave it alone.
+    var moved = false
+
+    private let eye = PerspectiveCamera()
+    private let pieces: [ModelEntity?]
+    /// The model's millimetres and Z up, in RealityKit's metres and Y up.
+    private static let world = simd_quatf(angle: -.pi / 2, axis: [1, 0, 0])
+
+    init(_ loaded: LoadedModel) {
+        self.loaded = loaded
+        let bundle = loaded.bundle, model = Entity()
+        model.transform = Transform(scale: .init(repeating: 0.001), rotation: Self.world)
+        pieces = bundle.pieces.map { piece in
+            guard let mesh = loaded.shapes[LoadedModel.Shape(piece)] else { return nil }
+            let entity = ModelEntity(mesh: mesh)
+            entity.transform = Self.place(piece, exploded: false)
+            model.addChild(entity)
+            return entity
+        }
+        // Lit from over the shoulder, so the side in view is never the dark one.
+        let light = DirectionalLight()
+        light.light.intensity = 1300
+        light.orientation = simd_quatf(angle: -0.5, axis: [1, 0, 0]) * simd_quatf(angle: -0.4, axis: [0, 1, 0])
+        eye.addChild(light)
+        root.addChild(model)
+        root.addChild(eye)
+        camera.reach = max(1, bundle.bounds(of: bundle.pieces.indices, exploded: false).radius)
+    }
+
+    private static func place(_ piece: ModelBundle.Piece, exploded: Bool) -> Transform {
+        let p = piece.placement, offset = p.offset + (exploded ? piece.explode : .zero)
+        guard p.isRigid else { return Transform(translation: offset) }
+        let turn = simd_float3x3(rows: [p.rows.0, p.rows.1, p.rows.2])
+        return Transform(rotation: simd_quatf(turn), translation: offset)
+    }
+
+    func explode(_ exploded: Bool, duration: TimeInterval) {
+        for (piece, entity) in zip(loaded.bundle.pieces, pieces) where piece.explode != .zero {
+            guard let entity else { continue }
+            move(entity, to: Self.place(piece, exploded: exploded), duration: duration)
+        }
+    }
+
+    /// Points the scene's camera where `camera` says.
+    func aim(duration: TimeInterval = 0) {
+        func world(_ p: SIMD3<Float>) -> SIMD3<Float> { Self.world.act(p) * 0.001 }
+        let goal = Entity()
+        goal.look(at: world(camera.target), from: world(camera.position), relativeTo: nil)
+        eye.camera.fieldOfViewInDegrees = OrbitCamera.fieldOfView * 180 / .pi
+        eye.camera.fieldOfViewOrientation = .vertical
+        eye.camera.near = max(0.0005, (camera.distance - camera.reach * 3) * 0.001)
+        eye.camera.far = (camera.distance + camera.reach * 8) * 0.001
+        move(eye, to: goal.transform, duration: duration)
+    }
+
+    private func move(_ entity: Entity, to transform: Transform, duration: TimeInterval) {
+        entity.stopAllAnimations()
+        if duration > 0 {
+            entity.move(to: transform, relativeTo: entity.parent, duration: duration, timingFunction: .easeInOut)
+        } else {
+            entity.transform = transform
+        }
+    }
+
+    func paint(_ looks: [ModelParts.Look?], dark: Bool) {
+        let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+        func material(_ color: Color, metallic: Float = 0, opacity: Float? = nil) -> PhysicallyBasedMaterial {
+            var result = PhysicallyBasedMaterial()
+            result.baseColor = .init(tint: UIColor(color).resolvedColor(with: traits))
+            result.roughness = 0.6
+            result.metallic = .init(floatLiteral: metallic)
+            if let opacity {
+                result.blending = .transparent(opacity: .init(floatLiteral: opacity))
+                // Highlights ignore the opacity and would wash a faint piece out to white.
+                result.specular = 0.0
+                result.roughness = 1.0
+            }
+            return result
+        }
+        let printed = material(Palette.modelPrinted), bought = material(Palette.modelBought, metallic: 0.4)
+        let reference = material(Palette.modelReference), focus = material(Palette.action)
+        let waiting = material(Palette.modelWaiting, opacity: 0.35), faded = material(Palette.modelWaiting, opacity: 0.12)
+        for (i, entity) in pieces.enumerated() {
+            guard let entity else { continue }
+            entity.isEnabled = looks[i] != nil
+            switch looks[i] {
+            case .solid:
+                switch loaded.bundle.pieces[i].kind {
+                case .printed: entity.model?.materials = [printed]
+                case .bought: entity.model?.materials = [bought]
+                case .reference: entity.model?.materials = [reference]
+                }
+            case .waiting: entity.model?.materials = [waiting]
+            case .focus: entity.model?.materials = [focus]
+            case .faded: entity.model?.materials = [faded]
+            case nil: break
+            }
+        }
+    }
+
+    /// The piece under a point of the view. What's pointed out wins over the faint pieces in front of it.
+    func piece(at point: CGPoint, looks: [ModelParts.Look?], exploded: Bool) -> Int? {
+        guard size.width > 0, size.height > 0 else { return nil }
+        let ray = camera.ray(x: Float(point.x / size.width) * 2 - 1, y: 1 - Float(point.y / size.height) * 2,
+                             aspect: Float(size.width / size.height))
+        return loaded.bundle.hit(ray, exploded: exploded) { looks[$0] == .focus }
+            ?? loaded.bundle.hit(ray, exploded: exploded) { looks[$0] != nil }
+    }
+}

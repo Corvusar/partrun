@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "partrun"
+dynamic = ["version"]
+description = "Read hardware project BOMs and stock, and propose BOM changes, from a terminal or an AI agent."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+keywords = ["bom", "hardware", "inventory", "mcp", "agents"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Manufacturing",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = ["httpx>=0.27,<1", "pydantic>=2.7,<3", "typer>=0.15,<1"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.0,<3"]
+
+[project.scripts]
+partrun = "partrun.cli:app"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.hatch.version]
+path = "src/partrun/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/partrun"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE"]

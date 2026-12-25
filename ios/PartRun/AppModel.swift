@@ -1,0 +1,542 @@
+import Foundation
+import Network
+import Observation
+import UIKit
+
+@MainActor
+@Observable
+final class AppModel {
+    struct Recovery: Identifiable {
+        let id = UUID()
+        let key: String
+    }
+
+    enum SyncStatus: Equatable {
+        case paused, syncing, offline, current
+    }
+
+    private(set) var session: StoredSession?
+    private(set) var state = OfflineState() {
+        didSet {
+            guard state != oldValue else { return }
+            refresh()
+            if state.relay != oldValue.relay { refreshConversations() }
+            countWaiting()
+        }
+    }
+    /// Derived from `state` once per change, so list rows never filter while drawing.
+    private(set) var parts: [PartStatus] = []
+    private(set) var projects: [Project] = []
+    /// Changes agents proposed, as the queued edits leave them.
+    private(set) var proposals: [Proposal] = []
+    /// Saved shops and the run through them, as the queued edits leave them.
+    private(set) var shops: [Shop] = []
+    private(set) var itinerary = Itinerary(shops: [], stops: [], parts: [])
+    /// Print and build plans, as the queued edits leave them.
+    private(set) var builds: [Build] = []
+    /// One per live project with a plan or a printed part, read against its BOM lines.
+    private(set) var workshops: [Workshop] = []
+    /// Every project's exchanges with its agent, rebuilt only when the relay or the connection changes.
+    private(set) var conversations: [UUID: [Exchange]] = [:]
+    /// Questions, approvals and proposals that wait for the engineer. The Agent tab shows the count.
+    private(set) var waitingOnEngineer = 0
+    private(set) var busy = false
+    private(set) var syncing = false
+    var connected = false {
+        didSet { if connected != oldValue { refreshConversations() } }
+    }
+    private(set) var error: LocalizedStringResource?
+    /// False when the container denies Keychain access, so the session ends with the process.
+    private(set) var keychainSaved = false
+    /// Held back from the server for a few seconds so a slip at the counter costs nothing.
+    private(set) var undoable: Purchase?
+    var recovery: Recovery?
+    var pauseSync = false {
+        didSet { if !pauseSync { Task { await sync() } } }
+    }
+
+    @ObservationIgnored private lazy var database = try? OfflineDatabase()
+    @ObservationIgnored private let monitor = NWPathMonitor()
+    @ObservationIgnored private var signingOut = false
+    /// A new recovery key was sent, and the answer decides whether this session still works.
+    /// Until then a refused session says nothing, so syncing waits.
+    @ObservationIgnored private var replacingKey = false
+    /// Someone asked for a sync while one was running.
+    @ObservationIgnored private var syncAgain = false
+    @ObservationIgnored private var hold: Task<Void, Never>?
+    /// One relay refresh at a time. The conversation polls while the ledger syncs.
+    @ObservationIgnored var relayRefreshing = false
+    /// The model last opened, so going back to it is instant.
+    @ObservationIgnored var loadedModel: LoadedModel?
+    /// The nearby reminder. Previews have none.
+    @ObservationIgnored private(set) var reminders: ReminderCenter?
+    /// A stop to open, from a tapped reminder.
+    var openStop: UUID?
+
+    var syncStatus: SyncStatus {
+        if pauseSync { return .paused }
+        if syncing { return .syncing }
+        return connected ? .current : .offline
+    }
+
+    init() {
+        if let restored = SessionVault.load(), let database,
+           let saved = try? database.load(restored.cacheKey) {
+            session = restored
+            state = saved
+            keychainSaved = true
+            refresh()
+            refreshConversations()
+            countWaiting()
+        }
+        monitor.pathUpdateHandler = { [weak self] path in
+            let reachable = path.status == .satisfied
+            Task { @MainActor [weak self] in
+                if reachable {
+                    await self?.sync()
+                } else {
+                    self?.connected = false
+                }
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "PartRun.Network"))
+        let reminders = ReminderCenter()
+        reminders.open = { [weak self] shop in self?.openStop = shop }
+        self.reminders = reminders
+    }
+
+    #if DEBUG
+    /// Sample data for previews. Touches no network, Keychain or disk.
+    init(preview state: OfflineState, connected: Bool = true) {
+        pauseSync = !connected
+        self.state = state
+        self.connected = connected
+        refresh()
+        refreshConversations()
+        countWaiting()
+    }
+    #endif
+
+    deinit { monitor.cancel() }
+
+    func part(_ id: Part.ID) -> PartStatus? { parts.first { $0.id == id } }
+
+    private func refresh() {
+        let queued = Dictionary(grouping: state.pending, by: \.partID)
+        let workspace = state.projected
+        parts = workspace.parts.map { PartStatus(part: $0, queued: queued[$0.id] ?? []) }
+        let names = Set(workspace.parts.flatMap { $0.requirements.map(\.project) } + (workspace.projects?.map(\.name) ?? []))
+        projects = names.sorted { $0.localizedStandardCompare($1) == .orderedAscending }.map { name in
+            Project(name: name, parts: parts.filter { status in
+                status.part.requirements.contains { $0.project == name }
+            }, projectID: workspace.projects?.first { $0.name == name }?.id)
+        }
+        proposals = workspace.proposals ?? []
+        shops = workspace.shops ?? []
+        itinerary = Itinerary(shops: shops, stops: workspace.stops ?? [], parts: parts)
+        builds = workspace.builds ?? []
+        workshops = Workshop.all(in: workspace)
+    }
+
+    private func refreshConversations() {
+        let relay = state.relay ?? RelayCache()
+        conversations = Conversation.all(relay, online: connected)
+    }
+
+    /// Views that show only the count redraw only when it changes.
+    func countWaiting() {
+        let bound = Set(relay.hosts.flatMap { $0.bindings.map(\.projectID) })
+        let open = bound.reduce(0) { total, project in
+            total + conversation(project).reduce(0) { $0 + $1.openRequests }
+        }
+        let count = proposals.count + open
+        if count != waitingOnEngineer { waitingOnEngineer = count }
+    }
+
+    func open(server: String, key: String?) async {
+        guard !busy else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            guard let database else { throw PartRunError.storage }
+            let api = try API(server)
+            try await api.checkServer()
+            let login: API.Login
+            if let key {
+                let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard key.count == 81, key.hasPrefix("prk1.") else { throw PartRunError.invalidKey }
+                login = try await api.recover(key)
+            } else {
+                login = try await api.create()
+            }
+            let newSession = StoredSession(endpoint: api.endpoint, accountID: login.accountID, token: login.token)
+            // The server's address can change. Its accounts and their unsent purchases don't.
+            try database.adopt(account: newSession.accountID, as: newSession.cacheKey)
+            let cached = try database.load(newSession.cacheKey)
+            keep(newSession)
+            UserDefaults.standard.set(api.endpoint.absoluteString, forKey: "lastServer")
+            state = cached
+            recovery = login.recoveryKey.map { Recovery(key: $0) }
+            await sync()
+        } catch {
+            report(error)
+        }
+    }
+
+    private func keep(_ newSession: StoredSession) {
+        do {
+            try SessionVault.save(newSession)
+            keychainSaved = true
+        } catch {
+            // LiveContainer can deny guest Keychain access. Keep this session in memory.
+            keychainSaved = false
+        }
+        session = newSession
+    }
+
+    // Replacing the recovery key
+
+    enum KeyChange {
+        /// The computers that lost access, by name.
+        case done([String])
+        /// Nothing changed, and this attempt is over.
+        case expired
+        /// Nothing changed. The same new key can be sent again.
+        case refused(LocalizedStringResource)
+        /// Either key might be the one that works.
+        case unsure(LocalizedStringResource)
+    }
+
+    /// Older servers can't replace a key.
+    var takesKeyChange: Bool { state.workspace.features?.contains("recovery") == true }
+
+    func startKeyChange(current key: String) async -> Result<String, AgentFailure> {
+        guard let session, let api = try? API(session.endpoint.absoluteString) else { return .failure(.init("error.session")) }
+        do {
+            let new = try await api.startKeyChange(current: key, token: session.token)
+            // Names the computers that will need connecting again if the last answer gets lost.
+            _ = await loadComputers()
+            return .success(new)
+        } catch PartRunError.refused {
+            return .failure(.init("recovery.replace.wrong"))
+        } catch PartRunError.unauthorized {
+            await sync()
+            return .failure(.init("error.session"))
+        } catch {
+            return .failure(.init(Self.keyChangeMessage(error)))
+        }
+    }
+
+    func confirmKeyChange(_ key: String) async -> KeyChange {
+        guard let session, let api = try? API(session.endpoint.absoluteString) else { return .refused("error.session") }
+        replacingKey = true
+        do {
+            let change = try await api.confirmKeyChange(key, token: session.token)
+            return finishKeyChange(token: change.token, computers: change.computers, from: session)
+        } catch PartRunError.refused(let code) {
+            settleKeyChange()
+            return code == "change_expired" ? .expired : .refused("recovery.replace.mismatch")
+        } catch PartRunError.rateLimited {
+            // Turned away before the key was looked at.
+            return .unsure("error.rateLimit")
+        } catch {
+            // The answer got lost, or an earlier one did and this session has already ended. Only the new key can tell.
+            do {
+                let login = try await api.recover(key)
+                return finishKeyChange(token: login.token, computers: computers.map(\.name), from: session)
+            } catch PartRunError.invalidKey {
+                return .unsure("recovery.replace.notYet")
+            } catch {
+                return .unsure("recovery.replace.unsure")
+            }
+        }
+    }
+
+    /// Same server and account, so everything saved on this iPhone stays where it is.
+    private func finishKeyChange(token: String, computers: [String], from old: StoredSession) -> KeyChange {
+        keep(StoredSession(endpoint: old.endpoint, accountID: old.accountID, token: token))
+        settleKeyChange()
+        Task { _ = await loadComputers() }
+        return .done(computers)
+    }
+
+    /// Syncing goes on, and finds out by itself if this session was ended after all.
+    func settleKeyChange() {
+        guard replacingKey else { return }
+        replacingKey = false
+        Task { await sync() }
+    }
+
+    private static func keyChangeMessage(_ error: Error) -> LocalizedStringResource {
+        switch error {
+        case PartRunError.rateLimited: "error.rateLimit"
+        case is URLError: "agent.offline"
+        default: "error.connection"
+        }
+    }
+
+    @discardableResult
+    /// `lineIDs` limits which lines the purchase fills, such as one project's from its Run view.
+    func record(part: Part, quantity: Int, lineIDs: [UUID]? = nil, paid: String? = nil, currency: String? = nil) -> Bool {
+        guard let session, !busy, Purchase.quantities.contains(quantity) else { return false }
+        let purchase = Purchase(partID: part.id, quantity: quantity, lineIDs: lineIDs ?? part.lineIDs, code: part.code,
+                                paid: paid, currency: paid == nil ? nil : currency)
+        do {
+            var next = state
+            next.pending.append(purchase)
+            try replace(next, for: session)
+        } catch {
+            report(error)
+            return false
+        }
+        error = nil
+        undoable = purchase
+        hold?.cancel()
+        hold = Task {
+            // A VoiceOver user needs time to reach the button.
+            try? await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 20 : 6))
+            guard !Task.isCancelled else { return }
+            undoable = nil
+            await sync()
+        }
+        // Anything recorded before this one is final now.
+        Task { await sync() }
+        return true
+    }
+
+    func canUndo(_ purchase: Purchase) -> Bool { purchase.attempted != true }
+
+    func undo(_ id: Purchase.ID) {
+        guard let session, let purchase = state.pending.first(where: { $0.id == id }), canUndo(purchase) else { return }
+        do {
+            var next = state
+            next.pending.removeAll { $0.id == id }
+            try replace(next, for: session)
+            if undoable?.id == id {
+                hold?.cancel()
+                undoable = nil
+            }
+        } catch {
+            report(error)
+        }
+    }
+
+    /// Returns why the edit wasn't saved, or nil when it was.
+    func enqueue(_ command: LedgerCommand, label: String) -> LocalizedStringResource? {
+        enqueue([command], label: label)
+    }
+
+    /// Several edits saved together, such as a whole plate or every proposal of an import.
+    func enqueue(_ commands: [LedgerCommand], label: String) -> LocalizedStringResource? {
+        guard let session, !busy else { return "error.session" }
+        // Later edits may build on the refused one.
+        guard state.edits?.first?.rejected != true else { return "ledger.conflict" }
+        guard !commands.isEmpty else { return nil }
+        var next = state
+        let earlier = state.pending.map(\.id)
+        next.edits = (next.edits ?? []) + commands.map { QueuedEdit(command: $0, label: label, earlierPurchases: earlier) }
+        do {
+            try replace(next, for: session)
+            Task { await sync() }
+            return nil
+        } catch {
+            return "error.storage"
+        }
+    }
+
+    func resolve(_ refused: Purchase, retry: Bool) {
+        guard let session, !syncing, !busy,
+              let index = state.pending.firstIndex(where: { $0.id == refused.id && $0.rejected == true }) else { return }
+        var next = state
+        if retry { next.pending[index].rejected = nil } else { next.pending.remove(at: index) }
+        do {
+            try replace(next, for: session)
+            Task { await sync() }
+        } catch { report(error) }
+    }
+
+    func resolveConflict(reapply: Bool, projectName: String? = nil) {
+        guard let session, !syncing, !busy, var edits = state.edits,
+              let edit = edits.first, edit.rejected else { return }
+        if let projectName, edit.command.type == .project || edit.command.type == .renameProject {
+            // A rejected create has no committed ID. Preserve that ID because
+            // queued lines already reference it.
+            edits[0].command.name = projectName
+            edits[0].rejected = false
+        } else if reapply {
+            guard edit.command.type == .editLine,
+                  let revision = conflictLine?.revision else { return }
+            edits[0].command.id = UUID()
+            edits[0].command.baseRevision = revision
+            edits[0].rejected = false
+        } else {
+            guard !hasDependentLines else { return }
+            edits.removeFirst()
+        }
+        var next = state
+        next.edits = edits
+        do {
+            try replace(next, for: session)
+            Task { await sync() }
+        } catch { report(error) }
+    }
+
+    var hasDependentLines: Bool {
+        guard let first = state.edits?.first, first.command.type == .project else { return false }
+        return state.edits?.contains { $0.command.projectID == first.command.id } == true
+    }
+
+    var conflictLine: Part.Requirement? {
+        guard let id = state.edits?.first?.command.lineID else { return nil }
+        let partID = state.edits?.first?.command.partID
+        return state.workspace.parts.filter { $0.id == partID }.flatMap(\.requirements).first { $0.lineID == id }
+    }
+
+    func sync() async {
+        // The running sync may be past the point where it would notice what this one is for,
+        // such as a purchase whose undo time just ended.
+        guard !syncing else {
+            syncAgain = true
+            return
+        }
+        guard session != nil, !pauseSync, !signingOut, !replacingKey else { return }
+        syncing = true
+        defer { syncing = false }
+        repeat {
+            syncAgain = false
+            await syncOnce()
+        } while syncAgain && (!connected || state.hasWork(held: undoable?.id))
+    }
+
+    private func syncOnce() async {
+        guard let session, !pauseSync, !signingOut, !replacingKey else { return }
+        do {
+            let api = try API(session.endpoint.absoluteString)
+            var refreshed = false
+            while !pauseSync {
+                if let edit = state.nextEdit {
+                    var rejected = false
+                    do {
+                        try await api.submit(edit.command, token: session.token)
+                    } catch PartRunError.rejected {
+                        rejected = true
+                    }
+                    // An interrupted refresh leaves the identical command available to retry.
+                    let updated = try await api.workspace(token: session.token)
+                    var next = state
+                    next.workspace = updated
+                    next.syncedAt = .now
+                    if rejected { next.edits?[0].rejected = true }
+                    else { next.edits?.removeFirst() }
+                    try replace(next, for: session)
+                    refreshed = true
+                    continue
+                }
+                if let purchase = state.nextPurchase(held: undoable?.id) {
+                    if canUndo(purchase) {
+                        var next = state
+                        for i in next.pending.indices where next.pending[i].id == purchase.id {
+                            next.pending[i].attempted = true
+                        }
+                        try replace(next, for: session)
+                    }
+                    do {
+                        let updated = try await api.purchase(purchase, token: session.token)
+                        var next = state
+                        next.workspace = updated
+                        next.syncedAt = .now
+                        next.pending.removeAll { $0.id == purchase.id }
+                        try replace(next, for: session)
+                        refreshed = true
+                    } catch PartRunError.rejected {
+                        var next = state
+                        for i in next.pending.indices where next.pending[i].id == purchase.id {
+                            next.pending[i].rejected = true
+                        }
+                        try replace(next, for: session)
+                    }
+                    continue
+                }
+                if refreshed { break }
+                let updated = try await api.workspace(token: session.token)
+                var next = state
+                next.workspace = updated
+                next.syncedAt = .now
+                try replace(next, for: session)
+                refreshed = true
+            }
+            if !pauseSync { try await refreshRelay(api: api, session: session) }
+            connected = !pauseSync
+            if state.edits?.first?.rejected == true { error = "ledger.conflict" }
+            else { error = state.refused.isEmpty ? nil : "purchase.refused" }
+            await updateReminder()
+        } catch PartRunError.unauthorized where replacingKey || self.session?.token != session.token {
+            // A replaced recovery key ended the session this sync began with. The new one takes over from here.
+            connected = false
+            syncAgain = true
+        } catch PartRunError.unauthorized {
+            // Keep the cached queue isolated to this account so recovery can replay it.
+            try? SessionVault.clear()
+            keychainSaved = false
+            hold?.cancel()
+            undoable = nil
+            self.session = nil
+            connected = false
+            error = "error.session"
+        } catch let syncError {
+            connected = false
+            if !(syncError is URLError) { report(syncError) }
+        }
+    }
+
+    func signOut() async {
+        guard let session, !syncing, !busy else { return }
+        signingOut = true
+        defer { signingOut = false }
+        busy = true
+        defer { busy = false }
+        do {
+            let api = try API(session.endpoint.absoluteString)
+            do {
+                try await api.revoke(token: session.token)
+            } catch PartRunError.unauthorized {
+                // An expired session is already unusable.
+            } catch is URLError {
+                // Never trap someone in a session whose server is gone. The token expires by itself.
+            }
+            if keychainSaved { try SessionVault.clear() }
+            keychainSaved = false
+            hold?.cancel()
+            undoable = nil
+            let unsent = state.unsent > 0
+            reminders?.disarm()
+            self.session = nil
+            state = OfflineState()
+            connected = false
+            error = nil
+            // Unsent purchases wait here until this account is opened again.
+            if !unsent { try database?.clear(session.cacheKey) }
+        } catch {
+            report(error)
+        }
+    }
+
+    func clearError() { error = nil }
+
+    func replace(_ next: OfflineState, for session: StoredSession) throws {
+        guard let database else { throw PartRunError.storage }
+        try database.save(next, key: session.cacheKey)
+        state = next
+    }
+
+    func report(_ issue: Error) {
+        switch issue {
+        case PartRunError.invalidServer: error = "error.serverURL"
+        case PartRunError.invalidKey: error = "error.key"
+        case PartRunError.storage: error = "error.storage"
+        case PartRunError.rateLimited: error = "error.rateLimit"
+        default: error = "error.connection"
+        }
+    }
+}

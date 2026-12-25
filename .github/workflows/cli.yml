@@ -1,0 +1,49 @@
+name: CLI
+
+on:
+  push:
+    paths: ["cli/**", ".github/workflows/cli.yml"]
+    branches: ["**"]
+    tags: ["cli-v*"]
+  # Runs outside contributions with a read-only token and no secrets. Never use pull_request_target here.
+  pull_request:
+    paths: ["cli/**", ".github/workflows/cli.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install './cli[mcp]' pytest
+      - run: python -m pytest -q cli/tests
+      - run: python -c 'import partrun.tools' && partrun --version
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/cli-v')
+    needs: test
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install build twine
+      - run: python -m build cli && twine check --strict cli/dist/*
+      - name: Match the tag to the package version
+        run: test -f "cli/dist/partrun-${GITHUB_REF_NAME#cli-v}.tar.gz"
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: cli/dist

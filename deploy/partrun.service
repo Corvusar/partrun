@@ -1,0 +1,21 @@
+[Unit]
+Description=PartRun API
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=partrun
+Group=partrun
+WorkingDirectory=/opt/partrun/current/server
+Environment="DATABASE_URL=postgresql:///partrun?user=partrun&host=/var/run/postgresql"
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/partrun/current/venv/bin/uvicorn main:app --host 127.0.0.1 --port 18771 --forwarded-allow-ips 127.0.0.1 --no-access-log
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

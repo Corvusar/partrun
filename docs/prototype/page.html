@@ -1,0 +1,82 @@
+<!doctype html>
+<!-- Generated preview sources are in docs/prototype. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{prototype.title}}</title>
+<!-- style -->
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-run" viewBox="0 0 24 24"><path d="M7 3h10l3 5v12H4V8zm-3 5h16m-11 4h6m-6 4h4"/></symbol>
+  <symbol id="i-project" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-agent" viewBox="0 0 24 24"><path d="M4 5h16v12h-7l-5 4v-4H4zm4 6h.01m4 0h.01m4 0h.01"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zm3 5h8m-8 4h8m-8 4h4"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zm8 0v5h5M9 12h7m-7 4h5"/></symbol>
+  <symbol id="i-bearing" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.4"/><path d="M12 3v4.6m0 8.8V21M3 12h4.6m8.8 0H21M5.6 5.6l3.3 3.3m6.2 6.2 3.3 3.3m0-12.8-3.3 3.3m-6.2 6.2-3.3 3.3"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M4 4h16v5H4zm5 5v11l3 2 3-2V9m-6 5 6-2m-6 5 6-2m-5 5 5-2"/></symbol>
+  <symbol id="i-connector" viewBox="0 0 24 24"><path d="M4 9h16v10H4zm4 10v3m8-3v3M9 9V3h6v6m-7 5h.01m8 0h.01"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 20v-3m5 3v-6m5 6V9m5 11V4"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="m3 3 18 18M5 12a11 11 0 0 1 4-2m3-1a11 11 0 0 1 7 3M8 15a6 6 0 0 1 4-1m4 1 .4.3M12 19h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 8a8 8 0 1 1-1 7M5 8V3m0 5h5"/></symbol>
+</svg>
+<header class="sitebar">
+  <div class="sitebar-inner">
+    <div class="brand">
+      <span class="brand-name">PartRun</span>
+      <span class="site-label eyebrow">{{prototype.subtitle}}</span>
+    </div>
+    <div class="site-actions">
+      <select class="theme-picker" id="theme-picker" aria-label="{{appearance.label}}">
+        <option value="system">{{appearance.system}}</option>
+        <option value="light">{{appearance.light}}</option>
+        <option value="dark">{{appearance.dark}}</option>
+      </select>
+      <button class="reset flex" type="button" data-action="reset">
+        <svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-reset"></use></svg>{{prototype.reset}}
+      </button>
+    </div>
+  </div>
+</header>
+<main class="layout">
+  <section class="intro" aria-label="{{prototype.screens}}">
+    <h1>{{prototype.heading}}</h1>
+    <p>{{prototype.intro}}</p>
+    <nav class="scene-nav" id="scenes" aria-label="{{prototype.jump}}"></nav>
+    <details class="controls">
+      <summary>{{lab.title}}</summary>
+      <ol>
+        <li>{{lab.step.buy}}</li>
+        <li>{{lab.step.change}}</li>
+        <li>{{lab.step.reconnect}}</li>
+      </ol>
+      <div class="lab" id="lab"></div>
+    </details>
+  </section>
+  <section class="stage" aria-label="{{prototype.preview}}">
+    <div class="phone">
+      <div class="statusbar" aria-hidden="true">
+        <span>10:42</span>
+        <span class="inline" id="phone-signal"></span>
+      </div>
+      <div class="phone-scroll" id="phone-scroll" tabindex="0" aria-label="{{prototype.screen}}">
+        <div class="view" id="screen"></div>
+      </div>
+      <nav class="tabbar" id="tabs" aria-label="{{navigation.tabs}}"></nav>
+      <div class="home-indicator" aria-hidden="true"></div>
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+  </section>
+</main>
+<!-- catalog -->
+<!-- script -->
+</body>
+</html>

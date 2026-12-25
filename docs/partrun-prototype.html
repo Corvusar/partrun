@@ -1,0 +1,950 @@
+<!doctype html>
+<!-- Generated preview sources are in docs/prototype. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>PartRun · iPhone UX Prototype</title>
+<style>
+:root {
+  color-scheme: light;
+  --canvas: #eef1f6;
+  --paper: #fbfcfe;
+  --surface: #ffffff;
+  --raised: #f1f4fa;
+  --ink: #19243a;
+  --muted: #53627b;
+  --line: #d9e1ee;
+  --device: #293446;
+  --shadow: #25345125;
+  --accent: #2e50cc;
+  --accent-hover: #223e9f;
+  --accent-text: #2e50cc;
+  --on-accent: #ffffff;
+  --accent-soft: #e7edff;
+  --green: #23604c;
+  --green-soft: #e5f3ed;
+  --amber: #784c17;
+  --amber-soft: #f9efd9;
+  --toast: #1c2941;
+  --on-toast: #ffffff;
+  --toast-action: #d0dbff;
+  --neutral-switch: #626e82;
+  --switch-thumb: #ffffff;
+  --map-land: #e9eef6;
+  --map-water: #c9dce6;
+  --map-road: #fbfcff;
+  --map-label: #345568;
+  --screen-inset: clamp(18px, 4vw, 25px);
+  --screen-bottom: 26px;
+  --section-gap: 20px;
+  --panel-padding: 16px;
+  --content-gap: 13px;
+  --card-radius: 16px;
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #101621;
+  --paper: #151d2a;
+  --surface: #1b2637;
+  --raised: #232f44;
+  --ink: #f0f4fd;
+  --muted: #b3c0d7;
+  --line: #34435b;
+  --device: #48566e;
+  --shadow: #070b126d;
+  --accent: #adc0ff;
+  --accent-hover: #ccd8ff;
+  --accent-text: #adc0ff;
+  --on-accent: #172346;
+  --accent-soft: #273858;
+  --green: #9fdfc6;
+  --green-soft: #203c36;
+  --amber: #fed399;
+  --amber-soft: #3d3226;
+  --toast: #e6edff;
+  --on-toast: #142039;
+  --toast-action: #2843ae;
+  --neutral-switch: #6e7a90;
+  --switch-thumb: #101621;
+  --map-land: #222e43;
+  --map-water: #1e4051;
+  --map-road: #3b4a61;
+  --map-label: #a4c4d2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); font-family: var(--ui); background: var(--canvas); }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; color: inherit; touch-action: manipulation; }
+button:disabled { cursor: default; opacity: .58; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--accent-text); outline-offset: -3px;
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, figure { margin: 0; }
+svg { display: block; }
+.icon { width: 20px; height: 20px; flex: 0 0 auto; }
+.symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.eyebrow { font-size: .77rem; font-weight: 650; color: var(--muted); }
+.sitebar-inner {
+  max-width: 1210px; margin: auto; padding: 12px clamp(18px, 5vw, 56px); min-height: 70px;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.brand, .site-actions, .flex, .inline { display: flex; align-items: center; }
+.brand { gap: 14px; }
+.brand-name { font-size: 1.14rem; font-weight: 680; letter-spacing: -.035em; white-space: nowrap; }
+.site-label { border-left: 1px solid var(--line); padding-left: 14px; }
+.site-actions { gap: 10px; }
+.reset { border: 0; background: transparent; padding: 0 8px; gap: 6px; font-size: .8rem; min-height: 44px; font-weight: 600; }
+.reset:hover { color: var(--accent-text); }
+.reset .icon { width: 16px; height: 16px; }
+.theme-picker {
+  min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 7px 6px 11px;
+  color: var(--ink); background: var(--paper); font-size: .8rem; font-weight: 600;
+}
+.layout {
+  display: grid; grid-template-columns: minmax(232px, 284px) minmax(385px, 434px);
+  justify-content: center; align-items: start; gap: clamp(60px, 9vw, 126px); max-width: 1210px; margin: 0 auto;
+  padding: 18px clamp(22px, 5vw, 56px) 45px;
+}
+.intro { padding-top: clamp(20px, 7vh, 63px); }
+.intro h1 { font-size: clamp(2.55rem, 4.2vw, 4rem); line-height: .99; letter-spacing: -.069em; font-weight: 730; }
+.intro p { max-width: 29ch; color: var(--muted); font-size: .94rem; line-height: 1.58; margin-top: 18px; }
+.scene-nav { display: grid; margin-top: 26px; }
+.scene {
+  display: flex; width: 100%; gap: 11px; align-items: center; min-height: 49px;
+  border: 0; border-bottom: 1px solid var(--line); padding: 6px 2px;
+  text-align: left; background: transparent; font-size: .89rem; font-weight: 560;
+}
+.scene > .icon { width: 17px; height: 17px; color: var(--muted); }
+.scene .icon:last-child { margin-left: auto; width: 15px; height: 15px; opacity: 0; }
+.scene[aria-pressed="true"], .scene[aria-pressed="true"] > .icon, .scene:hover { color: var(--accent-text); }
+.scene[aria-pressed="true"] .icon:last-child, .scene:hover .icon:last-child, .scene:focus-visible .icon:last-child { opacity: 1; }
+.stage { min-width: 0; }
+.phone {
+  position: relative; display: flex; flex-direction: column; width: 100%; min-width: 0;
+  height: clamp(620px, calc(100dvh - 112px), 776px); overflow: hidden;
+  border: 5px solid var(--device); border-radius: 36px; background: var(--paper);
+  box-shadow: 0 23px 55px var(--shadow), 0 4px 10px var(--shadow);
+}
+.statusbar {
+  display: flex; justify-content: space-between; align-items: center; min-height: 34px;
+  padding: 5px 24px 0; font-size: .76rem; font-weight: 650;
+}
+.statusbar .icon { width: 14px; height: 14px; }
+.statusbar .inline { gap: 5px; }
+.phone-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.view { min-height: 100%; padding: 8px var(--screen-inset) var(--screen-bottom); }
+.view h2 { font-size: 2.45rem; font-weight: 730; line-height: 1.04; letter-spacing: -.062em; }
+.view h3 { font-size: 1.06rem; font-weight: 680; letter-spacing: -.025em; }
+.titlebar { display: flex; min-height: 59px; justify-content: space-between; align-items: center; gap: 12px; }
+.titlebar .sub { color: var(--muted); margin-top: 6px; font-size: .84rem; line-height: 1.3; }
+.icon-button {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; flex: 0 0 auto;
+  padding: 0; border: 0; border-radius: 50%; background: var(--raised);
+}
+.icon-button:hover, .secondary:hover { background: var(--accent-soft); color: var(--accent-text); }
+.back {
+  min-height: 44px; border: 0; background: transparent; color: var(--accent-text);
+  font-size: .87rem; font-weight: 620; display: inline-flex; align-items: center; gap: 6px; padding: 0 5px 0 0;
+}
+.back .icon { width: 16px; height: 16px; transform: rotate(180deg); }
+.note {
+  display: flex; align-items: center; gap: 8px; padding: 8px 11px; color: var(--green);
+  border-radius: 9px; background: var(--green-soft); font-size: .8rem; font-weight: 620; line-height: 1.35;
+}
+.note .icon { width: 16px; height: 16px; }
+.note.warn { color: var(--amber); background: var(--amber-soft); }
+.run-status { margin-top: 14px; }
+.run-card {
+  margin-top: 22px; color: var(--ink); border-radius: var(--card-radius); width: 100%; min-height: 84px; padding: 12px 14px;
+  display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 12px;
+  border: 0; background: var(--accent-soft);
+}
+.run-card .eyebrow, .run-card > .icon { color: var(--accent-text); }
+.run-card strong { display: block; margin-top: 4px; font-size: 1.16rem; font-weight: 660; letter-spacing: -.034em; }
+.run-card:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 22px 0 1px; }
+.section-heading h3 { font-size: 1.21rem; }
+.list-scope {
+  min-height: 44px; padding: 4px 2px 4px 8px; border: 0; border-radius: 6px; color: var(--accent-text);
+  background: transparent; font-size: .86rem; font-weight: 620; max-width: 100%;
+}
+.part-list { border-top: 1px solid var(--line); }
+.part { display: flex; align-items: center; gap: 14px; min-height: 73px; border-bottom: 1px solid var(--line); }
+.part-info {
+  display: flex; min-width: 0; flex: 1; align-items: center; text-align: left; align-self: stretch;
+  border: 0; padding: 10px 0; background: none;
+}
+.part-info:hover strong { color: var(--accent-text); }
+.part-copy strong, .part-copy small { display: block; }
+.part-copy strong { font-size: 1.04rem; line-height: 1.18; font-weight: 670; }
+.part-copy small { font-size: .81rem; line-height: 1.35; margin-top: 3px; color: var(--muted); }
+.part-side { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; margin-left: auto; }
+.part-side b { font-size: 1.48rem; line-height: 1; letter-spacing: -.04em; font-weight: 680; font-variant-numeric: tabular-nums; }
+.part-side .icon-button { color: var(--accent-text); background: transparent; }
+.part-side .icon-button:hover { background: var(--accent-soft); }
+.tabbar {
+  flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 3px 10px 0; border-top: 1px solid var(--line); background: var(--paper);
+}
+.tab {
+  display: grid; justify-items: center; align-content: center; gap: 3px;
+  border: 0; min-height: 50px; padding: 2px 1px; color: var(--muted);
+  background: none; border-radius: 8px; font-size: .69rem; font-weight: 620;
+}
+.tab .icon { width: 19px; height: 19px; }
+.tab[aria-current="page"] { color: var(--accent-text); }
+.home-indicator { align-self: center; width: 90px; height: 4px; margin: 4px 0 7px; border-radius: 4px; background: var(--device); }
+.panel { margin-top: var(--section-gap); padding-top: var(--panel-padding); display: grid; gap: var(--content-gap); border-top: 1px solid var(--line); }
+.panel p, .body-copy { font-size: .87rem; line-height: 1.5; color: var(--muted); }
+.btn {
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+  min-height: 44px; padding: 9px 13px; border: 1px solid transparent; border-radius: 11px;
+  font-size: .86rem; font-weight: 650; line-height: 1.24; text-align: center;
+}
+.btn .icon { width: 16px; height: 16px; }
+.primary { background: var(--accent); color: var(--on-accent); }
+.primary:hover { background: var(--accent-hover); }
+.secondary { background: var(--raised); color: var(--accent-text); }
+.action-row { display: flex; gap: 9px; flex-wrap: wrap; }
+.action-row .btn { flex: 1 1 auto; }
+.full { width: 100%; }
+.detail-serial {
+  display: grid; place-items: center; min-height: 118px; border-radius: 15px;
+  color: var(--accent-text); margin: 20px 0 0; background: var(--accent-soft);
+}
+.detail-serial .icon { width: 65px; height: 65px; }
+.labelled { display: flex; justify-content: space-between; gap: 12px; font-size: .86rem; }
+.labelled strong { text-align: right; font-weight: 650; }
+.field { display: grid; gap: 7px; font-size: .85rem; font-weight: 630; }
+.field input, .field select, .composer textarea {
+  width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: 9px; color: var(--ink); background: var(--surface);
+}
+.stepper { display: grid; grid-template-columns: 50px minmax(0, 1fr) 50px; align-items: stretch; gap: 9px; }
+.stepper input { appearance: textfield; min-height: 54px; text-align: center; font-size: 1.45rem; font-weight: 670; }
+.stepper input::-webkit-inner-spin-button { appearance: none; }
+.conversation { display: grid; gap: 11px; margin-top: 17px; }
+.bubble { font-size: .87rem; line-height: 1.4; display: grid; gap: 5px; padding: 11px 13px; border-radius: 13px; }
+.bubble strong { font-size: .77rem; }
+.bubble.you { margin-left: 26px; background: var(--accent-soft); }
+.bubble.codex { margin-right: 15px; background: var(--raised); }
+.attachment { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font: 600 .76rem/1.2 var(--ui); padding: 5px 0; }
+.attachment .sample-photo { width: 56px; height: 40px; border-radius: 7px; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.choices .btn { font-size: .79rem; }
+.composer { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 7px; margin-top: 14px; align-items: end; }
+.composer textarea { resize: vertical; min-height: 44px; height: 44px; font-size: .86rem; }
+.composer .icon-button { border-radius: 9px; }
+.queue { font-size: .77rem; color: var(--amber); }
+.diff { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.diff div { display: grid; gap: 4px; background: var(--raised); padding: 13px; border-radius: 11px; }
+.diff div:last-child { background: var(--accent-soft); color: var(--accent-text); }
+.diff b { font-size: 1.7rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.map { margin-top: 17px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--map-land); }
+.map svg { width: 100%; height: auto; }
+.map figcaption { padding: 6px 8px; color: var(--muted); background: var(--paper); font-size: .72rem; }
+.stop { align-items: start; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
+.stop-num { display: grid; width: 30px; height: 30px; place-items: center; background: var(--accent-soft); color: var(--accent-text); border-radius: 50%; font-weight: 690; font-size: .82rem; }
+.stop p { margin-top: 3px; }
+.controls { margin-top: 21px; font-size: .86rem; }
+.controls summary { color: var(--muted); cursor: pointer; padding: 10px 1px; font-weight: 620; }
+.controls summary:hover { color: var(--accent-text); }
+.controls ol { padding-left: 1.26em; margin: 10px 0 12px; color: var(--muted); font-size: .82rem; line-height: 1.46; }
+.controls li + li { margin-top: 6px; }
+.lab { display: grid; gap: 8px; }
+.toggle {
+  background: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 44px; border: 0; padding: 0; text-align: left; font-weight: 640; font-size: .87rem;
+}
+.switch { display: flex; align-items: center; padding: 3px; width: 38px; height: 22px; flex: 0 0 auto; background: var(--neutral-switch); border-radius: 20px; }
+.switch::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--switch-thumb); }
+[aria-checked="true"] .switch { background: var(--accent); }
+[aria-checked="true"] .switch::after { margin-left: auto; }
+.result { display: grid; gap: 2px; color: var(--muted); font-size: .76rem; min-height: 38px; line-height: 1.4; }
+.result b { font-size: .83rem; color: var(--ink); }
+.toast {
+  position: absolute; z-index: 2; bottom: 64px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between;
+  gap: 9px; background: var(--toast); color: var(--on-toast); padding: 4px 10px 4px 13px; border-radius: 11px; font-size: .82rem;
+}
+.toast[hidden] { display: none; }
+.toast button { padding: 0 4px; color: var(--toast-action); border: 0; background: none; min-height: 44px; font-weight: 660; }
+.empty { padding: 19px 0; color: var(--muted); font-size: .86rem; }
+@media (max-width: 840px) {
+  .layout { grid-template-columns: minmax(192px, 248px) minmax(330px, 405px); gap: 30px; padding-inline: 20px; }
+  .intro h1 { font-size: 2.9rem; }
+}
+@media (max-width: 619px) {
+  .site-label { display: none; }
+  .sitebar-inner { min-height: 62px; padding: 4px 15px; }
+  .layout { display: flex; flex-direction: column; gap: 22px; padding: 4px 8px 28px; max-width: 448px; }
+  .intro { order: 2; width: 100%; padding: 0 12px; }
+  .intro h1 { font-size: 1.62rem; }
+  .intro p { max-width: none; margin-top: 7px; }
+  .scene-nav { margin-top: 12px; }
+  .stage { order: 1; width: 100%; }
+  .phone { height: min(735px, max(550px, calc(100dvh - 79px))); border-width: 3px; border-radius: 24px; }
+  .controls { margin-top: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-run" viewBox="0 0 24 24"><path d="M7 3h10l3 5v12H4V8zm-3 5h16m-11 4h6m-6 4h4"/></symbol>
+  <symbol id="i-project" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-agent" viewBox="0 0 24 24"><path d="M4 5h16v12h-7l-5 4v-4H4zm4 6h.01m4 0h.01m4 0h.01"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zm3 5h8m-8 4h8m-8 4h4"/></symbol>
+  <symbol id="i-review" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zm8 0v5h5M9 12h7m-7 4h5"/></symbol>
+  <symbol id="i-bearing" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.4"/><path d="M12 3v4.6m0 8.8V21M3 12h4.6m8.8 0H21M5.6 5.6l3.3 3.3m6.2 6.2 3.3 3.3m0-12.8-3.3 3.3m-6.2 6.2-3.3 3.3"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M4 4h16v5H4zm5 5v11l3 2 3-2V9m-6 5 6-2m-6 5 6-2m-5 5 5-2"/></symbol>
+  <symbol id="i-connector" viewBox="0 0 24 24"><path d="M4 9h16v10H4zm4 10v3m8-3v3M9 9V3h6v6m-7 5h.01m8 0h.01"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 20v-3m5 3v-6m5 6V9m5 11V4"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="m3 3 18 18M5 12a11 11 0 0 1 4-2m3-1a11 11 0 0 1 7 3M8 15a6 6 0 0 1 4-1m4 1 .4.3M12 19h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 8a8 8 0 1 1-1 7M5 8V3m0 5h5"/></symbol>
+</svg>
+<header class="sitebar">
+  <div class="sitebar-inner">
+    <div class="brand">
+      <span class="brand-name">PartRun</span>
+      <span class="site-label eyebrow">iPhone prototype</span>
+    </div>
+    <div class="site-actions">
+      <select class="theme-picker" id="theme-picker" aria-label="Appearance">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+      <button class="reset flex" type="button" data-action="reset">
+        <svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#i-reset"></use></svg>Reset
+      </button>
+    </div>
+  </div>
+</header>
+<main class="layout">
+  <section class="intro" aria-label="Prototype screens">
+    <h1>Field workflow</h1>
+    <p>Explore a sample parts run, from the shop counter to a decision with the project agent.</p>
+    <nav class="scene-nav" id="scenes" aria-label="Jump to a prototype screen"></nav>
+    <details class="controls">
+      <summary>Offline purchase scenario</summary>
+      <ol>
+        <li>Take the phone offline and record four bearings.</li>
+        <li>Simulate the agent adding two to the BOM.</li>
+        <li>Reconnect to see two bearings left to buy.</li>
+      </ol>
+      <div class="lab" id="lab"></div>
+    </details>
+  </section>
+  <section class="stage" aria-label="Interactive iPhone preview">
+    <div class="phone">
+      <div class="statusbar" aria-hidden="true">
+        <span>10:42</span>
+        <span class="inline" id="phone-signal"></span>
+      </div>
+      <div class="phone-scroll" id="phone-scroll" tabindex="0" aria-label="Screen content">
+        <div class="view" id="screen"></div>
+      </div>
+      <nav class="tabbar" id="tabs" aria-label="PartRun tabs"></nav>
+      <div class="home-indicator" aria-hidden="true"></div>
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+  </section>
+</main>
+<script id="english-strings" type="application/json">{"activity.added":"Two bearings added","activity.applied":"Robot V2 · Applied","activity.empty":"No activity yet.","activity.pending":"Saved on this iPhone · Pending","activity.recent":"Recent activity","activity.subtitle":"Purchases and BOM changes","activity.synced":"Synced receipt","activity.title":"Activity","activity.undo":"Undo pending purchase","activity.viewChange":"View BOM change","agent.answer.indoor":"Indoor prototype","agent.answer.outdoor":"Outdoor build","agent.ask":"Ask agent","agent.attachPhoto":"Attach sample photo","agent.connected":"Connected to Linux workstation","agent.context":"Context · {part}","agent.conversation":"Conversation","agent.message":"Message","agent.offline":"Phone offline · Replies will wait","agent.pending":"{count} queued for this thread","agent.placeholder":"Message {project}…","agent.projectThread":"Project thread","agent.proposal":"Drivetrain BOM change","agent.queue":"Queue","agent.queued":"Queued on this iPhone","agent.removePhoto":"Remove sample photo","agent.sampleAskForData":"Send the part label and the project requirement you want to compare.","agent.sampleAttachment":"Illustrative 608-ZZ bearing attachment","agent.sampleChecked":"Got it. I’ll check the project spec and sealing requirements before proposing a substitution.","agent.sampleDraft":"Would this bearing fit?","agent.samplePhotoQuestion":"Would this part work?","agent.sampleQuestion":"The sample label reads 608-ZZ. Is this for the indoor prototype or the outdoor build?","agent.send":"Send","agent.sender":"Codex · {project}","agent.subtitle":"Project conversation","agent.title":"Agent","agent.you":"You","allocation.free":"{count} unallocated","appearance.dark":"Dark","appearance.label":"Appearance","appearance.light":"Light","appearance.system":"System","common.cancel":"Cancel","common.dismiss":"Dismiss","common.each":"each","common.undo":"Undo","expedition.caption":"Illustrative route · Karaköy","expedition.handoffPreview":"{provider} handoff preview · {stop}","expedition.markVisited":"Mark stop visited","expedition.navigate":"Navigate to stop {number}","expedition.parts.one":"{area} · {count} part type","expedition.parts.other":"{area} · {count} part types","expedition.reminder":"Remind me near Karaköy","expedition.reminderDescription":"One nearby reminder for this saved district.","expedition.reminderDisabled":"Nearby reminder turned off.","expedition.reminderEnabled":"Sample reminder enabled for Karaköy.","expedition.routeA11y":"Illustrative route between the two Karaköy stops","expedition.title":"Expedition","expedition.visited":"Visited","lab.cached":"Showing the iPhone’s cached requirement.","lab.changePending":"BOM update waiting to sync","lab.changedOffline":"Sample BOM changed while the phone was offline.","lab.changedOnline":"The revised BOM is now on the iPhone.","lab.legend":"Bearing totals on the iPhone.","lab.offline":"iPhone offline","lab.phoneOffline":"The preview is offline.","lab.simulate":"Simulate BOM +2 bearings","lab.step.buy":"Take the phone offline and record four bearings.","lab.step.change":"Simulate the agent adding two to the BOM.","lab.step.reconnect":"Reconnect to see two bearings left to buy.","lab.title":"Offline purchase scenario","lab.totals":"{required} required · {bought} bought · {remaining} to buy","navigation.tabs":"PartRun tabs","part.demand":"Project demand","part.recorded":"Recorded purchases","part.required":"Required","projects.bearings":"View bearing requirements","projects.cncAgent":"Open CNC Prototype agent","projects.drivetrain":"Drivetrain · {count} bearings required","projects.robotAgent":"Open Robot V2 agent","projects.spindle":"Spindle · 1 bearing required","projects.subtitle":"Two active projects","projects.title":"Projects","prototype.heading":"Field workflow","prototype.intro":"Explore a sample parts run, from the shop counter to a decision with the project agent.","prototype.jump":"Jump to a prototype screen","prototype.preview":"Interactive iPhone preview","prototype.reset":"Reset","prototype.scene.agent":"Ask the project agent","prototype.scene.expedition":"Plan the next stop","prototype.scene.purchase":"Record a purchase","prototype.scene.review":"Review a BOM change","prototype.scene.run":"Shopping list","prototype.screen":"Screen content","prototype.screens":"Prototype screens","prototype.subtitle":"iPhone prototype","prototype.title":"PartRun · iPhone UX Prototype","purchase.allocate":"Allocate","purchase.amount":"Amount","purchase.before":"{count} left to buy before this purchase. Excess stays unallocated.","purchase.decrease":"Decrease quantity","purchase.increase":"Increase quantity","purchase.price":"Total price · TRY · optional","purchase.quantity":"Quantity bought · each","purchase.queued":"This purchase will queue on the iPhone.","purchase.record":"Record purchase","purchase.save":"Save purchase","purchase.saved":"Purchase saved","purchase.savedLocally":"Saved on this iPhone · Purchase pending","purchase.shop":"Shop","purchase.undone":"Pending purchase removed.","review.addedRobot":"Two bearings added to the Robot V2 BOM.","review.applied":"Applied","review.appliedRobot":"Applied to Robot V2","review.apply":"Apply change","review.current":"Current","review.decline":"Keep current","review.kept":"Current BOM kept","review.preview":"View change","review.proposed":"Proposed","review.reason":"The CAD revision adds a second support to the drivetrain. Codex proposed two additional bearings for Robot V2.","review.reconnect":"Reconnect to review this change","review.refresh":"Reconnect to refresh this proposal","review.source":"Source · drivetrain assembly revision","review.summary":"Two more bearings proposed","review.title":"Review BOM change","review.waiting":"Update waiting to sync","run.buy":"To buy","run.categories":"Part categories","run.complete":"All stops visited","run.empty":"Nothing to buy in this view.","run.filter.all":"All stops","run.filter.electronics":"Electronics","run.filter.label":"Filter shopping list","run.filter.mechanical":"Mechanical","run.filter.stop":"This stop","run.nextStop":"Next stop","run.part.bearing":"Sealed bearing","run.part.bolt":"Socket head bolt","run.part.connector":"Connector","run.projects":"All active projects","run.recordA11y":"Record {part} purchase","run.remaining":"{count} to buy","run.title":"Run","settings.paired":"Linux workstation paired to this sample workspace.","settings.reminderDescription":"One saved district reminder.","settings.reminders":"Field reminders","settings.subtitle":"Sample workspace","settings.sync":"Sync & workstation","settings.title":"Settings","sync.current":"Up to date","sync.last":"Offline · Last synced at 10:42","sync.offline":"Offline","sync.pending.one":"Offline · {count} pending change","sync.pending.other":"Offline · {count} pending changes","sync.reconnected":"Reconnected. Pending changes synced.","units.each":"{quantity} each"}</script>
+<script>
+"use strict";
+
+const strings = JSON.parse(document.getElementById("english-strings").textContent);
+
+function copy(key, values = {}) {
+  if (!Object.hasOwn(strings, key)) throw new Error(`Missing English string: ${key}`);
+  return strings[key].replace(/\{(\w+)\}/g, (_, name) => {
+    if (!Object.hasOwn(values, name)) throw new Error(`Missing ${name} for English string ${key}`);
+    return String(values[name]);
+  });
+}
+
+function t(key, values) {
+  return esc(copy(key, values));
+}
+
+const parts = {
+  bearing: { name: "608-2RS sealed bearing", code: "608-2RS", type: t("run.part.bearing"), kind: "mechanical", icon: "bearing", required: 4, spec: "8 × 22 × 7 mm · 2RS seal", shop: 0 },
+  bolt: { name: "M5 × 25 socket head bolt", code: "M5 × 25", type: t("run.part.bolt"), kind: "mechanical", icon: "bolt", required: 8, spec: "M5 thread · 25 mm length", shop: 0 },
+  connector: { name: "XT60 connector", code: "XT60", type: t("run.part.connector"), kind: "electronics", icon: "connector", required: 4, spec: "2 pin · solder cup", shop: 1 }
+};
+const stops = [
+  { name: "Karaköy Bearings", area: "Karaköy · Bearings and fasteners" },
+  { name: "Perşembe Pazarı Electronics", area: "Karaköy · Connectors and wire" }
+];
+const scenes = [
+  ["run", "run", t("prototype.scene.run")],
+  ["purchase", "receipt", t("prototype.scene.purchase")],
+  ["chat", "agent", t("prototype.scene.agent")],
+  ["review", "review", t("prototype.scene.review")],
+  ["expedition", "map", t("prototype.scene.expedition")]
+];
+const tabs = [["run", "run", t("run.title")], ["projects", "project", t("projects.title")], ["chat", "agent", t("agent.title")], ["settings", "settings", t("settings.title")]];
+const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
+const tryPrice = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+const byId = id => document.getElementById(id);
+const screen = byId("screen");
+const scrollPanel = byId("phone-scroll");
+const toast = byId("toast");
+const themePicker = byId("theme-picker");
+const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+const initial = () => ({
+  view: "run", offline: false, revision: "proposed", filter: "all", selected: "bearing",
+  stop: 0, reminder: false, receipts: [], nextReceipt: 1, project: "Robot V2",
+  context: "bearing", attached: false, messageDraft: "", messages: [], fieldAnswer: "",
+  purchaseReturn: "run", quantity: 4, price: "", shop: "0", proposalReturn: "chat"
+});
+let state = initial();
+let toastTimer;
+
+function applyTheme() {
+  document.documentElement.dataset.theme = themePicker.value === "system"
+    ? (systemTheme.matches ? "dark" : "light")
+    : themePicker.value;
+}
+
+try {
+  const theme = localStorage.getItem("partrun-prototype-appearance");
+  if (["light", "dark", "system"].includes(theme)) themePicker.value = theme;
+} catch {
+  // The selector is still usable when the browser disallows file storage.
+}
+applyTheme();
+systemTheme.addEventListener("change", applyTheme);
+themePicker.addEventListener("change", () => {
+  applyTheme();
+  try {
+    localStorage.setItem("partrun-prototype-appearance", themePicker.value);
+  } catch {
+    // Keep the chosen appearance for the current page.
+  }
+});
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[character]));
+}
+
+function icon(name) {
+  return `<svg class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><use href="#i-${name}"></use></svg>`;
+}
+
+function button(label, action, style = "secondary", value = "", extra = "") {
+  return `<button type="button" class="btn ${style}" data-action="${action}" data-value="${esc(value)}" ${extra}>${label}</button>`;
+}
+
+function back(target, label) {
+  return `<button type="button" class="back" data-action="view" data-value="${target}">${icon("arrow")}${label}</button>`;
+}
+
+function title(name, subtitle = "", action = "") {
+  return `<header class="titlebar"><div><h2 tabindex="-1">${name}</h2>${subtitle ? `<p class="sub">${subtitle}</p>` : ""}</div>${action}</header>`;
+}
+
+function badge(label, glyph, style = "") {
+  return `<div class="note ${style}">${icon(glyph)}<span>${label}</span></div>`;
+}
+
+function toggle(label, action, enabled) {
+  return `<button type="button" class="toggle" role="switch" aria-checked="${enabled}" data-action="${action}">${label}<span class="switch" aria-hidden="true"></span></button>`;
+}
+
+function purchased(key) {
+  return state.receipts.filter(receipt => receipt.key === key).reduce((sum, receipt) => sum + receipt.quantity, 0);
+}
+
+function required(key) {
+  return parts[key].required + (key === "bearing" && state.revision === "applied" ? 2 : 0);
+}
+
+function bearingDemand() {
+  return state.receipts.reduce((demand, receipt) => {
+    if (receipt.allocation) {
+      demand.robot -= receipt.allocation.robot;
+      demand.cnc -= receipt.allocation.cnc;
+    }
+    return demand;
+  }, { robot: required("bearing") - 1, cnc: 1 });
+}
+
+function bearingAllocation(quantity) {
+  const demand = bearingDemand();
+  const robot = Math.min(quantity, demand.robot);
+  const cnc = Math.min(quantity - robot, demand.cnc);
+  return { robot, cnc, free: quantity - robot - cnc };
+}
+
+function allocationCopy(quantity) {
+  const { robot, cnc, free } = bearingAllocation(Math.max(0, quantity || 0));
+  return [robot && `${robot} Robot V2`, cnc && `${cnc} CNC Prototype`, free && copy("allocation.free", { count: free })].filter(Boolean).join(" · ");
+}
+
+function remaining(key) {
+  if (key === "bearing") {
+    const demand = bearingDemand();
+    return demand.robot + demand.cnc;
+  }
+  return Math.max(0, required(key) - purchased(key));
+}
+
+function pendingCount() {
+  return state.receipts.filter(receipt => receipt.pending).length + state.messages.filter(message => message.pending).length;
+}
+
+function currentStopName() {
+  return stops[state.stop]?.name ?? copy("run.complete");
+}
+
+function demandBreakdown(key) {
+  if (key !== "bearing") return key === "connector" ? "CNC Prototype" : "Robot V2";
+  const demand = bearingDemand();
+  return `Robot V2 · ${demand.robot} / CNC Prototype · ${demand.cnc}`;
+}
+
+function syncNote() {
+  if (!state.offline) return badge(t("sync.current"), "check");
+  const pending = pendingCount();
+  const message = pending ? (pending === 1 ? t("sync.pending.one", { count: pending }) : t("sync.pending.other", { count: pending })) : t("sync.last");
+  return badge(message, "offline", "warn");
+}
+
+function partList(keys) {
+  if (!keys.length) return `<div class="part-list"><p class="empty">${t("run.empty")}</p></div>`;
+  return `<div class="part-list">${keys.map(key => {
+    const part = parts[key];
+    return `<div class="part">
+      <button type="button" class="part-info" data-action="part" data-value="${key}">
+        <span class="part-copy"><strong>${part.code}</strong><small>${part.type}</small></span>
+      </button>
+      <div class="part-side"><b aria-hidden="true">${remaining(key)}</b><span class="sr-only">${t("run.remaining", { count: remaining(key) })}</span>
+        <button type="button" class="icon-button" data-action="record" data-value="${key}" aria-label="${t("run.recordA11y", { part: part.name })}" title="${t("purchase.record")}">${icon("receipt")}</button>
+      </div></div>`;
+  }).join("")}</div>`;
+}
+
+function runView() {
+  const all = Object.keys(parts).filter(key => remaining(key) > 0);
+  const filtered = all.filter(key => {
+    if (state.filter === "all") return true;
+    if (state.filter === "stop") return parts[key].shop === state.stop;
+    return parts[key].kind === state.filter;
+  });
+  const activity = `<button type="button" class="icon-button" aria-label="${t("activity.recent")}" data-action="view" data-value="activity">${icon("activity")}</button>`;
+  const option = (value, label) => `<option value="${value}" ${state.filter === value ? "selected" : ""}>${label}</option>`;
+  return `${title(t("run.title"), t("run.projects"), activity)}
+    ${state.offline ? `<div class="run-status">${syncNote()}</div>` : ""}
+    <button type="button" class="run-card" data-action="view" data-value="expedition">
+      <span><span class="eyebrow">${state.stop < stops.length ? t("run.nextStop") : t("expedition.title")}</span><strong>${esc(currentStopName())}</strong></span>
+      ${icon("arrow")}
+    </button>
+    <div class="section-heading"><h3>${t("run.buy")}</h3>
+      <select class="list-scope" id="list-scope" aria-label="${t("run.filter.label")}">
+        ${option("all", t("run.filter.all"))}${option("stop", t("run.filter.stop"))}
+        <optgroup label="${t("run.categories")}">${option("mechanical", t("run.filter.mechanical"))}${option("electronics", t("run.filter.electronics"))}</optgroup>
+      </select>
+    </div>
+    ${partList(filtered)}`;
+}
+
+function partView() {
+  const key = state.selected;
+  const part = parts[key];
+  return `${back("run", t("run.title"))}${title(part.name, part.spec)}
+    <div class="detail-serial">${icon(part.icon)}</div>
+    <div class="panel">
+      <div class="labelled"><span>${t("part.required")}</span><strong>${t("units.each", { quantity: required(key) })}</strong></div>
+      <div class="labelled"><span>${t("part.recorded")}</span><strong>${t("units.each", { quantity: purchased(key) })}</strong></div>
+      <div class="labelled"><span>${t("run.buy")}</span><strong>${t("units.each", { quantity: remaining(key) })}</strong></div>
+      <div class="labelled"><span>${t("part.demand")}</span><strong>${demandBreakdown(key)}</strong></div>
+    </div>
+    <div class="panel action-row">${button(t("purchase.record"), "record", "primary", key)}${button(t("agent.ask"), "ask", "secondary", key)}</div>`;
+}
+
+function purchaseView() {
+  const key = state.selected;
+  return `${back(state.purchaseReturn, t("common.cancel"))}${title(t("purchase.record"), parts[key].name)}
+    <form id="purchase-form" class="panel">
+      <div class="field"><label for="quantity">${t("purchase.quantity")}</label>
+        <div class="stepper">
+          ${button("−", "step", "secondary", "-1", `aria-label="${t("purchase.decrease")}"`)}
+          <input id="quantity" name="quantity" type="number" min="1" max="999" step="1" value="${esc(state.quantity)}" required>
+          ${button("+", "step", "secondary", "1", `aria-label="${t("purchase.increase")}"`)}
+        </div>
+      </div>
+      <label class="field">${t("purchase.shop")}
+        <select id="purchase-shop" name="shop">${stops.map((stop, index) => `<option value="${index}" ${String(index) === state.shop ? "selected" : ""}>${stop.name}</option>`).join("")}</select>
+      </label>
+      <label class="field">${t("purchase.price")}
+        <input id="price" name="price" type="number" min="0" max="999999" step=".01" inputmode="decimal" value="${esc(state.price)}" placeholder="${t("purchase.amount")}">
+      </label>
+      ${key === "bearing" ? `<div class="labelled"><span>${t("purchase.allocate")}</span><strong id="purchase-allocation">${esc(allocationCopy(state.quantity))}</strong></div>` : ""}
+      <p>${t("purchase.before", { count: remaining(key) })}</p>
+      <button type="submit" class="btn primary full">${icon("check")}${t("purchase.save")}</button>
+      ${state.offline ? badge(t("purchase.queued"), "offline", "warn") : ""}
+    </form>`;
+}
+
+const sampleAttachment = `<span class="attachment">
+  <svg class="sample-photo" viewBox="0 0 80 58" role="img" aria-label="${t("agent.sampleAttachment")}">
+    <rect width="80" height="58" fill="#dcd1bf"/>
+    <path d="M0 49 80 24v34H0z" fill="#c4b6a2"/>
+    <g transform="rotate(-18 39 29)">
+      <ellipse cx="42" cy="34" rx="27" ry="18" fill="#292823" opacity=".28"/>
+      <ellipse cx="39" cy="30" rx="24" ry="18" fill="#5c605e"/>
+      <ellipse cx="39" cy="26" rx="24" ry="17" fill="#a5a69e" stroke="#e3e4df" stroke-width="1.4"/>
+      <ellipse cx="39" cy="26" rx="18" ry="13" fill="#737872" stroke="#454a46"/>
+      <ellipse cx="39" cy="26" rx="10" ry="7.5" fill="#454a46" stroke="#cfd0c9" stroke-width="2.5"/>
+      <text x="39" y="21" text-anchor="middle" font-family="monospace" font-size="4.5" fill="#f3f2e7">608-ZZ</text>
+    </g>
+  </svg>sample-bearing.jpg</span>`;
+
+function chatView() {
+  const isBearing = state.context === "bearing";
+  const currentMessages = state.messages.filter(message => message.project === state.project && message.context === state.context);
+  const delivered = currentMessages.some(message => !message.pending);
+  const showQuestion = isBearing && delivered && !state.fieldAnswer;
+  const pending = currentMessages.length - currentMessages.filter(message => !message.pending).length;
+  const proposalStatus = { proposed: t("review.summary"), applied: t("review.applied"), declined: t("review.kept"), remote: t("review.waiting") };
+  return `${title(t("agent.title"), t("agent.subtitle"))}
+    ${state.offline ? badge(t("agent.offline"), "offline", "warn") : badge(t("agent.connected"), "signal")}
+    <div class="panel">
+      <label class="field">${t("agent.projectThread")}
+        <select id="chat-project"><option ${state.project === "Robot V2" ? "selected" : ""}>Robot V2</option><option ${state.project === "CNC Prototype" ? "selected" : ""}>CNC Prototype</option></select>
+      </label>
+      <p>${t("agent.context", { part: parts[state.context].name })}</p>
+    </div>
+    <div class="conversation" aria-label="${t("agent.conversation")}">
+      ${currentMessages.map(message => `<div class="bubble you"><strong>${t("agent.you")}</strong><span>${esc(message.text)}</span>
+        ${message.photo ? sampleAttachment : ""}
+        ${message.pending ? `<span class="queue">${t("agent.queued")}</span>` : ""}
+      </div>`).join("")}
+      ${delivered ? `<div class="bubble codex"><strong>${t("agent.sender", { project: state.project })}</strong><span>${isBearing
+        ? t("agent.sampleQuestion")
+        : t("agent.sampleAskForData")}</span></div>` : ""}
+      ${showQuestion ? `<div class="choices">${button(t("agent.answer.indoor"), "answer", "secondary", t("agent.answer.indoor"))}${button(t("agent.answer.outdoor"), "answer", "secondary", t("agent.answer.outdoor"))}</div>` : ""}
+      ${isBearing && delivered && state.fieldAnswer ? `<div class="bubble codex"><strong>${t("agent.sender", { project: state.project })}</strong><span>${t("agent.sampleChecked")}</span></div>` : ""}
+    </div>
+    <form id="chat-form" class="composer">
+      <button type="button" class="icon-button" data-action="attach" aria-pressed="${state.attached}" aria-label="${state.attached ? t("agent.removePhoto") : t("agent.attachPhoto")}">${icon("photo")}</button>
+      <textarea id="message" name="message" placeholder="${t("agent.placeholder", { project: state.project })}" aria-label="${t("agent.message")}">${esc(state.messageDraft)}</textarea>
+      <button type="submit" class="btn primary">${state.offline ? t("agent.queue") : t("agent.send")}</button>
+    </form>
+    ${state.attached ? sampleAttachment : ""}
+    ${pending ? `<p class="queue">${t("agent.pending", { count: pending })}</p>` : ""}
+    <div class="panel">
+      <h3>${t("agent.proposal")}</h3>
+      <p>Robot V2 · ${proposalStatus[state.revision]}</p>
+      ${button(t("review.preview"), "review-from-chat", "secondary")}
+    </div>`;
+}
+
+function reviewView() {
+  let action = "";
+  if (state.revision === "proposed") {
+    action = `<div class="action-row">${button(t("review.apply"), "apply", "primary", "", state.offline ? "disabled" : "")}
+      ${button(t("review.decline"), "decline", "secondary", "", state.offline ? "disabled" : "")}</div>`;
+  } else if (state.revision === "declined") {
+    action = badge(t("review.kept"), "check");
+  } else if (state.revision === "remote") {
+    action = badge(t("review.refresh"), "offline", "warn");
+  } else {
+    action = badge(t("review.appliedRobot"), "check");
+  }
+  return `${back(state.proposalReturn, state.proposalReturn === "activity" ? t("activity.title") : t("agent.title"))}
+    ${title(t("review.title"), "Robot V2 · Drivetrain")}
+    <div class="panel">
+      <h3>608-2RS sealed bearing</h3>
+      <div class="diff"><div><span class="eyebrow">${t("review.current")}</span><b>3</b><span>${t("common.each")}</span></div>
+        <div><span class="eyebrow">${t("review.proposed")}</span><b>5</b><span>${t("common.each")}</span></div></div>
+      <p>${t("review.reason")}</p>
+      <p>${t("review.source")}</p>
+      ${state.revision === "proposed" && state.offline ? badge(t("review.reconnect"), "offline", "warn") : ""}
+      ${action}
+    </div>`;
+}
+
+const route = `<figure class="map">
+  <svg viewBox="0 0 360 126" role="img" aria-label="${t("expedition.routeA11y")}">
+    <rect width="360" height="126" fill="var(--map-land)"/>
+    <path d="M240 0h120v126H155c16-10 28-19 37-34 11-20 25-44 48-92z" fill="var(--map-water)"/>
+    <path d="M-8 83 89 52l64 5 53-11M21-8l28 42 9 37 22 59M110-8 103 27l11 29-17 79M0 108l62-11 64 5 49 5m-31-112-4 48 23 26 22 15M0 29l49 4 51-8 41 19 73-17" fill="none" stroke="var(--map-road)" stroke-width="6"/>
+    <path d="M47 78 82 65l37 8 43-32 31 10" fill="none" stroke="var(--accent)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5"/>
+    <circle cx="47" cy="78" r="11" fill="var(--accent)" stroke="var(--map-road)" stroke-width="2"/>
+    <circle cx="193" cy="51" r="11" fill="var(--accent)" stroke="var(--map-road)" stroke-width="2"/>
+    <g fill="var(--on-accent)" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="750" font-size="11"><text x="47" y="82">1</text><text x="193" y="55">2</text></g>
+    <text x="241" y="84" fill="var(--map-label)" font-family="system-ui,sans-serif" font-size="13" font-weight="650">Golden Horn</text>
+  </svg><figcaption>${t("expedition.caption")}</figcaption></figure>`;
+
+function expeditionView() {
+  return `${back("run", t("run.title"))}${title(t("expedition.title"), "Karaköy hardware run")}${route}
+    <div class="panel">
+      ${stops.map((stop, index) => {
+        const count = Object.keys(parts).filter(key => parts[key].shop === index && remaining(key) > 0).length;
+        return `<div class="stop"><span class="stop-num">${index < state.stop ? icon("check") : index + 1}</span>
+          <div><h3>${stop.name}</h3><p>${index < state.stop ? t("expedition.visited") : (count === 1 ? t("expedition.parts.one", { area: stop.area, count }) : t("expedition.parts.other", { area: stop.area, count }))}</p></div></div>`;
+      }).join("")}
+    </div>
+    ${state.stop < stops.length ? `<div class="panel">
+      <h3>${t("expedition.navigate", { number: state.stop + 1 })}</h3><p>${esc(currentStopName())}</p>
+      <div class="action-row">${button("Apple Maps", "navigate", "primary", "Apple Maps")}${button("Google Maps", "navigate", "secondary", "Google Maps")}</div>
+      ${button(t("expedition.markVisited"), "visit", "secondary")}
+    </div>` : ""}
+    <div class="panel">${toggle(t("expedition.reminder"), "reminder", state.reminder)}
+      <p>${t("expedition.reminderDescription")}</p></div>`;
+}
+
+function projectsView() {
+  return `${title(t("projects.title"), t("projects.subtitle"))}
+    <div class="panel"><h3>Robot V2</h3><p>${t("projects.drivetrain", { count: state.revision === "applied" ? 5 : 3 })}</p>
+      ${button(t("projects.bearings"), "part", "secondary", "bearing")}
+      ${button(t("projects.robotAgent"), "project-chat", "secondary", "Robot V2")}</div>
+    <div class="panel"><h3>CNC Prototype</h3><p>${t("projects.spindle")}</p>
+      ${button(t("projects.cncAgent"), "project-chat", "secondary", "CNC Prototype")}</div>`;
+}
+
+function settingsView() {
+  return `${title(t("settings.title"), t("settings.subtitle"))}
+    <div class="panel"><h3>${t("settings.sync")}</h3>${syncNote()}<p>${t("settings.paired")}</p>
+      ${toggle(t("lab.offline"), "offline", state.offline)}</div>
+    <div class="panel"><h3>${t("settings.reminders")}</h3>${toggle(t("expedition.reminder"), "reminder", state.reminder)}
+      <p>${t("settings.reminderDescription")}</p></div>`;
+}
+
+function activityView() {
+  const receipts = [...state.receipts].reverse();
+  return `${back("run", t("run.title"))}${title(t("activity.title"), t("activity.subtitle"))}
+    ${state.revision === "applied" ? `<div class="panel"><h3>${t("activity.added")}</h3><p>${t("activity.applied")}</p>${button(t("activity.viewChange"), "review-from-activity")}</div>` : ""}
+    ${receipts.map(receipt => `<div class="panel"><h3>${number.format(receipt.quantity)} × ${parts[receipt.key].name}</h3>
+      <p>${stops[receipt.shop].name}${receipt.price === "" ? "" : ` · ${tryPrice.format(receipt.price)}`}</p>
+      ${receipt.pending ? badge(t("activity.pending"), "offline", "warn") : badge(t("activity.synced"), "check")}
+      ${receipt.pending ? button(t("activity.undo"), "undo", "secondary", receipt.id) : ""}</div>`).join("")}
+    ${receipts.length === 0 && state.revision !== "applied" ? `<p class="empty">${t("activity.empty")}</p>` : ""}`;
+}
+
+const views = {
+  run: runView, part: partView, purchase: purchaseView, chat: chatView, review: reviewView,
+  expedition: expeditionView, projects: projectsView, settings: settingsView, activity: activityView
+};
+
+function render(focus = false) {
+  const control = document.activeElement;
+  const action = control?.dataset.action;
+  const value = control?.dataset.value ?? "";
+  const activeTab = ["projects", "settings", "chat"].includes(state.view) ? state.view :
+    state.view === "review" && state.proposalReturn === "chat" ? "chat" : "run";
+  const scene = state.view === "part" || state.view === "activity" ? "run" : state.view;
+  byId("scenes").innerHTML = scenes.map(([name, glyph, label]) =>
+    `<button type="button" class="scene" data-action="scene" data-value="${name}" aria-pressed="${scene === name}">${icon(glyph)}${label}${icon("arrow")}</button>`
+  ).join("");
+  byId("tabs").innerHTML = tabs.map(([name, glyph, label]) =>
+    `<button type="button" class="tab" data-action="view" data-value="${name}" ${activeTab === name ? 'aria-current="page"' : ""}>${icon(glyph)}${label}</button>`
+  ).join("");
+  byId("phone-signal").innerHTML = `${icon(state.offline ? "offline" : "signal")}<span>${state.offline ? t("sync.offline") : "5G"}</span>`;
+  screen.innerHTML = views[state.view]();
+  const count = purchased("bearing");
+  byId("lab").innerHTML = `${toggle(t("lab.offline"), "offline", state.offline)}
+    ${button(state.revision === "remote" ? t("lab.changePending") : t("lab.simulate"), "simulate", "secondary full", "", state.revision === "proposed" ? "" : "disabled")}
+    <div class="result" role="status"><b>${t("lab.totals", { required: required("bearing"), bought: count, remaining: remaining("bearing") })}</b>
+      <span>${state.revision === "remote" ? t("lab.cached") : t("lab.legend")}</span></div>`;
+  if (focus) {
+    scrollPanel.scrollTop = 0;
+    screen.querySelector("h2").focus({ preventScroll: true });
+  } else if (control?.id && document.getElementById(control.id)) {
+    document.getElementById(control.id).focus({ preventScroll: true });
+  } else if (action) {
+    const parentId = control.closest("#scenes, #tabs, #lab, #screen")?.id;
+    const root = parentId ? byId(parentId) : document;
+    const replacement = [...root.querySelectorAll("[data-action]")].find(candidate =>
+      candidate.dataset.action === action && (candidate.dataset.value ?? "") === value && !candidate.disabled);
+    replacement?.focus({ preventScroll: true });
+  }
+}
+
+function notify(message, receiptId) {
+  clearTimeout(toastTimer);
+  toast.innerHTML = `<span>${esc(message)}</span>${receiptId ? `<button type="button" data-action="undo" data-value="${receiptId}">${t("common.undo")}</button>` :
+    `<button type="button" data-action="dismiss">${t("common.dismiss")}</button>`}`;
+  toast.hidden = false;
+  toastTimer = setTimeout(() => {
+    if (!toast.contains(document.activeElement)) toast.hidden = true;
+  }, 5500);
+}
+
+function go(view) {
+  state.view = view;
+  toast.hidden = true;
+  render(true);
+}
+
+function startPurchase(key, origin) {
+  state.selected = key;
+  state.purchaseReturn = origin;
+  state.quantity = Math.max(1, remaining(key));
+  state.price = "";
+  state.shop = String(parts[key].shop);
+  go("purchase");
+}
+
+function openAgent(key, project) {
+  state.context = key;
+  state.project = project;
+  state.fieldAnswer = "";
+  state.messageDraft = "";
+  state.attached = false;
+  go("chat");
+}
+
+function changeNetwork() {
+  state.offline = !state.offline;
+  if (!state.offline) {
+    state.receipts.forEach(receipt => { receipt.pending = false; });
+    state.messages.forEach(message => { message.pending = false; });
+    if (state.revision === "remote") state.revision = "applied";
+  }
+  render();
+  notify(state.offline ? copy("lab.phoneOffline") : copy("sync.reconnected"));
+}
+
+function recordPurchase(form) {
+  const data = new FormData(form);
+  const quantity = Number(data.get("quantity"));
+  const price = data.get("price");
+  const receipt = {
+    id: state.nextReceipt++, key: state.selected, quantity, shop: Number(data.get("shop")),
+    price, pending: state.offline,
+    allocation: state.selected === "bearing" ? bearingAllocation(quantity) : null
+  };
+  state.receipts.push(receipt);
+  go("run");
+  notify(state.offline ? copy("purchase.savedLocally") : copy("purchase.saved"), state.offline ? receipt.id : undefined);
+}
+
+function sendMessage(form) {
+  const text = new FormData(form).get("message").trim();
+  if (!text && !state.attached) {
+    byId("message").focus();
+    return;
+  }
+  state.messages.push({ text: text || copy("agent.samplePhotoQuestion"), photo: state.attached,
+    pending: state.offline, project: state.project, context: state.context });
+  state.attached = false;
+  state.messageDraft = "";
+  render();
+  scrollPanel.scrollTop = scrollPanel.scrollHeight;
+  byId("message").focus({ preventScroll: true });
+}
+
+const actions = {
+  reset() { state = initial(); go("run"); },
+  view: go,
+  scene(view) {
+    if (view === "purchase") {
+      startPurchase("bearing", "run");
+    } else if (view === "chat") {
+      openAgent("bearing", state.project);
+      state.messageDraft = copy("agent.sampleDraft");
+      state.attached = true;
+      render();
+    } else if (view === "review") {
+      state.proposalReturn = "chat";
+      go("review");
+    } else {
+      go(view);
+    }
+  },
+  part(key) { state.selected = key; go("part"); },
+  record(key) { startPurchase(key, state.view); },
+  step(delta) {
+    const input = byId("quantity");
+    const quantity = Math.min(999, Math.max(1, (input.valueAsNumber || 0) + Number(delta)));
+    input.value = quantity;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  },
+  ask(key) { openAgent(key, key === "connector" ? "CNC Prototype" : "Robot V2"); },
+  "project-chat"(project) { openAgent("bearing", project); },
+  attach() { state.attached = !state.attached; render(); },
+  answer(value) {
+    state.fieldAnswer = value;
+    state.messages.push({ text: value, photo: false, pending: state.offline, project: state.project, context: state.context });
+    render();
+  },
+  "review-from-chat"() { state.proposalReturn = "chat"; go("review"); },
+  "review-from-activity"() { state.proposalReturn = "activity"; go("review"); },
+  apply() { state.revision = "applied"; go("run"); notify(copy("review.addedRobot")); },
+  decline() { state.revision = "declined"; render(); },
+  offline: changeNetwork,
+  simulate() {
+    state.revision = state.offline ? "remote" : "applied";
+    render();
+    notify(state.offline ? copy("lab.changedOffline") : copy("lab.changedOnline"));
+  },
+  undo(id) {
+    state.receipts = state.receipts.filter(receipt => receipt.id !== Number(id) || !receipt.pending);
+    render();
+    notify(copy("purchase.undone"));
+  },
+  navigate(provider) { notify(copy("expedition.handoffPreview", { provider, stop: currentStopName() })); },
+  visit() { state.stop += 1; render(); },
+  reminder() {
+    state.reminder = !state.reminder;
+    render();
+    notify(state.reminder ? copy("expedition.reminderEnabled") : copy("expedition.reminderDisabled"));
+  },
+  dismiss() { toast.hidden = true; screen.querySelector("h2").focus({ preventScroll: true }); }
+};
+
+document.addEventListener("click", event => {
+  const target = event.target.closest("button[data-action]");
+  if (target) actions[target.dataset.action](target.dataset.value);
+});
+document.addEventListener("submit", event => {
+  event.preventDefault();
+  if (event.target.id === "purchase-form") recordPurchase(event.target);
+  if (event.target.id === "chat-form") sendMessage(event.target);
+});
+document.addEventListener("input", event => {
+  const { id, value } = event.target;
+  if (id === "message") state.messageDraft = value;
+  if (id === "quantity") {
+    state.quantity = value;
+    const allocation = byId("purchase-allocation");
+    if (allocation) allocation.textContent = allocationCopy(event.target.valueAsNumber);
+  }
+  if (id === "price") state.price = value;
+  if (id === "purchase-shop") state.shop = value;
+});
+document.addEventListener("change", event => {
+  if (event.target.id === "list-scope") {
+    state.filter = event.target.value;
+    render();
+  }
+  if (event.target.id === "chat-project") {
+    state.project = event.target.value;
+    state.fieldAnswer = "";
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>

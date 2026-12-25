@@ -1,0 +1,47 @@
+name: PartRun
+options:
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: PartRun
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_NSCameraUsageDescription: "PartRun uses the camera when you take a photo of a part to send to your coding agent."
+    INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "PartRun asks iOS to remind you when you arrive near the shop you chose. Your location stays on this iPhone."
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  PartRun:
+    type: application
+    platform: iOS
+    sources:
+      - PartRun
+      - path: ../LICENSE
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.corvusar.partrun
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - sdk: libsqlite3.tbd
+  PartRunUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: PartRunUITests
+        excludes: ["*.prm"]
+      - path: PartRunUITests/cart.prm
+        buildPhase: resources
+    dependencies:
+      - target: PartRun
+schemes:
+  PartRun:
+    build:
+      targets:
+        PartRun: all
+    test:
+      targets: [PartRunUITests]

@@ -1,0 +1,26 @@
+partrun.corvusar.com {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+	# Most requests are small. A build plan or a long agent reply, a photo and a model bundle aren't.
+	@model path_regexp ^/v1/projects/[^/]+/model$
+	request_body @model {
+		max_size 16MB
+	}
+	@photo path /v1/messages
+	request_body @photo {
+		max_size 3MB
+	}
+	@large path /v1/commands /v1/bridge/events
+	request_body @large {
+		max_size 2MB
+	}
+	@small {
+		not path /v1/commands /v1/bridge/events /v1/messages
+		not path_regexp ^/v1/projects/[^/]+/model$
+	}
+	request_body @small {
+		max_size 8KB
+	}
+	reverse_proxy 127.0.0.1:18771
+}

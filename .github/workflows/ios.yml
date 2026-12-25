@@ -1,0 +1,141 @@
+name: iOS
+
+# macOS minutes cost far more than Linux ones, so this runs only when someone pushes to ci/ios.
+on:
+  push:
+    branches: [ci/ios]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+# Named so that a failure isn't hidden by the `tee` after it.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
+      - run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version && uname -m
+      - run: tools/ios.sh check-models
+      - name: Unsigned IPA
+        run: |
+          mkdir -p out
+          tools/ios.sh ipa 2>&1 | tee out/build.log
+          cp .build/ios/PartRun.ipa out/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build
+          path: out
+          retention-days: 7
+
+  test:
+    # An IPA to try by hand first, with the tests to follow in a later push.
+    if: ${{ !contains(github.event.head_commit.message, '[ipa]') }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: postgresql://localhost/partrun_test_ui
+      PARTRUN_SAMPLE_DATA: "1"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Disposable server
+        run: |
+          brew install -q xcodegen postgresql@17
+          export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
+          initdb -D "$RUNNER_TEMP/pg" --auth=trust >/dev/null
+          pg_ctl -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -w start
+          createdb partrun_test_ui
+          pip install -q -r server/requirements.txt
+          cd server
+          nohup python -m uvicorn main:app --port 18771 > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:18771/health
+          nohup python -m uvicorn --app-dir ../tools slow_server:app --port 18772 > "$RUNNER_TEMP/slow.log" 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:18772/health
+      - name: UI tests on iPhone 17
+        run: |
+          mkdir -p out
+          xcrun simctl list devices available | tee out/devices.log
+          TEST_RUNNER_PARTRUN_SERVER=http://localhost:18771 \
+          TEST_RUNNER_PARTRUN_SLOW_SERVER=http://localhost:18772 \
+            tools/ios.sh test 'platform=iOS Simulator,name=iPhone 17,OS=27.0' 2>&1 | tee out/test.log
+      # The other two sizes we design for: every screen in light, dark and large text between them.
+      - name: Screens on iPhone 17 Pro Max and iPhone 17e
+        if: ${{ !cancelled() }}
+        run: |
+          status=0
+          for name in 'iPhone 17 Pro Max' 'iPhone 17e'; do
+            xcrun simctl shutdown all
+            id=$(xcrun simctl create "PartRun $name" "$name" com.apple.CoreSimulator.SimRuntime.iOS-27-0)
+            xcrun simctl bootstatus "$id" -b
+            look=testScreensInLight
+            if [ "$name" = 'iPhone 17e' ]; then look=testScreensInDark; xcrun simctl ui "$id" appearance dark; fi
+            TEST_RUNNER_PARTRUN_SERVER=http://localhost:18771 TEST_RUNNER_PARTRUN_DARK=1 \
+              tools/ios.sh test "platform=iOS Simulator,id=$id" \
+              -only-testing:PartRunUITests/PartRunUITests/$look \
+              -only-testing:PartRunUITests/PartRunUITests/testScreensWithLargeText 2>&1 | tee "out/$name.log" || status=1
+          done
+          exit $status
+      # Additional support rather than a size we design for, so only when the commit message asks for it.
+      - name: iPhone Duo in dark mode
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[duo]') }}
+        run: |
+          xcrun simctl shutdown all
+          duo=$(xcrun simctl list --json devices available | python3 -c 'import json, sys; print(next(d["udid"] for r, ds in json.load(sys.stdin)["devices"].items() if r.endswith("iOS-27-1") for d in ds if d["name"] == "iPhone Duo"))')
+          xcrun simctl bootstatus "$duo" -b
+          xcrun simctl ui "$duo" appearance dark
+          TEST_RUNNER_PARTRUN_SERVER=http://localhost:18771 TEST_RUNNER_PARTRUN_DARK=1 \
+            tools/ios.sh test "platform=iOS Simulator,id=$duo" \
+            -only-testing:PartRunUITests/PartRunUITests/testScreensInDark \
+            -only-testing:PartRunUITests/PartRunUITests/testBuildModel 2>&1 | tee out/duo.log
+      - name: Screenshots
+        if: always()
+        run: |
+          mkdir -p out/shots
+          for result in .build/ios/test.*/PartRun.xcresult; do
+            [ -d "$result" ] || continue
+            xcrun xcresulttool export attachments --path "$result" --output-path "out/shots/$(basename "$(dirname "$result")")"
+          done
+          # Smaller copies are enough to judge a layout.
+          find out/shots -name '*.png' -exec sips -Z 1000 {} \; >/dev/null || true
+          tail -100 "$RUNNER_TEMP/server.log" > out/server.log || true
+          tail -100 "$RUNNER_TEMP/slow.log" > out/slow.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test
+          path: out
+          retention-days: 7
+
+  # One throwaway commit, replaced on every run, for reading results over plain Git.
+  publish:
+    needs: [build, test]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - run: |
+          cd results
+          git init -q -b results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "$GITHUB_SHA build=${{ needs.build.result }} test=${{ needs.test.result }}" > RUN
+          git add -A && git commit -qm "iOS results for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" results:ci/ios-results

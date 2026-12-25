@@ -1,0 +1,13 @@
+# per-user Claude settings (holds MM_TOKEN)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Checkout-local iOS build products and user state
+/.build/
+**/xcuserdata/
+*.xcuserstate
+/ios/PartRun.xcodeproj/
+__pycache__/
+.pytest_cache/
+/cli/dist/
+/.venv/

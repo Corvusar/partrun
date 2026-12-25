@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'SQL'
+\getenv password PARTRUN_DB_PASSWORD
+CREATE ROLE partrun LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD :'password';
+ALTER DATABASE partrun OWNER TO partrun;
+REVOKE CONNECT ON DATABASE partrun FROM PUBLIC;
+SQL

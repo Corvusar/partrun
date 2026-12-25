@@ -1,0 +1,44 @@
+name: Server
+
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", "cli/**", "tools/**", "ios/PartRun/**", ".github/workflows/server.yml"]
+  # Runs outside contributions with a read-only token and no secrets. Never use pull_request_target here.
+  pull_request:
+    paths: ["server/**", "cli/**", "tools/**", "ios/PartRun/**", ".github/workflows/server.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  strings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check-strings.py
+
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [ledger, cli, relay]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: partrun_test_ci
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres@localhost/partrun_test_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r server/requirements.txt './cli[mcp]'
+      - run: python tools/check-${{ matrix.suite }}.py
