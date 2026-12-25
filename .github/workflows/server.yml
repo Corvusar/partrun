@@ -2,7 +2,7 @@ name: Server
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci/checks]
     paths: ["server/**", "cli/**", "tools/**", "ios/PartRun/**", ".github/workflows/server.yml"]
   # Runs outside contributions with a read-only token and no secrets. Never use pull_request_target here.
   pull_request:
