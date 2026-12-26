@@ -60,8 +60,9 @@ enum SessionVault {
 }
 
 /// Single-row, atomic snapshots couple cached quantities to their outbox commands.
-/// All SQLite calls run on a dedicated serial queue; user mutations write immediately (WAL-durable),
-/// while background sync snapshots can persist off the main actor.
+/// All SQLite calls run on a dedicated serial queue. User mutations write immediately, and `synchronous = FULL`
+/// puts each one on disk before it returns, so a recorded purchase survives power loss as well as a force quit.
+/// Background sync snapshots can persist off the main actor.
 final class OfflineDatabase: @unchecked Sendable {
     private let db: OpaquePointer
     private let queue = DispatchQueue(label: "PartRun.Storage", qos: .userInitiated)
@@ -83,7 +84,7 @@ final class OfflineDatabase: @unchecked Sendable {
         }
         guard sqlite3_exec(pointer, """
             PRAGMA journal_mode = WAL;
-            PRAGMA synchronous = NORMAL;
+            PRAGMA synchronous = FULL;
             CREATE TABLE IF NOT EXISTS state (id TEXT PRIMARY KEY, body BLOB NOT NULL);
             """, nil, nil, nil) == SQLITE_OK else {
             sqlite3_close(pointer)
@@ -113,7 +114,7 @@ final class OfflineDatabase: @unchecked Sendable {
         }
     }
 
-    /// Durable synchronous write for purchases and user edits (survives immediate force-quit).
+    /// Durable synchronous write for purchases and user edits (survives a force quit or power loss).
     func save(_ state: OfflineState, key: String) throws {
         try queue.sync {
             try writeSync(state, key: key)

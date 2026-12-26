@@ -38,14 +38,6 @@ enum ModelFiles {
         for sha in shas { if let url = try? url(sha) { try? FileManager.default.removeItem(at: url) } }
     }
 
-    nonisolated static func deleteAll() async {
-        guard let folder = try? url(String(repeating: "0", count: 64)).deletingLastPathComponent() else { return }
-        for file in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        where file.pathExtension == "prm" {
-            try? FileManager.default.removeItem(at: file)
-        }
-    }
-
     /// Saves one model and removes those no project uses any more.
     nonisolated static func save(_ data: Data, as sha: String, keeping current: Set<String>) async throws {
         guard matches(data, sha) else { throw ModelBundle.Issue.damaged }

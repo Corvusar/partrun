@@ -570,16 +570,10 @@ final class AppModel {
             state = OfflineState()
             connected = false
             error = nil
-            // Unsent purchases wait here until this account is opened again.
-            if !unsent {
-                try database?.clear(session.cacheKey)
-                loadedModel = nil
-                savedModels = [:]
-                Task {
-                    await PhotoStore.removeAll()
-                    await ModelFiles.deleteAll()
-                }
-            }
+            loadedModel = nil
+            // Unsent purchases wait here until this account is opened again. Photo and model files stay too: another
+            // account's unsent photo or the last copy of a 3D model may be among them.
+            if !unsent { try database?.clear(session.cacheKey) }
         } catch {
             report(error)
         }

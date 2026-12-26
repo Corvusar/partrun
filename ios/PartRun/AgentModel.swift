@@ -89,14 +89,6 @@ enum PhotoStore {
         guard let directory else { return }
         try? FileManager.default.removeItem(at: directory.appending(path: name))
     }
-
-    nonisolated static func removeAll() async {
-        await thumbnails.clear()
-        guard let directory else { return }
-        for file in (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [] {
-            try? FileManager.default.removeItem(at: file)
-        }
-    }
 }
 
 /// Small decoded copies of saved photos for conversation bubbles. Decoding a 1600 px JPEG
@@ -118,10 +110,6 @@ actor Thumbnails {
         let cost = thumbnail.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
         cache.setObject(thumbnail, forKey: key, cost: cost)
         return thumbnail
-    }
-
-    func clear() {
-        cache.removeAllObjects()
     }
 }
 
