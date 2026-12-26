@@ -89,6 +89,6 @@ DATABASE_URL=postgresql:///partrun_test_relay python tools/check-relay.py
 
 The server must be updated before the CLI can sign in.
 
-Releases go to [PyPI](https://pypi.org/project/partrun/) from `.github/workflows/cli.yml` through a trusted publisher (environment `pypi`). The CLI is licensed under Apache-2.0 ([cli/LICENSE](../cli/LICENSE)). The rest of the repository has no license and stays private.
+Releases go to [PyPI](https://pypi.org/project/partrun/) from `.github/workflows/cli.yml` through a trusted publisher (environment `pypi`). The CLI is licensed under Apache-2.0 ([cli/LICENSE](../cli/LICENSE)). The rest of the repository is licensed under the AGPL, version 3 or later ([LICENSE](../LICENSE)).
 
 Each later release: set the version, commit, and push a matching `cli-vX.Y.Z` tag. The workflow refuses a tag that doesn't match the package version.

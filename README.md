@@ -18,25 +18,90 @@
 
 ## Contents
 
+- [Why PartRun?](#why-partrun)
 - [What it does](#what-it-does)
+- [In the field](#in-the-field)
+- [Works with](#works-with)
+- [Yours to host](#yours-to-host)
 - [Status](#status)
 - [Getting started](#getting-started)
-- [Repository layout](#repository-layout)
+- [How it's built](#how-its-built)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
 - [Licensing](#licensing)
 - [Trademarks](#trademarks)
 
+## Why PartRun?
+
+You've just left the hardware shop. Somewhere in your latest CAD revision, a goddamn bolt is waiting to ruin your afternoon.
+
+Your computer holds the designs. Your workshop holds the parts. Your engineering agent, if you use one, knows what you're building. And you're standing three kilometers away, trying to remember whether you need M3 × 12 or M3 × 16 screws.
+
+**PartRun brings them together, on the phone in your hand.**
+
 ## What it does
 
-You plan a build at a desk and buy it at a counter, often without signal. PartRun keeps both on the same page.
+| You ask | PartRun answers |
+|---|---|
+| **Can I leave this shop yet?** | One shopping list across all your projects, with what is left to buy. It works without signal, and your purchases sync when you're back online. |
+| **What still needs to be built?** | Each project's bill of materials, what is printed, the assembly steps and a 3D model. |
+| **Do I already have this somewhere?** | Every part you own, where it is used, how many are free, and what you paid. |
+| **Can we design this using parts I already own?** | Your agent reads your real stock and proposes changes. Only you can approve them. |
+| **Will this fit the latest CAD revision?** | Message the Codex session working on the project, with a photo if it helps. |
+| **Where do I need to go next?** | Your saved shops, the order to visit them, and one reminder when you're near the next. |
 
-- **Shopping.** One list across all projects, with what is left to buy. It works offline and never loses a purchase.
-- **Projects.** The bill of materials of each one, what is printed, the assembly steps and a 3D model.
-- **Inventory.** Every part: where it is used, what nobody has reserved, its tags, what it costs and what was paid.
-- **Agents.** The [`partrun` command](cli/README.md) lets an agent such as Codex or Claude Code read projects and stock and propose changes, from a terminal or through MCP. **Only the engineer can approve them.**
-- **Messages.** Ask the Codex thread working on a project from the phone, with a photo, and answer its questions and approvals.
-- **Expedition.** Saved shops, the order to visit them, and one reminder when you're near the next.
+## In the field
+
+### The shop doesn't have your bearing
+
+The shopkeeper is out of 608ZZ bearings but has a truckload of 628ZZs. Suddenly, you're revisiting high-school trigonometry and sketching a mechanical assembly on a photo of your own hand.
+
+**Stop engineering like a caveman.**
+
+Open PartRun and ask the agent working on your project:
+
+> No 608ZZs here. Can we redesign around 628ZZs?
+
+Let it revise the CAD, suggest another bearing, or discover a design flaw you didn't know you had. You might leave the shop with a better design than the one you walked in with.
+
+### The last-minute CAD check
+
+You're at the till. Ask the Codex session that has been working on your robot:
+
+> Before I leave, check the latest CAD revision against my shopping list. Have we missed anything?
+
+It inspects the project on your workstation and proposes changes to the bill of materials. You approve them before you pay, not after you get home.
+
+### Design around what you own
+
+> I have two spare N20 motors, an ESP32 and a handful of bearings. Can we redesign the drivetrain around these?
+
+Your agent checks what is actually on your shelf, and what is already promised to another project, before it designs something that needs another shopping trip.
+
+### The design changes while you shop
+
+Your design needs four bearings, and you've bought all four. Then a revision raises it to six.
+
+PartRun shows **two left to buy**. It doesn't forget the four in your bag, and it doesn't send you back for six more.
+
+No agent needed for that one. It's what a ledger is for.
+
+## Works with
+
+| | Read projects and stock, propose changes | Live messages from your phone |
+|---|---|---|
+| **Codex** | Yes, by command line or MCP | Yes, with the relay running on a Linux computer |
+| **Claude Code** | Yes, by command line or MCP | Not yet |
+| **Other agents** | Yes, if they can run commands or use MCP | Not yet |
+| **No agent** | You do it all in the app | Not needed |
+
+No agent can approve its own proposals. When Codex asks to run a command or change a file during a conversation, you allow or decline it from the phone.
+
+## Yours to host
+
+PartRun is open source, app and server included. Use the hosted server, or [run your own](#run-your-own-server) and keep your parts, projects and purchases on a machine you control. The app lets you choose when you create your account.
+
+Your project files stay on your workstation either way. The server gets only what you or your agent put in PartRun: parts, plans, uploaded 3D models, messages, replies and photos. It also carries the commands and file names Codex asks you to approve, never their output. What you share with an agent still goes to that agent's provider.
 
 ## Status
 
@@ -84,7 +149,7 @@ tools/ios.sh ipa      # an unsigned IPA
 
 An unsigned IPA can't be installed as it is. Sign it with your own team, or import it into [LiveContainer](https://github.com/LiveContainer/LiveContainer). See [iOS development](docs/ios-development.md).
 
-## Repository layout
+## How it's built
 
 | Path | Contents |
 |---|---|

@@ -87,7 +87,7 @@ partrun bridge bind "Robot V2" --checkout ~/src/rover --thread THREAD_ID
 partrun bridge run
 ```
 
-Messages then reach that thread, and replies come back. Commands and their output stay on the computer. In this release the relay declines every approval Codex asks for.
+Messages then reach that thread, and replies come back. Your files and command output stay on the computer. When Codex has a question, or asks to run a command or change a file, you answer from the phone. Without an answer within 10 minutes, the request expires and is declined.
 
 ## Teach your agent
 
