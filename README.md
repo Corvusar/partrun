@@ -85,7 +85,7 @@ No agent needed for that one. It's what a ledger is for.
 
 | | Read projects and stock, propose changes | Live messages from your phone |
 |---|---|---|
-| **Codex** | Yes, by command line or MCP | Yes, with the relay running on a Linux computer |
+| **Codex** | Yes, by command line or MCP | Yes, while `partrun bridge run` is running on the computer where Codex works (tested on Linux) |
 | **Claude Code** | Yes, by command line or MCP | Not yet |
 | **Other agents** | Yes, if they can run commands or use MCP | Not yet |
 | **No agent** | You do it all in the app | Not needed |
@@ -105,7 +105,7 @@ PartRun is pre-release software.
 - **The server, the CLI and the relay** have integration tests that cover permissions, repeated and simultaneous requests, and lost connections.
 - **The iPhone app** is tested on the simulator, on iPhone 17, 17 Pro Max and 17e. A full pass of every screen on a physical iPhone is still open.
 - **Unsigned builds only.** There is no App Store or TestFlight release yet.
-- **Messages work with Codex on Linux.** Other agents can use the CLI and MCP, but can't receive messages yet.
+- **Live messages work with Codex, and are tested on Linux only.** Other agents can use the CLI and MCP, but can't receive messages yet.
 
 Android follows as a separate native client. The [development plan](docs/development-plan.md) has the order.
 
