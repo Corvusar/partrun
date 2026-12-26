@@ -1119,7 +1119,7 @@ final class PartRunUITests: XCTestCase {
         let canvas = app.descendants(matching: .any)["modelCanvas"].firstMatch
         XCTAssertTrue(canvas.waitForExistence(timeout: 30))
         // Of eight printed pieces only the deck is printed.
-        XCTAssertTrue(app.staticTexts["Translucent: 7 not printed yet"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element("Translucent: 7 not printed yet").waitForExistence(timeout: 5))
         try await Task.sleep(for: .seconds(3))
         capture("model-assembled")
         app.buttons["Exploded"].tap()

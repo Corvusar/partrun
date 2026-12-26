@@ -22,22 +22,32 @@ struct SettingsView: View {
                 .listRowBackground(Palette.surface)
                 Section {
                     NavigationLink { ComputersView(model: model) } label: {
-                        Label("computers.title", systemImage: "desktopcomputer")
+                        LabeledContent {
+                            if !model.computers.isEmpty {
+                                Text("settings.computers.count \(model.computers.count)")
+                                    .foregroundStyle(Palette.secondary)
+                            }
+                        } label: {
+                            Label("computers.title", systemImage: "desktopcomputer")
+                        }
                     }
-                } footer: {
-                    SectionText("computers.settings")
+                    .accessibilityLabel(Text("computers.title"))
+                    if model.takesStorage {
+                        NavigationLink { StorageView(model: model) } label: {
+                            LabeledContent {
+                                let phoneBytes = model.savedModels.values.reduce(0, +)
+                                if phoneBytes > 0 {
+                                    Text(verbatim: Int64(phoneBytes).formatted(.byteCount(style: .file)))
+                                        .foregroundStyle(Palette.secondary)
+                                }
+                            } label: {
+                                Label("storage.title", systemImage: "externaldrive")
+                            }
+                        }
+                        .accessibilityLabel(Text("storage.title"))
+                    }
                 }
                 .listRowBackground(Palette.surface)
-                if model.takesStorage {
-                    Section {
-                        NavigationLink { StorageView(model: model) } label: {
-                            Label("storage.title", systemImage: "externaldrive")
-                        }
-                    } footer: {
-                        SectionText("storage.settings")
-                    }
-                    .listRowBackground(Palette.surface)
-                }
                 if model.takesPrices {
                     Section {
                         Toggle("settings.showPrices", isOn: $showsPrices).accessibilityIdentifier("showPrices")
@@ -54,28 +64,20 @@ struct SettingsView: View {
                     .listRowBackground(Palette.surface)
                 }
                 ReminderSection(model: model)
-                if let session = model.session {
-                    Section {
-                        Text(session.endpoint.absoluteString).textSelection(.enabled)
-                    } header: {
-                        SectionText("settings.server")
-                    } footer: {
-                        if !model.keychainSaved { SectionText("settings.temporary") }
-                    }
-                    .listRowBackground(Palette.surface)
-                    if model.takesKeyChange {
-                        Section {
-                            Button("recovery.replace") { replacingKey = true }.disabled(model.busy)
-                        } header: {
-                            SectionText("recovery.field")
-                        } footer: {
-                            SectionText("recovery.replace.footer")
-                        }
-                        .listRowBackground(Palette.surface)
-                    }
-                }
                 Section {
+                    if let session = model.session {
+                        LabeledContent("settings.server") {
+                            Text(session.endpoint.host() ?? session.endpoint.absoluteString)
+                                .foregroundStyle(Palette.secondary)
+                                .textSelection(.enabled)
+                        }
+                        if model.takesKeyChange {
+                            Button("recovery.replace") { replacingKey = true }.disabled(model.busy)
+                        }
+                    }
                     NavigationLink("about.title") { AboutView(model: model) }
+                } footer: {
+                    if model.session != nil, !model.keychainSaved { SectionText("settings.temporary") }
                 }
                 .listRowBackground(Palette.surface)
                 Section {

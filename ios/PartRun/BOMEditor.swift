@@ -26,7 +26,7 @@ struct NewProjectSheet: View {
                 }
                 .listRowBackground(Palette.surface)
             }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle(renaming == nil ? LocalizedStringKey("bom.newProject") : "projects.rename.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -155,7 +155,7 @@ struct BOMEditor: View {
                 }
                 if let failure { ErrorLabel(message: failure).listRowBackground(Palette.surface) }
             }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle(existing == nil ? Text("bom.add") : Text("bom.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

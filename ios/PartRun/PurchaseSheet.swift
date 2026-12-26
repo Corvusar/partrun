@@ -44,7 +44,7 @@ struct PurchaseSheet: View {
                 .padding(Space.page)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .background(Palette.background)
+            .sheetBackground()
             .navigationTitle(printed ? LocalizedStringKey("purchase.printed.title") : "purchase.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

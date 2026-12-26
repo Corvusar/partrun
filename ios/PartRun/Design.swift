@@ -31,6 +31,7 @@ enum Space {
 /// `.borderedProminent` draws white text, which is unreadable on the pale dark-mode action color.
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -41,12 +42,15 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(.vertical, Space.row)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(Palette.action, in: .capsule)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
+            .scaleEffect(!reduceMotion && configuration.isPressed ? 0.97 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: configuration.isPressed)
     }
 }
 
 struct SecondaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -57,7 +61,9 @@ struct SecondaryButtonStyle: ButtonStyle {
             .padding(.vertical, Space.row)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(Palette.actionSoft, in: .capsule)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
+            .scaleEffect(!reduceMotion && configuration.isPressed ? 0.97 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: configuration.isPressed)
     }
 }
 
@@ -158,12 +164,16 @@ struct QuantityRing: View {
                 .rotationEffect(.degrees(-90))
                 .padding(lineWidth / 2)
             if covered {
-                Image(systemName: "checkmark").font(font).foregroundStyle(Palette.done)
+                Image(systemName: "checkmark")
+                    .font(font)
+                    .foregroundStyle(Palette.done)
+                    .symbolEffect(.bounce, value: covered)
+                    .transition(.scale.combined(with: .opacity))
             } else {
                 Text(remaining, format: .number)
                     .font(font)
                     .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(remaining)))
+                    .contentTransition(.numericText(countsDown: true))
                     .foregroundStyle(Palette.action)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -171,7 +181,118 @@ struct QuantityRing: View {
             }
         }
         .frame(width: diameter, height: diameter)
-        .animation(reduceMotion ? nil : .snappy, value: remaining)
+        .phaseAnimator([1.0, 1.12, 1.0], trigger: covered) { content, scale in
+            content.scaleEffect(covered && !reduceMotion ? scale : 1)
+        } animation: { _ in
+            .spring(duration: 0.28, bounce: 0.45)
+        }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: remaining)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: progress)
+    }
+}
+
+/// Smooth animated horizontal progress bar that shifts from cobalt to emerald at 100%.
+struct ProgressCapsule: View {
+    let completed: Int
+    let total: Int
+    var height: CGFloat = 8
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var fraction: Double { total <= 0 ? 1 : min(1, max(0, Double(completed) / Double(total))) }
+    private var done: Bool { total > 0 && completed >= total }
+
+    var body: some View {
+        Capsule()
+            .fill(done ? Palette.doneSoft : Palette.actionSoft)
+            .frame(height: height)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(done ? Palette.done : Palette.action)
+                        .frame(width: max(completed > 0 ? height : 0, proxy.size.width * fraction))
+                }
+            }
+            .compositingGroup()
+            .clipShape(.capsule)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.38), value: fraction)
+    }
+}
+
+/// Compact pill for metadata tags, specs and status summaries.
+struct Chip: View {
+    let text: String
+    var systemImage: String?
+    var tint: Color = Palette.secondary
+    var background: Color = Palette.surface
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let systemImage {
+                Image(systemName: systemImage).font(.caption2).accessibilityHidden(true)
+            }
+            Text(verbatim: text).font(.caption.weight(.medium)).lineLimit(1)
+        }
+        .foregroundStyle(tint)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(background, in: .capsule)
+    }
+}
+
+/// Lightweight `?` popover for detailed explanations without cluttering forms with long footers.
+struct InfoButton: View {
+    let message: LocalizedStringKey
+    @State private var open = false
+
+    var body: some View {
+        Button { open.toggle() } label: {
+            Image(systemName: "info.circle")
+                .foregroundStyle(Palette.secondary)
+                .frame(width: Space.touch, height: Space.touch)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("common.info"))
+        .popover(isPresented: $open) {
+            Text(message)
+                .font(.subheadline)
+                .foregroundStyle(Palette.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 280, alignment: .leading)
+                .padding(Space.row)
+                .presentationCompactAdaptation(.popover)
+        }
+    }
+}
+
+/// One-tap copy button with brief checkmark feedback and light haptic.
+struct CopyCodeButton: View {
+    let value: String
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            UIPasteboard.general.string = value
+            copied = true
+            Task {
+                try? await Task.sleep(for: .seconds(1.6))
+                copied = false
+            }
+        } label: {
+            Label(copied ? LocalizedStringKey("run.copied") : "run.copyCode",
+                  systemImage: copied ? "checkmark" : "doc.on.doc")
+                .labelStyle(.inline)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(copied ? Palette.done : Palette.action)
+                .contentTransition(.symbolEffect(.replace))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 36)
+                .background(copied ? Palette.doneSoft : Palette.actionSoft, in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .frame(minHeight: Space.touch)
+        .contentShape(.rect)
+        .sensoryFeedback(.selection, trigger: copied) { _, new in new }
     }
 }
 
@@ -262,6 +383,31 @@ extension View {
         scrollContentBackground(.hidden).background(Palette.background)
     }
 
+    /// Lets iOS 26+ partial sheets show their native Liquid Glass material while keeping our palette on iOS 18–25.
+    @ViewBuilder func sheetBackground() -> some View {
+        if #available(iOS 26, *) {
+            scrollContentBackground(.hidden)
+        } else {
+            screenBackground()
+        }
+    }
+
+    @ViewBuilder func glassPill(interactive: Bool = true) -> some View {
+        if #available(iOS 26, *) {
+            glassEffect(interactive ? .regular.interactive() : .regular, in: .capsule)
+        } else {
+            background(.ultraThinMaterial, in: .capsule)
+        }
+    }
+
+    @ViewBuilder func glassCircle(interactive: Bool = true) -> some View {
+        if #available(iOS 26, *) {
+            glassEffect(interactive ? .regular.interactive() : .regular, in: .circle)
+        } else {
+            background(.ultraThinMaterial, in: .circle)
+        }
+    }
+
     @ViewBuilder func borderedField() -> some View {
         #if compiler(>=6.4)
         if #available(iOS 27, *) { textFieldStyle(.bordered) } else { textFieldStyle(.roundedBorder) }
@@ -281,13 +427,23 @@ extension View {
     }
 
     /// Actions pinned above the home indicator, within thumb reach.
-    func bottomActions(@ViewBuilder _ content: () -> some View) -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: Space.row, content: content)
-                .padding(.horizontal, Space.page)
-                .padding(.vertical, Space.row)
-                .frame(maxWidth: .infinity)
-                .background(Palette.background)
+    /// Uses `safeAreaBar` on iOS 26+ so scrolling content flows cleanly under the controls with native edge blur.
+    @ViewBuilder func bottomActions(@ViewBuilder _ content: () -> some View) -> some View {
+        if #available(iOS 26, *) {
+            safeAreaBar(edge: .bottom, spacing: 0) {
+                VStack(spacing: Space.row, content: content)
+                    .padding(.horizontal, Space.page)
+                    .padding(.vertical, Space.row)
+                    .frame(maxWidth: .infinity)
+            }
+        } else {
+            safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: Space.row, content: content)
+                    .padding(.horizontal, Space.page)
+                    .padding(.vertical, Space.row)
+                    .frame(maxWidth: .infinity)
+                    .background(Palette.background)
+            }
         }
     }
 }

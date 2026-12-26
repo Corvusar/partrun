@@ -27,8 +27,20 @@ struct PartDetail: View {
                         NavigationLink {
                             StockView(model: model, partID: partID)
                         } label: {
-                            Label("stock.title", systemImage: "shippingbox")
+                            LabeledContent {
+                                if status.part.onHand > 0 {
+                                    Text("onHand.counts \(status.part.onHand) \(status.part.freePieces)")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Palette.secondary)
+                                }
+                            } label: {
+                                Label("stock.title", systemImage: "shippingbox")
+                            }
                         }
+                        .accessibilityLabel(Text("stock.title"))
+                        .accessibilityValue(status.part.onHand > 0
+                                            ? Text("onHand.counts \(status.part.onHand) \(status.part.freePieces)")
+                                            : Text(verbatim: ""))
                     }
                     if showsPrices, model.takesPrices { EstimateRow(model: model, part: status.part) }
                     if model.takesTags { TagsRow(model: model, part: status.part) }
@@ -42,28 +54,26 @@ struct PartDetail: View {
             .navigationBarTitleDisplayMode(.inline)
             .bottomActions {
                 let printed = status.part.isPrinted
-                let record = Button(printed ? LocalizedStringKey("purchase.printed.title") : "purchase.title") { recording = status }
+                Button(printed ? LocalizedStringKey("purchase.printed.title") : "purchase.title") { recording = status }
                     .buttonStyle(.primary)
-                let show = Button("counter.show") { showing = status }.buttonStyle(.secondary)
-                // Side by side while the titles fit on one line.
-                if printed {
-                    // No shop sells it, so there is nothing to show at a counter.
-                    record
-                } else {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: Space.row) { show.fixedSize(horizontal: true, vertical: false); record }
-                        VStack(spacing: Space.row) { record; show }
-                    }
-                }
             }
             .toolbar {
+                if !status.part.isPrinted {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { showing = status } label: {
+                            Label("counter.show", systemImage: "rectangle.portrait.on.rectangle.portrait")
+                        }
+                    }
+                }
                 let bound = boundProjects(status.part)
                 if !bound.isEmpty {
-                    Button {
-                        if bound.count == 1 { asking = AgentTopic(projectID: bound[0].id, partID: partID) }
-                        else { choosingProject = true }
-                    } label: {
-                        Label("agent.ask", systemImage: "bubble.left.and.text.bubble.right")
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            if bound.count == 1 { asking = AgentTopic(projectID: bound[0].id, partID: partID) }
+                            else { choosingProject = true }
+                        } label: {
+                            Label("agent.ask", systemImage: "bubble.left.and.text.bubble.right")
+                        }
                     }
                 }
             }
@@ -111,7 +121,11 @@ private struct PartHero: View {
             .foregroundStyle(left == 0 ? Palette.done : Palette.action)
             VStack(spacing: Space.tight) {
                 Text(status.part.name).font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
-                Text(status.part.spec).font(.body).foregroundStyle(Palette.secondary).textSelection(.enabled)
+                if !status.part.spec.isEmpty {
+                    Text(status.part.spec).font(.body).foregroundStyle(Palette.secondary).textSelection(.enabled)
+                }
+                CopyCodeButton(value: status.part.code)
+                    .padding(.top, 4)
             }
         }
         .multilineTextAlignment(.center)
@@ -176,7 +190,7 @@ private struct PurchaseSection: View {
 }
 
 /// Held up to a shopkeeper across a noisy counter. Always light, so it stays readable in daylight.
-private struct CounterCard: View {
+struct CounterCard: View {
     let part: Part
     let quantity: Int
     @Environment(\.dismiss) private var dismiss

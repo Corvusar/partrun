@@ -22,6 +22,9 @@ struct ComputersView: View {
         .screenBackground()
         .navigationTitle("computers.title")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { InfoButton(message: "computers.footer") }
+        }
         .task { failure = await model.loadComputers() }
         .refreshable { failure = await model.loadComputers() }
         .sheet(isPresented: $connecting) { ConnectSheet(model: model) }
@@ -161,7 +164,7 @@ struct ConnectSheet: View {
                     ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
                 }
             }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle("computers.connect")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

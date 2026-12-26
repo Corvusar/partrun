@@ -196,7 +196,10 @@ private struct DeliveryLine: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: Space.tight) {
-            Label { Text(label) } icon: { Image(systemName: icon) }
+            Label { Text(label) } icon: {
+                Image(systemName: icon)
+                    .symbolEffect(.pulse, isActive: exchange.delivery == .working)
+            }
                 .labelStyle(.inline)
                 .font(.footnote)
                 .foregroundStyle(tint)

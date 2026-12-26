@@ -61,6 +61,9 @@ struct WelcomeView: View {
 private struct TryCard: View {
     @State private var remaining = 4
     private let needed = 4
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var done: Bool { remaining == 0 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -76,14 +79,25 @@ private struct TryCard: View {
                 PartLabel(code: "608-2RS", name: String(localized: "welcome.try.part"))
             }
             Group {
-                if remaining == 0 { Text("welcome.try.done") } else { Text("welcome.try.hint") }
+                if done {
+                    Label("welcome.try.done", systemImage: "checkmark.circle.fill")
+                        .labelStyle(.inline)
+                        .foregroundStyle(Palette.done)
+                } else {
+                    Text("welcome.try.hint")
+                        .foregroundStyle(Palette.secondary)
+                }
             }
-            .font(.footnote)
-            .foregroundStyle(Palette.secondary)
+            .font(.footnote.weight(done ? .medium : .regular))
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.surface, in: .rect(cornerRadius: 24))
+        .background(done ? Palette.doneSoft : Palette.surface, in: .rect(cornerRadius: 24))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24)
+                .strokeBorder(done ? Palette.done.opacity(0.35) : .clear, lineWidth: 1.5)
+        }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: done)
         .sensoryFeedback(trigger: remaining) { _, new in new == 0 ? .success : .selection }
     }
 }

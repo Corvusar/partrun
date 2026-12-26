@@ -1673,12 +1673,11 @@
       }
     },
     "welcome.try.done": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Covered. Every part in your projects works like this."
+            "value": "All 4 covered — that’s PartRun. Tap to reset."
           }
         }
       }
@@ -2024,12 +2023,11 @@
       }
     },
     "agent.empty.detail": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect the computer where your coding agent runs. You can then message the agent from here."
+            "value": "Connect a computer running your coding agent to message it from here."
           }
         }
       }
@@ -3755,12 +3753,11 @@
       }
     },
     "reminder.settingsFooter": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn it on from a saved shop with a location. Run works the same with it off."
+            "value": "Set from any saved shop with a location."
           }
         }
       }
@@ -5048,12 +5045,11 @@
       }
     },
     "install.footer": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installed parts leave the shelf but still count for the project, so nothing is bought again. You can put them back from the part’s stock page."
+            "value": "Installed parts leave the shelf but stay counted for the project. Undo from Stock."
           }
         }
       }
@@ -5158,23 +5154,21 @@
       }
     },
     "computers.settings": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where your agents and the partrun command can read this workspace, and which computers can take messages."
+            "value": "Manage CLI and agent access."
           }
         }
       }
     },
     "computers.footer": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A connected computer can read this workspace and propose changes. Only you can approve them. With Messages on, what you send in Agent can start work there."
+            "value": "Connected computers read this workspace and propose changes. Only you approve them."
           }
         }
       }
@@ -5224,12 +5218,11 @@
       }
     },
     "computers.messages.footer": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn this on only if you want to message an agent on this computer. What you send can start work there. You can change it later in Agent."
+            "value": "Allows messaging an agent on this computer. Change anytime in Agent."
           }
         }
       }
@@ -5433,12 +5426,11 @@
       }
     },
     "agent.computers.footer": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn this on to message an agent on that computer. What you send can start work there."
+            "value": "Enable Messages to chat with an agent on that computer."
           }
         }
       }
@@ -5918,12 +5910,11 @@
       }
     },
     "tags.help": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can search by tags, and so can your agents. An agent can add tags but can’t remove yours."
+            "value": "Searchable by you and agents. Agents can add tags, never remove yours."
           }
         }
       }
@@ -6380,12 +6371,11 @@
       }
     },
     "settings.prices.footer": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When this is off, PartRun shows no amounts on this iPhone and doesn’t ask what you paid. Saved prices are kept."
+            "value": "Hides all amounts on this iPhone. Saved prices stay intact."
           }
         }
       }
@@ -6402,12 +6392,11 @@
       }
     },
     "recovery.replace.footer": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If someone else may have your key, replace it. That also signs out every other phone and computer."
+            "value": "Signs out all other phones and computers."
           }
         }
       }
@@ -6809,12 +6798,11 @@
       }
     },
     "storage.settings": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Space your 3D models take on the server and on this iPhone."
+            "value": "Manage 3D models on server and iPhone."
           }
         }
       }
@@ -6842,12 +6830,11 @@
       }
     },
     "storage.server.footer": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When this is full, the oldest models that are also on your iPhone make room for new ones."
+            "value": "When full, oldest models already saved on your iPhone are cleared first."
           }
         }
       }
@@ -6886,12 +6873,11 @@
       }
     },
     "storage.phone.footer": {
-      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Models download by themselves and open without a connection. One you delete here downloads again when you open it."
+            "value": "Models download automatically for offline viewing. Deleted copies re-download on open."
           }
         }
       }
@@ -7090,6 +7076,236 @@
           "stringUnit": {
             "state": "translated",
             "value": "This server doesn't take new accounts."
+          }
+        }
+      }
+    },
+    "run.search": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search parts or projects"
+          }
+        }
+      }
+    },
+    "run.hint.dismiss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got it"
+          }
+        }
+      }
+    },
+    "run.copyCode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy part number"
+          }
+        }
+      }
+    },
+    "run.copied": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        }
+      }
+    },
+    "run.gotOne": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got 1"
+          }
+        }
+      }
+    },
+    "run.covered.toggle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle covered parts"
+          }
+        }
+      }
+    },
+    "run.stopDone %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ complete"
+          }
+        }
+      }
+    },
+    "run.stopDone.next %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next: %@"
+          }
+        }
+      }
+    },
+    "run.sync.details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync status"
+          }
+        }
+      }
+    },
+    "run.sync.current": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to date"
+          }
+        }
+      }
+    },
+    "common.info": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More info"
+          }
+        }
+      }
+    },
+    "build.settings.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Print settings"
+          }
+        }
+      }
+    },
+    "stock.more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More actions"
+          }
+        }
+      }
+    },
+    "inventory.freeShort %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld free"
+          }
+        }
+      }
+    },
+    "inventory.onHandShort %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld on hand"
+          }
+        }
+      }
+    },
+    "projects.progress %lld %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld bought"
+          }
+        }
+      }
+    },
+    "projects.printedShort %lld %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld printed"
+          }
+        }
+      }
+    },
+    "settings.computers.count %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld connected"
+          }
+        }
+      }
+    },
+    "settings.reminder.off": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      }
+    },
+    "agent.status.online": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online"
+          }
+        }
+      }
+    },
+    "agent.status.offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      }
+    },
+    "model.focusWaiting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus unprinted parts"
+          }
+        }
+      }
+    },
+    "cost.addEstimates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Cost Breakdown"
           }
         }
       }

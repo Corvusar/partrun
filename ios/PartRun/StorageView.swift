@@ -198,6 +198,9 @@ struct StorageView: View {
         .screenBackground()
         .navigationTitle("storage.title")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { InfoButton(message: "storage.phone.footer") }
+        }
         .task { failure = await model.loadStorage() }
         .refreshable { failure = await model.loadStorage() }
     }

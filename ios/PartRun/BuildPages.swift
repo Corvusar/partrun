@@ -51,12 +51,14 @@ struct PrintQueue: View {
                 Text("build.printed \(shop.printed.printed) \(shop.printed.need)")
                     .font(.title2.weight(.semibold))
                     .foregroundStyle(Palette.text)
-                ProgressView(value: Double(shop.printed.printed), total: Double(max(1, shop.printed.need)))
-                    .tint(shop.printed.left == 0 && shop.printed.printing == 0 ? Palette.done : Palette.action)
+                ProgressCapsule(completed: shop.printed.printed, total: max(1, shop.printed.need))
                     .accessibilityHidden(true)
                 if shop.printed.printing > 0 {
                     Label("build.printingNow \(shop.printed.printing)", systemImage: "printer")
-                        .font(.subheadline).foregroundStyle(Palette.attention)
+                        .labelStyle(.inline)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Palette.attention)
+                        .symbolEffect(.pulse, value: shop.printed.printing)
                 }
                 if shop.gramsLeft > 0 || shop.minutesLeft > 0 {
                     Text("build.left \(formatGrams(shop.gramsLeft)) \(formatDuration(shop.minutesLeft))")
@@ -152,16 +154,23 @@ private struct PlateSection: View {
         let plate = status.plate
         Section {
             if !plate.settings.isEmpty || !plate.notes.isEmpty {
-                VStack(alignment: .leading, spacing: Space.tight) {
-                    if !plate.settings.isEmpty {
-                        Text(plate.orderedSettings.map { "\($0.name) \($0.value)" }.joined(separator: " · "))
-                            .font(.subheadline.monospaced())
-                            .foregroundStyle(Palette.text)
-                            .accessibilityLabel(Text("build.settings \(plate.orderedSettings.map { "\($0.name) \($0.value)" }.formatted(.list(type: .and)))"))
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: Space.tight) {
+                        if !plate.settings.isEmpty {
+                            Text(plate.orderedSettings.map { "\($0.name) \($0.value)" }.joined(separator: " · "))
+                                .font(.subheadline.monospaced())
+                                .foregroundStyle(Palette.text)
+                                .accessibilityLabel(Text("build.settings \(plate.orderedSettings.map { "\($0.name) \($0.value)" }.formatted(.list(type: .and)))"))
+                        }
+                        if !plate.notes.isEmpty {
+                            Text(plate.notes).font(.footnote).foregroundStyle(Palette.secondary)
+                        }
                     }
-                    if !plate.notes.isEmpty {
-                        Text(plate.notes).font(.footnote).foregroundStyle(Palette.secondary)
-                    }
+                    .padding(.vertical, Space.tight)
+                } label: {
+                    Label("build.settings.title", systemImage: "slider.horizontal.3")
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.secondary)
                 }
             }
             ForEach(status.items) { item in
@@ -179,17 +188,37 @@ private struct PlateSection: View {
             }
             PlateActions(model: model, shop: shop, status: status, failure: $failure)
         } header: {
-            VStack(alignment: .leading, spacing: Space.tight) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     (plate.trial ? Text("build.trial \(plate.name)") : Text("build.plate \(plate.name)"))
                         .font(.headline).foregroundStyle(Palette.text)
                     Spacer()
                     PlateBadge(state: status.state, trial: plate.trial)
                 }
-                Text(plateSummary(plate)).font(.subheadline).foregroundStyle(Palette.secondary)
+                ScrollView(.horizontal) {
+                    HStack(spacing: 6) {
+                        if !plate.material.isEmpty {
+                            Chip(text: plate.material, tint: Palette.text, background: Palette.surface)
+                        }
+                        if let nozzle = plate.nozzle {
+                            Chip(text: String(localized: "build.nozzle \(nozzle)"), tint: Palette.secondary, background: Palette.surface)
+                        }
+                        if let printer = plate.printer {
+                            Chip(text: printer, tint: Palette.secondary, background: Palette.surface)
+                        }
+                        if let grams = plate.grams {
+                            Chip(text: formatGrams(grams), tint: Palette.secondary, background: Palette.surface)
+                        }
+                        if let minutes = plate.minutes {
+                            Chip(text: formatDuration(minutes), tint: Palette.secondary, background: Palette.surface)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
             }
             .textCase(nil)
             .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(verbatim: plate.name + ", " + plateSummary(plate)))
         }
         .listRowBackground(Palette.surface)
     }
@@ -330,8 +359,7 @@ struct AssemblySteps: View {
             VStack(alignment: .leading, spacing: Space.row) {
                 Text("build.stepsDone \(shop.stepsDone) \(shop.steps.count)")
                     .font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
-                ProgressView(value: Double(shop.stepsDone), total: Double(max(1, shop.steps.count)))
-                    .tint(shop.nextStep == nil ? Palette.done : Palette.action)
+                ProgressCapsule(completed: shop.stepsDone, total: max(1, shop.steps.count))
                     .accessibilityHidden(true)
                 if let next = shop.nextStep {
                     NavigationLink(value: BuildRoute.step(shop.build.projectID, next.id)) {
@@ -342,7 +370,11 @@ struct AssemblySteps: View {
                     }
                     .accessibilityIdentifier("nextStep")
                 } else if !shop.steps.isEmpty {
-                    Label("build.allDone", systemImage: "checkmark").foregroundStyle(Palette.done)
+                    Label("build.allDone", systemImage: "checkmark.circle.fill")
+                        .labelStyle(.inline)
+                        .font(.headline)
+                        .foregroundStyle(Palette.done)
+                        .symbolEffect(.bounce, value: shop.nextStep == nil)
                 }
             }
             .padding(.vertical, Space.tight)
@@ -362,9 +394,11 @@ private struct StepRow: View {
                 Image(systemName: status.progress.done ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
                     .foregroundStyle(status.progress.done ? Palette.done : Palette.secondary)
+                    .contentTransition(.symbolEffect(.replace))
                     .frame(width: Space.touch, height: Space.touch)
             }
             .buttonStyle(.borderless)
+            .sensoryFeedback(.success, trigger: status.progress.done) { _, new in new }
             .accessibilityLabel(status.progress.done ? Text("build.step.undo \(status.step.title)") : Text("build.step.done \(status.step.title)"))
             .accessibilityIdentifier("tick-\(status.id)")
             NavigationLink(value: BuildRoute.step(project, status.id)) {

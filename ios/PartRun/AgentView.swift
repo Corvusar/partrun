@@ -273,6 +273,16 @@ struct ProposalCard: View {
                 Text(proposal.current, format: .number).foregroundStyle(Palette.secondary)
                 Image(systemName: "arrow.right").foregroundStyle(Palette.secondary)
                 Text(proposal.quantity, format: .number).foregroundStyle(Palette.text)
+                let delta = proposal.quantity - proposal.current
+                if delta != 0 {
+                    Text(verbatim: delta > 0 ? "+\(delta)" : "\(delta)")
+                        .font(.caption.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(delta > 0 ? Palette.action : Palette.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(delta > 0 ? Palette.actionSoft : Palette.background, in: .capsule)
+                }
             }
             .font(.system(.title3, design: .rounded, weight: .bold))
             .monospacedDigit()

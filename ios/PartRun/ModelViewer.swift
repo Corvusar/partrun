@@ -131,7 +131,7 @@ private struct ModelScreen: View {
         }
         .modelAccessibility(stage: stage, name: shop.project, pieces: bundle.pieces.count, pace: pace)
         .overlay(alignment: .topTrailing) {
-            VStack(spacing: Space.row) {
+            ModelOverlayStack {
                 RoundButton(title: "model.parts", image: "list.bullet", identifier: "modelParts") { listing = true }
                 RoundButton(title: "model.reset", image: "arrow.counterclockwise", identifier: "modelReset") {
                     stage.camera.yaw = OrbitCamera().yaw
@@ -148,12 +148,22 @@ private struct ModelScreen: View {
                         self.focus = nil
                     }
                 } else if !parts.waiting.isEmpty {
-                    Text("model.waiting \(parts.waiting.count)")
-                        .font(.footnote)
-                        .foregroundStyle(Palette.text)
-                        .padding(.horizontal, Space.row)
-                        .padding(.vertical, Space.tight)
-                        .background(Palette.surface, in: .capsule)
+                    Button {
+                        if let i = parts.waiting.sorted().first {
+                            show(parts.bundleParts[i].map(ModelFocus.part) ?? .piece(i))
+                        }
+                    } label: {
+                        Text("model.waiting \(parts.waiting.count)")
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(Palette.text)
+                            .padding(.horizontal, Space.row)
+                            .padding(.vertical, 6)
+                            .glassPill(interactive: true)
+                            .frame(minHeight: Space.touch)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("model.focusWaiting"))
                 }
                 Picker("model.view", selection: $view) {
                     Text("model.assembled").tag(ModelView.assembled)
@@ -216,6 +226,20 @@ extension ModelStage {
 
 // MARK: Controls
 
+private struct ModelOverlayStack<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if #available(iOS 26, *) {
+            GlassEffectContainer(spacing: Space.row) {
+                VStack(spacing: Space.row) { content }
+            }
+        } else {
+            VStack(spacing: Space.row) { content }
+        }
+    }
+}
+
 private struct RoundButton: View {
     let title: LocalizedStringKey
     let image: String
@@ -229,7 +253,7 @@ private struct RoundButton: View {
                 .font(.title3)
                 .foregroundStyle(Palette.action)
                 .frame(width: Space.touch, height: Space.touch)
-                .background(Palette.surface, in: .circle)
+                .glassCircle(interactive: true)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
@@ -507,7 +531,7 @@ private struct ModelPartList: View {
                 .accessibilityAddTraits(row.id == focus ? .isSelected : [])
                 .listRowBackground(Palette.surface)
             }
-            .screenBackground()
+            .sheetBackground()
             .overlay { if rows.isEmpty { ContentUnavailableView.search(text: query) } }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
             .navigationTitle("model.parts")
