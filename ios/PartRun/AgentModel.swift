@@ -46,14 +46,21 @@ enum PhotoStore {
     }
 
     static func jpeg(_ image: UIImage) -> Data? {
-        let resized = resized(image)
+        let ready: UIImage
+        if max(image.size.width, image.size.height) <= longestSide && image.scale == 1 && image.imageOrientation == .up {
+            ready = image
+        } else {
+            ready = resized(image)
+        }
         for quality in [0.7, 0.5, 0.35] {
-            if let data = resized.jpegData(compressionQuality: quality), data.count <= limit { return data }
+            if let data = ready.jpegData(compressionQuality: quality), data.count <= limit { return data }
         }
         return nil
     }
 
     static func save(_ image: UIImage) -> String? {
+        let interval = PerfSignpost.signposter.beginInterval("PhotoSave")
+        defer { PerfSignpost.signposter.endInterval("PhotoSave", interval) }
         guard let directory, let data = jpeg(image) else { return nil }
         let name = UUID().uuidString + ".jpg"
         do {
@@ -64,8 +71,16 @@ enum PhotoStore {
         }
     }
 
+    nonisolated static func saveAsync(_ image: UIImage) async -> String? {
+        await Task.detached(priority: .userInitiated) { save(image) }.value
+    }
+
     static func data(_ name: String) -> Data? {
         directory.flatMap { try? Data(contentsOf: $0.appending(path: name)) }
+    }
+
+    nonisolated static func dataAsync(_ name: String) async -> Data? {
+        await Task.detached(priority: .utility) { data(name) }.value
     }
 
     static let thumbnails = Thumbnails()
@@ -74,12 +89,25 @@ enum PhotoStore {
         guard let directory else { return }
         try? FileManager.default.removeItem(at: directory.appending(path: name))
     }
+
+    nonisolated static func removeAll() async {
+        await thumbnails.clear()
+        guard let directory else { return }
+        for file in (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? [] {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
 }
 
 /// Small decoded copies of saved photos for conversation bubbles. Decoding a 1600 px JPEG
 /// in a view body stalls scrolling, so this reads and downsamples off the main thread.
 actor Thumbnails {
-    private let cache = NSCache<NSString, UIImage>()
+    private let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 80
+        cache.totalCostLimit = 32 * 1024 * 1024
+        return cache
+    }()
 
     func image(_ name: String, pixels: CGFloat) -> UIImage? {
         let key = "\(name)@\(Int(pixels))" as NSString
@@ -87,8 +115,13 @@ actor Thumbnails {
         guard let url = PhotoStore.directory?.appending(path: name),
               let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
               let thumbnail = PhotoStore.downsample(source, pixels: pixels) else { return nil }
-        cache.setObject(thumbnail, forKey: key)
+        let cost = thumbnail.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+        cache.setObject(thumbnail, forKey: key, cost: cost)
         return thumbnail
+    }
+
+    func clear() {
+        cache.removeAllObjects()
     }
 }
 
@@ -97,8 +130,15 @@ extension AppModel {
 
     /// Every project with a thread, by project name.
     var threads: [AgentThread] {
-        relay.hosts.flatMap { host in host.bindings.map { AgentThread(binding: $0, host: host) } }
+        relayHosts.flatMap { host in host.bindings.map { AgentThread(binding: $0, host: host) } }
             .sorted { $0.binding.project.localizedStandardCompare($1.binding.project) == .orderedAscending }
+    }
+
+    func binding(for project: UUID) -> (ThreadBinding, Workstation)? {
+        for host in relayHosts {
+            if let binding = host.bindings.first(where: { $0.projectID == project }) { return (binding, host) }
+        }
+        return nil
     }
 
     func conversation(_ project: UUID) -> [Exchange] { conversations[project] ?? [] }
@@ -113,7 +153,12 @@ extension AppModel {
         defer { relayRefreshing = false }
         do {
             for queued in relay.outbox where queued.refused == nil {
-                let photo = queued.photo.flatMap(PhotoStore.data)
+                let photo: Data?
+                if let file = queued.photo {
+                    photo = await PhotoStore.dataAsync(file)
+                } else {
+                    photo = nil
+                }
                 if queued.photo != nil, photo == nil {
                     try updateOutbox(for: session) { $0.mark(queued.id, refused: "photo_missing") }
                     continue
@@ -137,8 +182,12 @@ extension AppModel {
                 cursor = page.cursor
                 if page.events.count < 200 { break }
             }
+            let hasNewEvents = pages.contains { !$0.events.isEmpty } || cursor > relay.cursor
+            let topologyChanged = !Self.sameHostTopology(relay.hosts, hosts)
+            updateLiveHosts(hosts)
+            guard hasNewEvents || topologyChanged else { return }
             let live = Set(state.workspace.projects?.map(\.id) ?? [])
-            try updateOutbox(for: session) { relay in
+            try updateOutbox(for: session, deferred: true) { relay in
                 relay.hosts = hosts
                 pages.forEach { relay.append($0) }
                 // A project deleted elsewhere takes its unsent messages with it.
@@ -181,26 +230,38 @@ extension AppModel {
         }
     }
 
-    private func updateOutbox(for session: StoredSession, _ change: (inout RelayCache) -> Void) throws {
+    /// True when host IDs, names, online states and thread bindings are identical (ignoring heartbeat `seen` ticks).
+    private static func sameHostTopology(_ lhs: [Workstation], _ rhs: [Workstation]) -> Bool {
+        guard lhs.count == rhs.count else { return false }
+        return zip(lhs, rhs).allSatisfy { a, b in
+            a.id == b.id && a.name == b.name && a.online == b.online && a.bindings == b.bindings
+        }
+    }
+
+    private func updateOutbox(for session: StoredSession, deferred: Bool = false, _ change: (inout RelayCache) -> Void) throws {
         var next = state
         var cache = next.relay ?? RelayCache()
         change(&cache)
         guard cache != next.relay else { return }
         next.relay = cache
-        try replace(next, for: session)
+        if deferred {
+            replace(next, for: session, deferred: true)
+        } else {
+            try replace(next, for: session)
+        }
     }
 
     // Messages
 
-    /// Saves the message on this iPhone and sends it when it can. Returns why it wasn't saved.
-    func sendMessage(project: UUID, text: String, photo: UIImage?) -> LocalizedStringResource? {
+    /// Saves the message on this iPhone (encoding any photo off the main actor) and sends it when it can.
+    func sendMessage(project: UUID, text: String, photo: UIImage?) async -> LocalizedStringResource? {
         guard let session else { return "error.session" }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (1...4000).contains(text.count) else { return "agent.tooLong" }
-        guard let binding = relay.binding(for: project)?.0 else { return "agent.notBound" }
+        guard let binding = binding(for: project)?.0 else { return "agent.notBound" }
         var name: String?
         if let photo {
-            guard let saved = PhotoStore.save(photo) else { return "agent.photoFailed" }
+            guard let saved = await PhotoStore.saveAsync(photo) else { return "agent.photoFailed" }
             name = saved
         }
         do {
@@ -257,7 +318,7 @@ extension AppModel {
     func loadComputers() async -> LocalizedStringResource? {
         await reading { api, session in
             let rows = try await api.computers(token: session.token)
-            try updateOutbox(for: session) { $0.computers = rows }
+            try updateOutbox(for: session, deferred: true) { $0.computers = rows }
         }
     }
 

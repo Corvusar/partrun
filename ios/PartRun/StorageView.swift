@@ -28,7 +28,7 @@ struct StoredModel: Identifiable, Equatable {
 
 extension AppModel {
     /// Older servers keep every model and can't delete one.
-    var takesStorage: Bool { state.workspace.features?.contains("storage") == true }
+    var takesStorage: Bool { features.contains("storage") }
 
     /// Models the engineer deleted from this iPhone, and whether the server has heard. They download again only when opened.
     private var droppedModels: [String: Bool] {

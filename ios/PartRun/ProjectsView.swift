@@ -389,9 +389,9 @@ struct PendingChanges: View {
     let model: AppModel
 
     var body: some View {
-        if !model.state.refused.isEmpty {
+        if !model.refusedPurchases.isEmpty {
             Section {
-                ForEach(model.state.refused) { purchase in
+                ForEach(model.refusedPurchases) { purchase in
                     VStack(alignment: .leading, spacing: Space.tight) {
                         Text("undo.recorded \(purchase.quantity) \(purchase.code ?? purchase.partID)").font(.headline)
                         RowActions {
@@ -416,7 +416,7 @@ private struct PendingEdits: View {
     @State private var newName = ""
 
     var body: some View {
-        if let first = model.state.edits?.first {
+        if let first = model.pendingEdits.first {
             Section {
                 if first.rejected {
                     ErrorLabel(message: "ledger.conflict")
@@ -437,7 +437,7 @@ private struct PendingEdits: View {
                         Button("ledger.discard", role: .destructive) { model.resolveConflict(reapply: false) }
                     }
                 } else {
-                    Label("ledger.pending \(model.state.edits?.count ?? 0)", systemImage: "iphone")
+                    Label("ledger.pending \(model.pendingEdits.count)", systemImage: "iphone")
                         .foregroundStyle(Palette.attention)
                 }
             }

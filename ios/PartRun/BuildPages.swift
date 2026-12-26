@@ -78,9 +78,14 @@ struct PrintQueue: View {
         ForEach(shop.orderedPlates) { status in
             PlateSection(model: model, shop: shop, status: status, failure: $failure)
         }
-        if !shop.loose.isEmpty {
+        let looseEntries = shop.loose.compactMap { status in
+            status.items.first.map { LooseEntry(status: status, item: $0) }
+        }
+        if !looseEntries.isEmpty {
             Section {
-                ForEach(shop.loose) { LooseRow(model: model, shop: shop, status: $0, failure: $failure) }
+                ForEach(looseEntries) { entry in
+                    LooseRow(model: model, shop: shop, status: entry.status, item: entry.item, failure: $failure)
+                }
             } header: {
                 SectionText("build.loose")
             } footer: {
@@ -91,26 +96,31 @@ struct PrintQueue: View {
     }
 }
 
+private struct LooseEntry: Identifiable {
+    let status: Workshop.PlateStatus
+    let item: Workshop.PlateItem
+    var id: String { status.id }
+}
+
 /// A printed part no plate covers, with what is known about printing it and a plate's own buttons.
 private struct LooseRow: View {
     let model: AppModel
     let shop: Workshop
     let status: Workshop.PlateStatus
+    let item: Workshop.PlateItem
     @Binding var failure: LocalizedStringResource?
 
     var body: some View {
-        if let item = status.items.first {
-            let spec = shop.spec(item.part.id)
-            VStack(alignment: .leading, spacing: Space.tight) {
-                PrintRow(item: item, spec: spec, material: status.plate.material)
-                if spec?.nozzle == nil, spec?.settings.isEmpty != false {
-                    Label("build.noDetails", systemImage: "exclamationmark.triangle").labelStyle(.inline)
-                        .font(.footnote).foregroundStyle(Palette.attention)
-                }
-                PlateActions(model: model, shop: shop, status: status, failure: $failure)
+        let spec = shop.spec(item.part.id)
+        VStack(alignment: .leading, spacing: Space.tight) {
+            PrintRow(item: item, spec: spec, material: status.plate.material)
+            if spec?.nozzle == nil, spec?.settings.isEmpty != false {
+                Label("build.noDetails", systemImage: "exclamationmark.triangle").labelStyle(.inline)
+                    .font(.footnote).foregroundStyle(Palette.attention)
             }
-            .swipeActions(edge: .trailing) { PrintedOne(model: model, shop: shop, item: item, failure: $failure) }
+            PlateActions(model: model, shop: shop, status: status, failure: $failure)
         }
+        .swipeActions(edge: .trailing) { PrintedOne(model: model, shop: shop, item: item, failure: $failure) }
     }
 }
 

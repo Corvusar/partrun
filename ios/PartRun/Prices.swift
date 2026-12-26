@@ -11,23 +11,8 @@ import SwiftUI
 
 extension AppModel {
     /// A server from before prices or tags refuses them, so the app doesn't offer them.
-    var takesPrices: Bool { state.workspace.features?.contains("prices") == true }
-    var takesTags: Bool { state.workspace.features?.contains("tags") == true }
-
-    /// Currencies this account already uses, to offer first.
-    var currencies: [String] {
-        let used = parts.flatMap { status in
-            [status.part.price?.currency].compactMap { $0 } + (status.part.lots ?? []).compactMap(\.currency)
-        }
-        return Set(used).sorted()
-    }
-
-    /// Every tag in use, once, whatever its capitals.
-    var tags: [String] {
-        var seen = Set<String>()
-        return parts.flatMap(\.part.tagNames).filter { seen.insert($0.lowercased()).inserted }
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-    }
+    var takesPrices: Bool { features.contains("prices") }
+    var takesTags: Bool { features.contains("tags") }
 }
 
 /// An amount as it's being typed. Nothing typed means nobody said, which is always fine.
@@ -73,6 +58,20 @@ struct AmountField: View {
     }
 }
 
+private enum CurrencyCatalog {
+    static let names: [String: String] = {
+        var map: [String: String] = [:]
+        for code in Locale.commonISOCurrencyCodes {
+            map[code] = [code, Locale.current.localizedString(forCurrencyCode: code)].compactMap { $0 }.joined(separator: " · ")
+        }
+        return map
+    }()
+
+    static func name(_ code: String) -> String {
+        names[code] ?? [code, Locale.current.localizedString(forCurrencyCode: code)].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
 /// Shows the code alone, and the names in the menu. The ones in use come first.
 struct CurrencyMenu: View {
     @Binding var selection: String
@@ -83,10 +82,10 @@ struct CurrencyMenu: View {
         let top = first.enumerated().filter { first.firstIndex(of: $0.element) == $0.offset }.map(\.element)
         Menu {
             Picker("price.currency", selection: $selection) {
-                Section { ForEach(top, id: \.self) { Text(verbatim: name($0)).tag($0) } }
+                Section { ForEach(top, id: \.self) { Text(verbatim: CurrencyCatalog.name($0)).tag($0) } }
                 Section {
                     ForEach(Locale.commonISOCurrencyCodes.filter { !top.contains($0) }, id: \.self) {
-                        Text(verbatim: name($0)).tag($0)
+                        Text(verbatim: CurrencyCatalog.name($0)).tag($0)
                     }
                 }
             }
@@ -100,12 +99,8 @@ struct CurrencyMenu: View {
             .contentShape(.rect)
         }
         .accessibilityLabel(Text("price.currency"))
-        .accessibilityValue(Text(verbatim: name(selection)))
+        .accessibilityValue(Text(verbatim: CurrencyCatalog.name(selection)))
         .accessibilityIdentifier("price.currency")
-    }
-
-    private func name(_ code: String) -> String {
-        [code, Locale.current.localizedString(forCurrencyCode: code)].compactMap { $0 }.joined(separator: " · ")
     }
 }
 

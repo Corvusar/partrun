@@ -129,7 +129,19 @@ private extension Lot {
 private enum StockOperation: Identifiable {
     case add, order(Part.Requirement), allocate(Lot), receive(OpenOrder), cancel(OpenOrder), reverse(Lot)
     case install(Part.Requirement), putBack(Part.Requirement), pay(Lot)
-    var id: String { String(describing: self) }
+    var id: String {
+        switch self {
+        case .add: "add"
+        case .order(let line): "order-\(line.id)"
+        case .allocate(let lot): "allocate-\(lot.id.uuidString)"
+        case .receive(let order): "receive-\(order.id.uuidString)"
+        case .cancel(let order): "cancel-\(order.id.uuidString)"
+        case .reverse(let lot): "reverse-\(lot.id.uuidString)"
+        case .install(let line): "install-\(line.id)"
+        case .putBack(let line): "putBack-\(line.id)"
+        case .pay(let lot): "pay-\(lot.id.uuidString)"
+        }
+    }
     var title: LocalizedStringKey {
         switch self {
         case .add: "stock.add"

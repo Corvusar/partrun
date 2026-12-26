@@ -252,7 +252,7 @@ struct RunList: Equatable {
     var bought: Int { needed - toBuy.reduce(0) { $0 + $1.remaining } }
 }
 
-struct StoredSession: Codable {
+struct StoredSession: Codable, Equatable {
     let endpoint: URL
     let accountID: String
     let token: String

@@ -6,7 +6,7 @@ import UIKit
 @MainActor
 @Observable
 final class AppModel {
-    struct Recovery: Identifiable {
+    struct Recovery: Identifiable, Equatable {
         let id = UUID()
         let key: String
     }
@@ -19,14 +19,28 @@ final class AppModel {
     private(set) var state = OfflineState() {
         didSet {
             guard state != oldValue else { return }
-            refresh()
+            syncDerivedMetadata()
+            if state.workspace != oldValue.workspace || state.pending != oldValue.pending || state.edits != oldValue.edits {
+                refresh()
+            }
             if state.relay != oldValue.relay { refreshConversations() }
             countWaiting()
         }
     }
+    /// Granular `Equatable` projections so views don't re-evaluate on unrelated `state` writes (e.g. relay polls).
+    private(set) var syncedAt: Date?
+    private(set) var unsentCount = 0
+    private(set) var refusedPurchases: [Purchase] = []
+    private(set) var pendingEdits: [QueuedEdit] = []
+    private(set) var features: Set<String> = []
+    private(set) var reminder: NearbyReminder?
+    private(set) var relayHosts: [Workstation] = []
     /// Derived from `state` once per change, so list rows never filter while drawing.
     private(set) var parts: [PartStatus] = []
     private(set) var projects: [Project] = []
+    /// Precomputed tags and currencies so views don't rescan and sort all parts inside `body`.
+    private(set) var tags: [String] = []
+    private(set) var currencies: [String] = []
     /// Changes agents proposed, as the queued edits leave them.
     private(set) var proposals: [Proposal] = []
     /// Saved shops and the run through them, as the queued edits leave them.
@@ -85,15 +99,18 @@ final class AppModel {
     }
 
     init() {
+        let launchInterval = PerfSignpost.signposter.beginInterval("AppModelInit")
         if let restored = SessionVault.load(), let database,
            let saved = try? database.load(restored.cacheKey) {
             session = restored
             state = saved
             keychainSaved = true
+            syncDerivedMetadata()
             refresh()
             refreshConversations()
             countWaiting()
         }
+        PerfSignpost.signposter.endInterval("AppModelInit", launchInterval)
         monitor.pathUpdateHandler = { [weak self] path in
             let reachable = path.status == .satisfied
             Task { @MainActor [weak self] in
@@ -116,6 +133,7 @@ final class AppModel {
         pauseSync = !connected
         self.state = state
         self.connected = connected
+        syncDerivedMetadata()
         refresh()
         refreshConversations()
         countWaiting()
@@ -124,9 +142,31 @@ final class AppModel {
 
     deinit { monitor.cancel() }
 
+    /// Drops the in-memory 3D model cache when iOS asks for memory.
+    /// Any open `ModelStage` keeps its own strong reference until closed.
+    func releaseCachedModel() { loadedModel = nil }
+
     func part(_ id: Part.ID) -> PartStatus? { parts.first { $0.id == id } }
 
+    private func syncDerivedMetadata() {
+        syncedAt = state.syncedAt
+        unsentCount = state.unsent
+        refusedPurchases = state.refused
+        pendingEdits = state.edits ?? []
+        features = Set(state.workspace.features ?? [])
+        reminder = state.reminder
+        relayHosts = state.relay?.hosts ?? []
+    }
+
+    /// Updates live workstation heartbeats in memory without triggering a full SQLite rewrite or BOM refresh.
+    func updateLiveHosts(_ hosts: [Workstation]) {
+        guard hosts != relayHosts else { return }
+        relayHosts = hosts
+    }
+
     private func refresh() {
+        let interval = PerfSignpost.signposter.beginInterval("AppModelRefresh")
+        defer { PerfSignpost.signposter.endInterval("AppModelRefresh", interval) }
         let queued = Dictionary(grouping: state.pending, by: \.partID)
         let workspace = state.projected
         parts = workspace.parts.map { PartStatus(part: $0, queued: queued[$0.id] ?? []) }
@@ -141,6 +181,14 @@ final class AppModel {
         itinerary = Itinerary(shops: shops, stops: workspace.stops ?? [], parts: parts)
         builds = workspace.builds ?? []
         workshops = Workshop.all(in: workspace)
+        var seenTags = Set<String>()
+        tags = parts.flatMap(\.part.tagNames)
+            .filter { seenTags.insert($0.lowercased()).inserted }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        let usedCurrencies = parts.flatMap { status in
+            [status.part.price?.currency].compactMap { $0 } + (status.part.lots ?? []).compactMap(\.currency)
+        }
+        currencies = Set(usedCurrencies).sorted()
     }
 
     private func refreshConversations() {
@@ -150,7 +198,7 @@ final class AppModel {
 
     /// Views that show only the count redraw only when it changes.
     func countWaiting() {
-        let bound = Set(relay.hosts.flatMap { $0.bindings.map(\.projectID) })
+        let bound = Set(relayHosts.flatMap { $0.bindings.map(\.projectID) })
         let open = bound.reduce(0) { total, project in
             total + conversation(project).reduce(0) { $0 + $1.openRequests }
         }
@@ -214,7 +262,7 @@ final class AppModel {
     }
 
     /// Older servers can't replace a key.
-    var takesKeyChange: Bool { state.workspace.features?.contains("recovery") == true }
+    var takesKeyChange: Bool { features.contains("recovery") }
 
     func startKeyChange(current key: String) async -> Result<String, AgentFailure> {
         guard let session, let api = try? API(session.endpoint.absoluteString) else { return .failure(.init("error.session")) }
@@ -468,7 +516,7 @@ final class AppModel {
                 var next = state
                 next.workspace = updated
                 next.syncedAt = .now
-                try replace(next, for: session)
+                replace(next, for: session, deferred: true)
                 refreshed = true
             }
             if !pauseSync { try await refreshRelay(api: api, session: session) }
@@ -523,7 +571,15 @@ final class AppModel {
             connected = false
             error = nil
             // Unsent purchases wait here until this account is opened again.
-            if !unsent { try database?.clear(session.cacheKey) }
+            if !unsent {
+                try database?.clear(session.cacheKey)
+                loadedModel = nil
+                savedModels = [:]
+                Task {
+                    await PhotoStore.removeAll()
+                    await ModelFiles.deleteAll()
+                }
+            }
         } catch {
             report(error)
         }
@@ -535,6 +591,16 @@ final class AppModel {
         guard let database else { throw PartRunError.storage }
         try database.save(next, key: session.cacheKey)
         state = next
+    }
+
+    /// Persists non-critical background sync updates off the main actor.
+    func replace(_ next: OfflineState, for session: StoredSession, deferred: Bool) {
+        if deferred {
+            database?.saveInBackground(next, key: session.cacheKey)
+            state = next
+        } else {
+            try? replace(next, for: session)
+        }
     }
 
     func report(_ issue: Error) {

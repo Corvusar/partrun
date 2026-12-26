@@ -263,7 +263,7 @@ struct StopView: View {
                                 .labelStyle(.inline).font(.footnote).foregroundStyle(Palette.secondary)
                         }
                         // Arriving from a reminder, the cached list may be old.
-                        SyncLine(status: model.syncStatus, syncedAt: model.state.syncedAt, pending: model.state.unsent)
+                        SyncLine(status: model.syncStatus, syncedAt: model.syncedAt, pending: model.unsentCount)
                             .padding(.top, Space.tight)
                     }
                     .listRowSeparator(.hidden)

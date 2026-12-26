@@ -5,14 +5,18 @@ import UniformTypeIdentifiers
 import Vision
 
 enum RecoveryKey {
+    private static let context = CIContext()
+
     static func isValid(_ value: String) -> Bool { value.count == 81 && value.hasPrefix("prk1.") }
 
-    static func qrImage(_ key: String) -> UIImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(key.utf8)
-        guard let image = filter.outputImage,
-              let rendered = CIContext().createCGImage(image, from: image.extent) else { return nil }
-        return UIImage(cgImage: rendered)
+    nonisolated static func qrImage(_ key: String) async -> UIImage? {
+        await Task.detached(priority: .userInitiated) {
+            let filter = CIFilter.qrCodeGenerator()
+            filter.message = Data(key.utf8)
+            guard let image = filter.outputImage,
+                  let rendered = context.createCGImage(image, from: image.extent) else { return nil }
+            return UIImage(cgImage: rendered)
+        }.value
     }
 
     /// Decoding a full-size photo is too slow for the main actor.
@@ -132,7 +136,7 @@ struct KeyDisplay: View {
                 .foregroundStyle(Palette.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .task(id: key) { qr = RecoveryKey.qrImage(key) }
+        .task(id: key) { qr = await RecoveryKey.qrImage(key) }
     }
 }
 

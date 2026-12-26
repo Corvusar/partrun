@@ -29,12 +29,17 @@ struct AboutView: View {
         .navigationTitle("about.title")
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            if let file = Bundle.main.url(forResource: "LICENSE", withExtension: nil) {
-                license = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-            }
+            license = await Self.loadLicense()
             guard let session = model.session, let api = try? API(session.endpoint.absoluteString) else { return }
             serverSource = try? await api.source()
         }
+    }
+
+    nonisolated private static func loadLicense() async -> String {
+        await Task.detached(priority: .utility) {
+            guard let file = Bundle.main.url(forResource: "LICENSE", withExtension: nil) else { return "" }
+            return (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        }.value
     }
 }
 

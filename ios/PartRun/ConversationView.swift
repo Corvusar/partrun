@@ -8,6 +8,7 @@ struct ConversationView: View {
     @State private var part: Part.ID?
     @State private var unbinding = false
     @State private var failure: LocalizedStringResource?
+    @Environment(\.scenePhase) private var scenePhase
 
     init(model: AppModel, topic: AgentTopic) {
         self.model = model
@@ -16,7 +17,7 @@ struct ConversationView: View {
     }
 
     var body: some View {
-        let thread = model.relay.binding(for: projectID)
+        let thread = model.binding(for: projectID)
         let exchanges = model.conversation(projectID)
         let proposals = model.proposals.filter { $0.projectID == projectID }
         let name = model.projects.first { $0.projectID == projectID }?.name ?? thread?.0.project ?? ""
@@ -59,8 +60,9 @@ struct ConversationView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Composer(model: model, projectID: projectID, projectName: name, part: $part, bound: thread != nil)
         }
-        .task {
-            // Fast enough to follow a turn, and only while someone is watching.
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            // Fast enough to follow a turn, and only while someone is watching in the foreground.
             while !Task.isCancelled {
                 await model.refreshRelay()
                 try? await Task.sleep(for: .seconds(3))
@@ -148,9 +150,24 @@ private struct ExchangeView: View {
         }
     }
 
+    private final class MarkdownEntry {
+        let value: AttributedString
+        init(_ value: AttributedString) { self.value = value }
+    }
+
+    private static let markdownCache: NSCache<NSString, MarkdownEntry> = {
+        let cache = NSCache<NSString, MarkdownEntry>()
+        cache.countLimit = 200
+        return cache
+    }()
+
     static func markdown(_ text: String) -> AttributedString {
-        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+        let key = text as NSString
+        if let hit = markdownCache.object(forKey: key) { return hit.value }
+        let parsed = (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
             ?? AttributedString(text)
+        markdownCache.setObject(MarkdownEntry(parsed), forKey: key)
+        return parsed
     }
 
     static func activity(item: String, status: String, files: Int?) -> LocalizedStringResource {
@@ -266,54 +283,69 @@ private struct DeliveryLine: View {
 private struct RequestCard: View {
     let model: AppModel
     let request: AgentRequest
+
+    var body: some View {
+        // Only open requests need a periodic timer; closed and expired cards stop waking up.
+        if request.state == .open {
+            TimelineView(.periodic(from: .now, by: 5)) { context in
+                RequestCardContent(model: model, request: request, now: context.date)
+            }
+        } else {
+            RequestCardContent(model: model, request: request, now: .distantPast)
+        }
+    }
+}
+
+private struct RequestCardContent: View {
+    let model: AppModel
+    let request: AgentRequest
+    let now: Date
     @State private var choices: [String: String] = [:]
     @State private var typed: [String: String] = [:]
     @State private var sending = false
     @State private var failure: LocalizedStringResource?
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 5)) { context in
-            let state = request.current(at: context.date)
-            VStack(alignment: .leading, spacing: Space.row) {
-                Label { Text(heading) } icon: {
-                    Image(systemName: request.isApproval ? "hand.raised" : "questionmark.bubble")
-                }
-                    .labelStyle(.inline)
-                    .font(.headline)
-                    .foregroundStyle(Palette.text)
-                if request.isApproval { approval } else { questions(open: state == .open) }
-                if let failure { ErrorLabel(message: failure) }
-                switch state {
-                case .open:
-                    if let expires = request.expires {
-                        HStack(spacing: Space.tight) {
-                            Text("request.expiresIn")
-                            Text(timerInterval: context.date...max(context.date, expires), countsDown: true)
-                                .monospacedDigit()
-                        }
-                        .font(.footnote)
-                        .foregroundStyle(Palette.secondary)
+        let state = request.current(at: now)
+        VStack(alignment: .leading, spacing: Space.row) {
+            Label { Text(heading) } icon: {
+                Image(systemName: request.isApproval ? "hand.raised" : "questionmark.bubble")
+            }
+                .labelStyle(.inline)
+                .font(.headline)
+                .foregroundStyle(Palette.text)
+            if request.isApproval { approval } else { questions(open: state == .open) }
+            if let failure { ErrorLabel(message: failure) }
+            switch state {
+            case .open:
+                if let expires = request.expires {
+                    HStack(spacing: Space.tight) {
+                        Text("request.expiresIn")
+                        Text(timerInterval: now...max(now, expires), countsDown: true)
+                            .monospacedDigit()
                     }
-                    actions
-                case .answered:
-                    Label { Text(answeredText) } icon: { Image(systemName: "checkmark") }
-                        .labelStyle(.inline)
-                        .foregroundStyle(Palette.done)
-                case .applied:
-                    Label("request.applied", systemImage: "checkmark").labelStyle(.inline).foregroundStyle(Palette.done)
-                case .expired:
-                    Label("request.expired", systemImage: "clock.badge.xmark")
-                        .labelStyle(.inline)
-                        .foregroundStyle(Palette.secondary)
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondary)
                 }
+                actions
+            case .answered:
+                Label { Text(answeredText) } icon: { Image(systemName: "checkmark") }
+                    .labelStyle(.inline)
+                    .foregroundStyle(Palette.done)
+            case .applied:
+                Label("request.applied", systemImage: "checkmark").labelStyle(.inline).foregroundStyle(Palette.done)
+            case .expired:
+                Label("request.expired", systemImage: "clock.badge.xmark")
+                    .labelStyle(.inline)
+                    .foregroundStyle(Palette.secondary)
             }
-            .padding(Space.page)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.surface, in: .rect(cornerRadius: Space.corner))
-            .overlay {
-                RoundedRectangle(cornerRadius: Space.corner)
-                    .strokeBorder(state == .open ? Palette.action : .clear, lineWidth: 2)
-            }
+        }
+        .padding(Space.page)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.surface, in: .rect(cornerRadius: Space.corner))
+        .overlay {
+            RoundedRectangle(cornerRadius: Space.corner)
+                .strokeBorder(state == .open ? Palette.action : .clear, lineWidth: 2)
         }
     }
 
@@ -453,6 +485,7 @@ private struct Composer: View {
     @State private var picked: PhotosPickerItem?
     @State private var choosing = false
     @State private var shooting = false
+    @State private var sending = false
     @State private var failure: LocalizedStringResource?
 
     var body: some View {
@@ -516,19 +549,26 @@ private struct Composer: View {
                     .frame(minHeight: Space.touch)
                     .background(Palette.surface, in: .rect(cornerRadius: 22))
                 Button {
-                    failure = model.sendMessage(project: projectID, text: Conversation.text(text, about: topic, in: projectName),
-                                                photo: photo)
-                    if failure == nil {
-                        draft = ""
-                        photo = nil
-                        part = nil
+                    guard !sending else { return }
+                    let messageText = Conversation.text(text, about: topic, in: projectName)
+                    let attached = photo
+                    sending = true
+                    Task {
+                        let issue = await model.sendMessage(project: projectID, text: messageText, photo: attached)
+                        sending = false
+                        failure = issue
+                        if issue == nil {
+                            draft = ""
+                            photo = nil
+                            part = nil
+                        }
                     }
                 } label: {
                     Image(systemName: "arrow.up.circle.fill").font(.largeTitle)
                         .frame(width: Space.touch, height: Space.touch)
                 }
                 .accessibilityLabel(Text("agent.send"))
-                .disabled(text.isEmpty || text.count > 3800 || !bound)
+                .disabled(sending || text.isEmpty || text.count > 3800 || !bound)
             }
         }
         .disabled(!bound)

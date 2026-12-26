@@ -84,7 +84,7 @@ struct PartDetail: View {
     private func boundProjects(_ part: Part) -> [ProjectInfo] {
         var seen = Set<UUID>()
         return part.requirements.compactMap { line in
-            guard let id = line.projectID, model.relay.binding(for: id) != nil, seen.insert(id).inserted else { return nil }
+            guard let id = line.projectID, model.binding(for: id) != nil, seen.insert(id).inserted else { return nil }
             return ProjectInfo(id: id, name: line.project)
         }
     }

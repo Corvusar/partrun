@@ -14,7 +14,7 @@ struct SettingsView: View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $column) {
             Form {
                 Section(titled: "settings.sync") {
-                    SyncLine(status: model.syncStatus, syncedAt: model.state.syncedAt, pending: model.state.unsent)
+                    SyncLine(status: model.syncStatus, syncedAt: model.syncedAt, pending: model.unsentCount)
                     Button("sync.now") { Task { await model.sync() } }
                         .disabled(model.pauseSync || model.syncing)
                     Toggle("settings.pause", isOn: $model.pauseSync)
@@ -90,7 +90,7 @@ struct SettingsView: View {
                         }
                     if let error = model.error { ErrorLabel(message: error) }
                 } footer: {
-                    if model.state.unsent > 0 { SectionText("settings.pending \(model.state.unsent)") }
+                    if model.unsentCount > 0 { SectionText("settings.pending \(model.unsentCount)") }
                 }
                 .listRowBackground(Palette.surface)
             }

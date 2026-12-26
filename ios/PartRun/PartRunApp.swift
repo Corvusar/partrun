@@ -38,5 +38,8 @@ private struct RootView: View {
                 }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            model.releaseCachedModel()
+        }
     }
 }

@@ -91,7 +91,7 @@ struct MessagesSwitch<Title: View>: View {
     @State private var confirming = false
 
     private var bound: Bool {
-        model.relay.hosts.contains { $0.id == computer.hostID && !$0.bindings.isEmpty }
+        model.relayHosts.contains { $0.id == computer.hostID && !$0.bindings.isEmpty }
     }
 
     var body: some View {
@@ -118,8 +118,14 @@ struct MessagesSwitch<Title: View>: View {
 
 /// A code that connects one computer. It stays open to say when that has happened, and offers messages then.
 struct ConnectSheet: View {
+    private struct PollKey: Equatable {
+        let code: String?
+        let active: Bool
+    }
+
     let model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var code: API.ConnectCode?
     @State private var failure: LocalizedStringResource?
     @State private var copied = false
@@ -162,8 +168,9 @@ struct ConnectSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("common.done") { dismiss() } }
             }
             .task { await load() }
-            // Watches for the computer while its code is on screen.
-            .task(id: code?.code) {
+            // Watches for the computer while its code is on screen in the foreground.
+            .task(id: PollKey(code: code?.code, active: scenePhase == .active)) {
+                guard scenePhase == .active else { return }
                 while code != nil, connected == nil, !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(3))
                     if !Task.isCancelled { _ = await model.loadComputers() }

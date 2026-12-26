@@ -38,6 +38,14 @@ enum ModelFiles {
         for sha in shas { if let url = try? url(sha) { try? FileManager.default.removeItem(at: url) } }
     }
 
+    nonisolated static func deleteAll() async {
+        guard let folder = try? url(String(repeating: "0", count: 64)).deletingLastPathComponent() else { return }
+        for file in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        where file.pathExtension == "prm" {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
     /// Saves one model and removes those no project uses any more.
     nonisolated static func save(_ data: Data, as sha: String, keeping current: Set<String>) async throws {
         guard matches(data, sha) else { throw ModelBundle.Issue.damaged }
@@ -125,6 +133,11 @@ final class ModelStage {
 
     private let eye = PerspectiveCamera()
     private let pieces: [ModelEntity?]
+    private var lastLooks: [ModelParts.Look?]?
+    private var lastDark: Bool?
+    private var materialCache: (dark: Bool, printed: PhysicallyBasedMaterial, bought: PhysicallyBasedMaterial,
+                                reference: PhysicallyBasedMaterial, focus: PhysicallyBasedMaterial,
+                                waiting: PhysicallyBasedMaterial, faded: PhysicallyBasedMaterial)?
     /// The model's millimetres and Z up, in RealityKit's metres and Y up.
     private static let world = simd_quatf(angle: -.pi / 2, axis: [1, 0, 0])
 
@@ -163,16 +176,20 @@ final class ModelStage {
         }
     }
 
-    /// Points the scene's camera where `camera` says.
+    /// Points the scene's camera where `camera` says, without allocating a throwaway Entity per frame.
     func aim(duration: TimeInterval = 0) {
-        func world(_ p: SIMD3<Float>) -> SIMD3<Float> { Self.world.act(p) * 0.001 }
-        let goal = Entity()
-        goal.look(at: world(camera.target), from: world(camera.position), relativeTo: nil)
+        let interval = PerfSignpost.signposter.beginInterval("ModelAim")
+        defer { PerfSignpost.signposter.endInterval("ModelAim", interval) }
+        let rx = Self.world.act(camera.right)
+        let ry = Self.world.act(camera.up)
+        let rz = Self.world.act(camera.back)
+        let rotation = simd_quatf(simd_float3x3(columns: (rx, ry, rz)))
+        let targetTransform = Transform(rotation: rotation, translation: Self.world.act(camera.position) * 0.001)
         eye.camera.fieldOfViewInDegrees = OrbitCamera.fieldOfView * 180 / .pi
         eye.camera.fieldOfViewOrientation = .vertical
         eye.camera.near = max(0.0005, (camera.distance - camera.reach * 3) * 0.001)
         eye.camera.far = (camera.distance + camera.reach * 8) * 0.001
-        move(eye, to: goal.transform, duration: duration)
+        move(eye, to: targetTransform, duration: duration)
     }
 
     private func move(_ entity: Entity, to transform: Transform, duration: TimeInterval) {
@@ -185,47 +202,74 @@ final class ModelStage {
     }
 
     func paint(_ looks: [ModelParts.Look?], dark: Bool) {
-        let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
-        func material(_ color: Color, metallic: Float = 0, opacity: Float? = nil) -> PhysicallyBasedMaterial {
-            var result = PhysicallyBasedMaterial()
-            result.baseColor = .init(tint: UIColor(color).resolvedColor(with: traits))
-            result.roughness = 0.6
-            result.metallic = .init(floatLiteral: metallic)
-            if let opacity {
-                result.blending = .transparent(opacity: .init(floatLiteral: opacity))
-                // Highlights ignore the opacity and would wash a faint piece out to white.
-                result.specular = 0.0
-                result.roughness = 1.0
+        let interval = PerfSignpost.signposter.beginInterval("ModelPaint")
+        defer { PerfSignpost.signposter.endInterval("ModelPaint", interval) }
+        let schemeChanged = lastDark != dark
+        if !schemeChanged, let previous = lastLooks, previous == looks { return }
+        let palette: (dark: Bool, printed: PhysicallyBasedMaterial, bought: PhysicallyBasedMaterial,
+                      reference: PhysicallyBasedMaterial, focus: PhysicallyBasedMaterial,
+                      waiting: PhysicallyBasedMaterial, faded: PhysicallyBasedMaterial)
+        if let cached = materialCache, cached.dark == dark {
+            palette = cached
+        } else {
+            let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+            func material(_ color: Color, metallic: Float = 0, opacity: Float? = nil) -> PhysicallyBasedMaterial {
+                var result = PhysicallyBasedMaterial()
+                result.baseColor = .init(tint: UIColor(color).resolvedColor(with: traits))
+                result.roughness = 0.6
+                result.metallic = .init(floatLiteral: metallic)
+                if let opacity {
+                    result.blending = .transparent(opacity: .init(floatLiteral: opacity))
+                    // Highlights ignore the opacity and would wash a faint piece out to white.
+                    result.specular = 0.0
+                    result.roughness = 1.0
+                }
+                return result
             }
-            return result
+            palette = (
+                dark: dark,
+                printed: material(Palette.modelPrinted),
+                bought: material(Palette.modelBought, metallic: 0.4),
+                reference: material(Palette.modelReference),
+                focus: material(Palette.action),
+                waiting: material(Palette.modelWaiting, opacity: 0.35),
+                faded: material(Palette.modelWaiting, opacity: 0.12)
+            )
+            materialCache = palette
         }
-        let printed = material(Palette.modelPrinted), bought = material(Palette.modelBought, metallic: 0.4)
-        let reference = material(Palette.modelReference), focus = material(Palette.action)
-        let waiting = material(Palette.modelWaiting, opacity: 0.35), faded = material(Palette.modelWaiting, opacity: 0.12)
         for (i, entity) in pieces.enumerated() {
             guard let entity else { continue }
+            if !schemeChanged, let previous = lastLooks, previous.indices.contains(i), previous[i] == looks[i] {
+                continue
+            }
             entity.isEnabled = looks[i] != nil
             switch looks[i] {
             case .solid:
                 switch loaded.bundle.pieces[i].kind {
-                case .printed: entity.model?.materials = [printed]
-                case .bought: entity.model?.materials = [bought]
-                case .reference: entity.model?.materials = [reference]
+                case .printed: entity.model?.materials = [palette.printed]
+                case .bought: entity.model?.materials = [palette.bought]
+                case .reference: entity.model?.materials = [palette.reference]
                 }
-            case .waiting: entity.model?.materials = [waiting]
-            case .focus: entity.model?.materials = [focus]
-            case .faded: entity.model?.materials = [faded]
+            case .waiting: entity.model?.materials = [palette.waiting]
+            case .focus: entity.model?.materials = [palette.focus]
+            case .faded: entity.model?.materials = [palette.faded]
             case nil: break
             }
         }
+        lastLooks = looks
+        lastDark = dark
     }
 
     /// The piece under a point of the view. What's pointed out wins over the faint pieces in front of it.
     func piece(at point: CGPoint, looks: [ModelParts.Look?], exploded: Bool) -> Int? {
+        let interval = PerfSignpost.signposter.beginInterval("ModelRaycast")
+        defer { PerfSignpost.signposter.endInterval("ModelRaycast", interval) }
         guard size.width > 0, size.height > 0 else { return nil }
         let ray = camera.ray(x: Float(point.x / size.width) * 2 - 1, y: 1 - Float(point.y / size.height) * 2,
                              aspect: Float(size.width / size.height))
-        return loaded.bundle.hit(ray, exploded: exploded) { looks[$0] == .focus }
-            ?? loaded.bundle.hit(ray, exploded: exploded) { looks[$0] != nil }
+        if looks.contains(.focus), let focused = loaded.bundle.hit(ray, exploded: exploded, shown: { looks[$0] == .focus }) {
+            return focused
+        }
+        return loaded.bundle.hit(ray, exploded: exploded) { looks[$0] != nil }
     }
 }

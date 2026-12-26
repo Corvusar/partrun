@@ -50,7 +50,7 @@ struct RunView: View {
         NavigationStack(path: $path) {
             List {
                 RunSummary(list: list, project: scope.title(itinerary), status: model.syncStatus,
-                           syncedAt: model.state.syncedAt, pending: model.state.unsent)
+                           syncedAt: model.syncedAt, pending: model.unsentCount)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                 if scope == .all, let next = itinerary.next { NextStopSection(leg: next) }
@@ -84,7 +84,7 @@ struct RunView: View {
             .listStyle(.plain)
             .screenBackground()
             .overlay {
-                if list.isEmpty, model.state.syncedAt == nil {
+                if list.isEmpty, model.syncedAt == nil {
                     ContentUnavailableView("run.waiting", systemImage: "arrow.clockwise",
                                            description: Text("run.waiting.detail"))
                 } else if list.isEmpty, list.unprinted > 0 {
@@ -367,7 +367,7 @@ private struct UndoBar: View {
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.snappy, value: model.undoable)
+        .animation(reduceMotion ? nil : .snappy, value: model.undoable)
         .sensoryFeedback(.success, trigger: model.undoable) { _, new in new != nil }
         .onChange(of: model.undoable) { _, purchase in
             guard let purchase, let code = model.part(purchase.partID)?.part.code else { return }

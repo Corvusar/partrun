@@ -236,6 +236,23 @@ struct ErrorLabel: View {
     }
 }
 
+@MainActor
+private enum QuantityPadSelection {
+    private static var lastField: ObjectIdentifier?
+    private static var lastAt = TimeInterval(0)
+
+    static func selectAllOnce(_ field: UITextField) {
+        let id = ObjectIdentifier(field)
+        let now = ProcessInfo.processInfo.systemUptime
+        // Multiple fields in the same form (e.g. InstallSheet) each observe the notification;
+        // deduplicate so `selectAll` runs once per focus event.
+        if lastField == id, now - lastAt < 0.05 { return }
+        lastField = id
+        lastAt = now
+        DispatchQueue.main.async { field.selectAll(nil) }
+    }
+}
+
 extension View {
     /// For a destructive button that is a whole row.
     func dangerRow() -> some View { modifier(DangerRow()) }
@@ -259,8 +276,7 @@ extension View {
         keyboardType(.numberPad)
             .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
                 guard let field = note.object as? UITextField, field.keyboardType == .numberPad else { return }
-                // After the tap has placed the cursor.
-                DispatchQueue.main.async { field.selectAll(nil) }
+                QuantityPadSelection.selectAllOnce(field)
             }
     }
 
