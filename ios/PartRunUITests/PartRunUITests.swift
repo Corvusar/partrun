@@ -529,8 +529,13 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(hub.waitForExistence(timeout: 10))
         XCTAssertTrue(bearing.label.contains("7 on hand · 3 free"), bearing.label)
         XCTAssertTrue(bearing.label.contains("Robot V2 · has 3 of 3"), bearing.label)
-        XCTAssertTrue(bolt.label.contains("None on hand"), bolt.label)
+        // Nobody has this one yet, so it takes asking for.
+        XCTAssertFalse(bolt.exists)
         capture("inventory")
+        app.buttons["inventoryFilter"].tap()
+        app.buttons["Include parts not on hand"].firstMatch.tap()
+        XCTAssertTrue(bolt.waitForExistence(timeout: 5))
+        XCTAssertTrue(bolt.label.contains("None on hand"), bolt.label)
         app.buttons["Free"].firstMatch.tap()
         XCTAssertTrue(bolt.waitForNonExistence(timeout: 5))
         XCTAssertTrue(bearing.exists && hub.exists)
@@ -542,8 +547,10 @@ final class PartRunUITests: XCTestCase {
         app.buttons["clearFilters"].tap()
         XCTAssertTrue(hub.waitForExistence(timeout: 5))
         app.buttons["On Order"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Show All Parts"].waitForExistence(timeout: 5))
-        app.buttons["Show All Parts"].tap()
+        XCTAssertTrue(app.buttons["Clear All Filters"].waitForExistence(timeout: 5))
+        app.buttons["Clear All Filters"].tap()
+        XCTAssertTrue(hub.waitForExistence(timeout: 5))
+        XCTAssertFalse(bolt.exists)
 
         // A tag picked from the search field narrows the list like the menu does.
         app.swipeDown()

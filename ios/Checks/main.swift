@@ -534,7 +534,8 @@ let quoted = PartPrice(amount: "1", currency: "EUR", url: "https://shop.example.
 precondition(quoted.link != nil && PartPrice(amount: "1", currency: "EUR", url: "http://shop.example.org").link == nil)
 precondition(quoted.stale(now: quoted.date!.addingTimeInterval(31 * 86_400)) && !quoted.stale(now: quoted.date!.addingTimeInterval(86_400)))
 
-// Inventory: everything first, then narrower. Tokens and the menu are the same choices.
+// Inventory: what is on hand, then narrower. Parts nobody has yet are listed only on request. Tokens and the menu are
+// the same choices.
 let shelfPart = NewPart(name: "Hub", code: "Mini-Hub", spec: "", category: "printed", tags: ["Wheel"])
 var shelf = OfflineState(workspace: Workspace(parts: [pricedPart("A", need: 4).part], projects: []))
 let shelve = LedgerCommand(type: .addStock, part: shelfPart, quantity: "2", paid: "1.6", currency: "EUR")
@@ -550,8 +551,11 @@ precondition(onShelf[0].price?.amount == "2" && onShelf[1].lots?[0].paid == nil 
 func shown(_ filter: InventoryFilter, _ query: String = "") -> [String] {
     onShelf.map { PartStatus(part: $0, queued: []) }.filter { filter.matches($0, query: query) }.map(\.part.code)
 }
-precondition(shown(InventoryFilter()) == ["A", "Mini-Hub"] && shown(InventoryFilter(stock: .free)) == ["Mini-Hub"])
-precondition(shown(InventoryFilter(kind: .notPrinted)) == ["A"] && shown(InventoryFilter(kind: .printed)) == ["Mini-Hub"])
+precondition(shown(InventoryFilter()) == ["Mini-Hub"] && shown(InventoryFilter(stock: .free)) == ["Mini-Hub"])
+precondition(shown(InventoryFilter(missing: true)) == ["A", "Mini-Hub"] && shown(InventoryFilter(stock: .free, missing: true)) == ["Mini-Hub"])
+// A purchase that hasn't synced is on hand already.
+precondition(InventoryFilter().matches(PartStatus(part: onShelf[0], queued: [Purchase(partID: "A", quantity: 1)])))
+precondition(shown(InventoryFilter(missing: true, kind: .notPrinted)) == ["A"] && shown(InventoryFilter(kind: .notPrinted)).isEmpty && shown(InventoryFilter(kind: .printed)) == ["Mini-Hub"])
 precondition(shown(InventoryFilter(), "spar") == ["Mini-Hub"] && shown(InventoryFilter(stock: .onOrder)).isEmpty)
 precondition(shown(InventoryFilter(tags: ["wheel", "spare"])) == ["Mini-Hub"] && shown(InventoryFilter(tags: ["wheel", "M3"])).isEmpty)
 var narrowed = InventoryFilter(stock: .free)

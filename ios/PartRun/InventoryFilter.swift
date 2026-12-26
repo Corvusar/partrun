@@ -1,8 +1,8 @@
 import Foundation
 
-/// What Inventory shows. It starts with everything, and each choice narrows it.
+/// What Inventory shows. It starts with what is on hand. `missing` widens that, and every other choice narrows it.
 struct InventoryFilter: Equatable {
-    enum Stock: Hashable { case all, free, onOrder }
+    enum Stock: Hashable { case onHand, free, onOrder }
     enum Kind: String, Hashable, CaseIterable { case all, notPrinted, printed, mechanical, electronic }
 
     /// A choice as it stands in the search field.
@@ -11,7 +11,9 @@ struct InventoryFilter: Equatable {
         var id: Self { self }
     }
 
-    var stock = Stock.all
+    var stock = Stock.onHand
+    /// Also lists the parts nobody has yet. Off at first: Run and Projects already say what is missing.
+    var missing = false
     var kind = Kind.all
     /// A part needs every one of these.
     var tags: [String] = []
@@ -36,7 +38,7 @@ struct InventoryFilter: Equatable {
     func matches(_ status: PartStatus, query: String = "") -> Bool {
         let part = status.part
         switch stock {
-        case .all: break
+        case .onHand: guard missing || status.onHand > 0 else { return false }
         case .free: guard part.freePieces > 0 else { return false }
         case .onOrder: guard part.incoming > 0 else { return false }
         }

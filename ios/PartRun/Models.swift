@@ -129,6 +129,7 @@ struct PartStatus: Identifiable, Equatable {
     var id: String { part.id }
     var queuedQuantity: Int { queued.reduce(0) { $0 + $1.quantity } }
     var bought: Int { part.purchased + queuedQuantity }
+    var onHand: Int { max(0, bought - (part.installed ?? 0)) }
     /// Bought beyond what projects need. Pieces used up in a deleted project, or past what a line needs, aren't extra.
     var extra: Int {
         let counted = part.requirements.reduce(0) { $0 + min($1.quantity, $1.installed ?? 0) }

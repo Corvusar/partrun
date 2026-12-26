@@ -239,7 +239,7 @@ Asked for by the owner. Reviewed Apple’s [Tab bars](https://developer.apple.co
 
 - **Tabs are independent sections.** Printing and assembly always belong to one project, so they are pages of that project: Parts, Print, Assemble, Model. A project with nothing to print or assemble shows only its parts. Each project remembers its page.
 - **Projects shows the printing at a glance,** since the tab that did is gone: “3 of 8 printed” on the project’s row.
-- **Inventory takes the free tab.** It lists every part in the workspace, printed ones too, with what each project has and needs, and what nobody has reserved. It replaces On Hand, which left out parts with none in stock.
+- **Inventory takes the free tab.** It lists every part in the workspace, printed ones too, with what each project has and needs, and what nobody has reserved. It replaces On Hand, which left out parts with none in stock. Changed on 27 December 2026: see “Inventory lists what is there”.
 - **The broad view first.** Inventory opens on All, with Free and On Order beside it. Category, printed parts and tags narrow it further, from a menu or as search tokens. Apple suggests offering tokens as suggestions, because people don’t know which exist. Active filters are listed above the parts, with Clear.
 - **Tags are free text.** Agents add them without asking, but can’t remove one the engineer set (owner’s decision, 17 December 2026).
 - **An estimate and a payment are two different numbers.** A part has an estimate per piece, with who checked it and when. A purchase has an optional amount paid. A project’s cost uses payments where there are any and estimates for the rest, and says how many parts have neither. A total that hid the gaps would look exact.
@@ -285,3 +285,14 @@ Reviewed Apple's current [Materials / Liquid Glass](https://developer.apple.com/
 - **Tactile progression and one-handed ergonomics.** Add spring press scale to primary/secondary buttons, a completion pop and `.symbolEffect(.bounce)` on `QuantityRing` when a row reaches zero, animated progress capsules on Run and Projects, a Next-Stop Handoff banner when a stop's items are covered, a context menu (`Got all`, `Got 1`, `Copy part number`, `Show at counter`) on Run rows, quick search on Run, 1-tap copy on `PartDetail`, and a celebratory completion state on `WelcomeView`'s `TryCard`. Gate all non-essential motion on `accessibilityReduceMotion`.
 
 Still to check on iPhone 17, 17 Pro Max, and 17e (light, dark, and Accessibility Large Text on iOS 27): Liquid Glass legibility over dense lists and 3D models, scroll-edge behavior under `.safeAreaBar`, VoiceOver order on collapsible headers and inline tappable rows, and Reduce Motion / Increase Contrast behavior.
+
+### Inventory lists what is there · 27 December 2026
+
+Asked for by the owner. Reviewed Apple’s [Searching](https://developer.apple.com/design/human-interface-guidelines/searching), [Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles) and [Menus](https://developer.apple.com/design/human-interface-guidelines/menus).
+
+- **Inventory opens on On Hand.** It lists parts that exist, whether free or assigned to a project. Rows that only said “None on hand” repeated what Run and Projects already say. A purchase counts at once, before it syncs.
+- **Missing parts are a choice, off at first.** “Include parts not on hand” is a checked item in the filter menu. While it is on, the first segment reads All, so the current scope is always named.
+- **On Order is unchanged.** It still lists a part nobody has yet, once it is ordered or printing.
+- **An empty result explains itself.** When the only matches are parts nobody has, the page says so and offers to include them, instead of “No results”.
+
+Still to check on a phone: the filter menu, both empty states, and large text.

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Every part in the workspace: what is on the shelf, which projects have it, and what is free.
+/// The parts on hand: how many, which projects have them, and what is free. Parts nobody has yet only on request.
 struct InventoryView: View {
     let model: AppModel
     @State private var filter = InventoryFilter()
@@ -22,7 +22,8 @@ struct InventoryView: View {
                 if !model.parts.isEmpty {
                     Section {
                         Picker("inventory.show", selection: $filter.stock) {
-                            Text("inventory.all").tag(InventoryFilter.Stock.all)
+                            Text(filter.missing ? LocalizedStringKey("inventory.all") : "inventory.onHand")
+                                .tag(InventoryFilter.Stock.onHand)
                             Text("inventory.free").tag(InventoryFilter.Stock.free)
                             Text("inventory.onOrder").tag(InventoryFilter.Stock.onOrder)
                         }
@@ -82,9 +83,28 @@ struct InventoryView: View {
             + model.tags.map(InventoryFilter.Token.tag)
     }
 
+    /// Whether parts nobody has yet are all that this search or filter would find.
+    private func hidesMissing(_ search: String) -> Bool {
+        guard filter.stock == .onHand, !filter.missing else { return false }
+        var wider = filter
+        wider.missing = true
+        return model.parts.contains { wider.matches($0, query: search) }
+    }
+
     @ViewBuilder private func empty(_ search: String) -> some View {
         if model.parts.isEmpty {
             ContentUnavailableView("inventory.empty", systemImage: "shippingbox", description: Text("inventory.empty.detail"))
+        } else if hidesMissing(search) {
+            // An empty list would look as if the workspace had no such part.
+            ContentUnavailableView {
+                Label("inventory.nothing", systemImage: "shippingbox")
+            } description: {
+                Text("inventory.empty.detail")
+            } actions: {
+                Button("inventory.missing") { filter.missing = true }
+                    .buttonStyle(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
         } else if !search.isEmpty {
             ContentUnavailableView.search(text: search)
         } else {
@@ -183,6 +203,13 @@ private struct FilterMenu: View {
 
     var body: some View {
         Menu {
+            Toggle("inventory.missing", isOn: Binding(
+                get: { filter.missing },
+                // It widens the first segment only, so turning it on goes there.
+                set: { on in
+                    filter.missing = on
+                    if on { filter.stock = .onHand }
+                }))
             Picker("inventory.kind", selection: $filter.kind) {
                 ForEach(InventoryFilter.Kind.allCases, id: \.self) { Text($0.title).tag($0) }
             }
@@ -216,8 +243,8 @@ private struct InventoryRow: View {
     private var accessibilitySummary: String {
         let part = status.part
         var segments = [part.code, part.name]
-        if part.onHand > 0 {
-            segments.append(String(localized: "onHand.counts \(part.onHand) \(part.freePieces)"))
+        if status.onHand > 0 {
+            segments.append(String(localized: "onHand.counts \(status.onHand) \(part.freePieces)"))
         } else {
             segments.append(String(localized: "inventory.nothing"))
         }
@@ -301,9 +328,9 @@ private struct InventoryRow: View {
     }
 
     @ViewBuilder private func stockBadge(_ part: Part) -> some View {
-        if part.onHand > 0 {
+        if status.onHand > 0 {
             VStack(alignment: .trailing, spacing: 2) {
-                Text("inventory.onHandShort \(part.onHand)")
+                Text("inventory.onHandShort \(status.onHand)")
                     .font(.footnote.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(Palette.text)

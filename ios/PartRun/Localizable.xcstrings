@@ -5591,6 +5591,28 @@
         }
       }
     },
+    "inventory.onHand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Hand"
+          }
+        }
+      }
+    },
+    "inventory.missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include parts not on hand"
+          }
+        }
+      }
+    },
     "inventory.all": {
       "extractionState": "manual",
       "localizations": {
@@ -5652,7 +5674,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parts your projects need show up here, with what you have of each. Add the ones you already own."
+            "value": "Parts you buy or add to stock show up here. What you still need is in Run and Projects."
           }
         }
       }
@@ -5674,7 +5696,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show All Parts"
+            "value": "Clear All Filters"
           }
         }
       }
