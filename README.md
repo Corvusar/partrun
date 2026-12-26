@@ -19,11 +19,6 @@
 ## Contents
 
 - [Why PartRun?](#why-partrun)
-- [What it does](#what-it-does)
-- [In the field](#in-the-field)
-- [Works with](#works-with)
-- [Yours to host](#yours-to-host)
-- [Status](#status)
 - [Getting started](#getting-started)
 - [How it's built](#how-its-built)
 - [Documentation](#documentation)
@@ -33,7 +28,7 @@
 
 ## Why PartRun?
 
-You've just left the hardware shop. Somewhere in your latest CAD revision, a goddamn bolt is waiting to ruin your afternoon.
+You've just left the hardware shop. Somewhere in your latest CAD revision, a goddamn bolt you forgot is waiting to ruin your afternoon.
 
 Your computer holds the designs. Your workshop holds the parts. Your engineering agent, if you use one, knows what you're building. And you're standing three kilometers away, trying to remember whether you need M3 × 12 or M3 × 16 screws.
 
@@ -47,7 +42,7 @@ Your computer holds the designs. Your workshop holds the parts. Your engineering
 | **What still needs to be built?** | Each project's bill of materials, what is printed, the assembly steps and a 3D model. |
 | **Do I already have this somewhere?** | Every part you own, where it is used, how many are free, and what you paid. |
 | **Can we design this using parts I already own?** | Your agent reads your real stock and proposes changes. Only you can approve them. |
-| **Will this fit the latest CAD revision?** | Message the Codex session working on the project, with a photo if it helps. |
+| **Will this fit the latest CAD revision?** | Message the agent session working on the project, with a photo if it helps. |
 | **Where do I need to go next?** | Your saved shops, the order to visit them, and one reminder when you're near the next. |
 
 ## In the field
@@ -62,11 +57,11 @@ Open PartRun and ask the agent working on your project:
 
 > No 608ZZs here. Can we redesign around 628ZZs?
 
-Let it revise the CAD, suggest another bearing, or discover a design flaw you didn't know you had. You might leave the shop with a better design than the one you walked in with.
+Don't even feel sorry. Let it revise the CAD, suggest another bearing, or discover a design flaw you didn't know you had. You might leave the shop with a better design than the one you walked in with.
 
 ### The last-minute CAD check
 
-You're at the till. Ask the Codex session that has been working on your robot:
+You're at the till. Ask the agent session that has been working on your robot:
 
 > Before I leave, check the latest CAD revision against my shopping list. Have we missed anything?
 
@@ -80,7 +75,7 @@ Your agent checks what is actually on your shelf, and what is already promised t
 
 ### The design changes while you shop
 
-Your design needs four bearings, and you've bought all four. Then a revision raises it to six.
+Your design needs four bearings, and you've bought all four. Then a revision made while you were on the way raises it to six.
 
 PartRun shows **two left to buy**. It doesn't forget the four in your bag, and it doesn't send you back for six more.
 
@@ -95,13 +90,13 @@ No agent needed for that one. It's what a ledger is for.
 | **Other agents** | Yes, if they can run commands or use MCP | Not yet |
 | **No agent** | You do it all in the app | Not needed |
 
-No agent can approve its own proposals. When Codex asks to run a command or change a file during a conversation, you allow or decline it from the phone.
+No agent can approve its own proposals. When an agent asks to run a command or change a file during a conversation, you allow or decline it from the phone.
 
 ## Yours to host
 
 PartRun is open source, app and server included. Use the hosted server, or [run your own](#run-your-own-server) and keep your parts, projects and purchases on a machine you control. The app lets you choose when you create your account.
 
-Your project files stay on your workstation either way. The server gets only what you or your agent put in PartRun: parts, plans, uploaded 3D models, messages, replies and photos. It also carries the commands and file names Codex asks you to approve, never their output. What you share with an agent still goes to that agent's provider.
+Your project files stay on your workstation either way. The server gets only what you or your agent put in PartRun: parts, plans, uploaded 3D models, messages, replies and photos. It also carries the commands and file names an agent asks you to approve, never their output. What you share with an agent still goes to that agent's provider.
 
 ## Status
 
