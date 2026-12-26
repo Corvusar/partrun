@@ -99,7 +99,7 @@ final class AppModel {
     }
 
     init() {
-        let launchInterval = PerfSignpost.signposter.beginInterval("AppModelInit")
+        let launchInterval = PerfSignpost.begin("AppModelInit")
         if let restored = SessionVault.load(), let database,
            let saved = try? database.load(restored.cacheKey) {
             session = restored
@@ -110,7 +110,7 @@ final class AppModel {
             refreshConversations()
             countWaiting()
         }
-        PerfSignpost.signposter.endInterval("AppModelInit", launchInterval)
+        PerfSignpost.end("AppModelInit", launchInterval)
         monitor.pathUpdateHandler = { [weak self] path in
             let reachable = path.status == .satisfied
             Task { @MainActor [weak self] in
@@ -165,8 +165,8 @@ final class AppModel {
     }
 
     private func refresh() {
-        let interval = PerfSignpost.signposter.beginInterval("AppModelRefresh")
-        defer { PerfSignpost.signposter.endInterval("AppModelRefresh", interval) }
+        let interval = PerfSignpost.begin("AppModelRefresh")
+        defer { PerfSignpost.end("AppModelRefresh", interval) }
         let queued = Dictionary(grouping: state.pending, by: \.partID)
         let workspace = state.projected
         parts = workspace.parts.map { PartStatus(part: $0, queued: queued[$0.id] ?? []) }

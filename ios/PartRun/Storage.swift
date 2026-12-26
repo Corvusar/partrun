@@ -1,12 +1,23 @@
 import Foundation
+#if DEBUG
 import OSLog
+#endif
 import Security
 import SQLite3
 
-/// Lightweight signposts for Instruments and XCTOSSignpostMetric empirical verification.
+/// TEMPORARY BENCHMARK HARNESS — remove after empirical A/B report.
+/// No telemetry or signposts exist in Release builds.
 enum PerfSignpost {
-    static let log = OSLog(subsystem: "com.corvusar.partrun", category: "Performance")
-    static let signposter = OSSignposter(logHandle: log)
+    #if DEBUG
+    private static let signposter = OSSignposter(subsystem: "com.corvusar.partrun", category: "Performance")
+    typealias Token = OSSignpostIntervalState
+    static func begin(_ name: StaticString) -> Token { signposter.beginInterval(name) }
+    static func end(_ name: StaticString, _ token: Token) { signposter.endInterval(name, token) }
+    #else
+    typealias Token = Void
+    @inline(__always) static func begin(_ name: StaticString) -> Token { () }
+    @inline(__always) static func end(_ name: StaticString, _ token: Token) {}
+    #endif
 }
 
 enum SessionVault {
@@ -88,8 +99,8 @@ final class OfflineDatabase: @unchecked Sendable {
 
     func load(_ key: String) throws -> OfflineState {
         try queue.sync {
-            let interval = PerfSignpost.signposter.beginInterval("DatabaseLoad")
-            defer { PerfSignpost.signposter.endInterval("DatabaseLoad", interval) }
+            let interval = PerfSignpost.begin("DatabaseLoad")
+            defer { PerfSignpost.end("DatabaseLoad", interval) }
             let statement = try prepare("SELECT body FROM state WHERE id = ?", key: key)
             defer { sqlite3_finalize(statement) }
             let result = sqlite3_step(statement)
@@ -117,8 +128,8 @@ final class OfflineDatabase: @unchecked Sendable {
     }
 
     private func writeSync(_ state: OfflineState, key: String) throws {
-        let interval = PerfSignpost.signposter.beginInterval("DatabaseSave")
-        defer { PerfSignpost.signposter.endInterval("DatabaseSave", interval) }
+        let interval = PerfSignpost.begin("DatabaseSave")
+        defer { PerfSignpost.end("DatabaseSave", interval) }
         let data = try JSONEncoder().encode(state)
         let statement = try prepare(
             "INSERT INTO state (id, body) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body", key: key

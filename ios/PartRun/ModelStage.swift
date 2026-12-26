@@ -178,8 +178,8 @@ final class ModelStage {
 
     /// Points the scene's camera where `camera` says, without allocating a throwaway Entity per frame.
     func aim(duration: TimeInterval = 0) {
-        let interval = PerfSignpost.signposter.beginInterval("ModelAim")
-        defer { PerfSignpost.signposter.endInterval("ModelAim", interval) }
+        let interval = PerfSignpost.begin("ModelAim")
+        defer { PerfSignpost.end("ModelAim", interval) }
         let rx = Self.world.act(camera.right)
         let ry = Self.world.act(camera.up)
         let rz = Self.world.act(camera.back)
@@ -202,8 +202,8 @@ final class ModelStage {
     }
 
     func paint(_ looks: [ModelParts.Look?], dark: Bool) {
-        let interval = PerfSignpost.signposter.beginInterval("ModelPaint")
-        defer { PerfSignpost.signposter.endInterval("ModelPaint", interval) }
+        let interval = PerfSignpost.begin("ModelPaint")
+        defer { PerfSignpost.end("ModelPaint", interval) }
         let schemeChanged = lastDark != dark
         if !schemeChanged, let previous = lastLooks, previous == looks { return }
         let palette: (dark: Bool, printed: PhysicallyBasedMaterial, bought: PhysicallyBasedMaterial,
@@ -262,8 +262,8 @@ final class ModelStage {
 
     /// The piece under a point of the view. What's pointed out wins over the faint pieces in front of it.
     func piece(at point: CGPoint, looks: [ModelParts.Look?], exploded: Bool) -> Int? {
-        let interval = PerfSignpost.signposter.beginInterval("ModelRaycast")
-        defer { PerfSignpost.signposter.endInterval("ModelRaycast", interval) }
+        let interval = PerfSignpost.begin("ModelRaycast")
+        defer { PerfSignpost.end("ModelRaycast", interval) }
         guard size.width > 0, size.height > 0 else { return nil }
         let ray = camera.ray(x: Float(point.x / size.width) * 2 - 1, y: 1 - Float(point.y / size.height) * 2,
                              aspect: Float(size.width / size.height))

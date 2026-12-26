@@ -1178,6 +1178,129 @@ final class PartRunUITests: XCTestCase {
         XCTAssertFalse(app.buttons["modelNext"].isEnabled)
     }
 
+    // TEMPORARY BENCHMARK HARNESS — remove after empirical before/after report.
+    // Opt-in only (TEST_RUNNER_PARTRUN_BENCHMARK=1); skipped during normal test runs.
+    @MainActor
+    func testPerformanceBenchmarks() async throws {
+        guard ProcessInfo.processInfo.environment["PARTRUN_BENCHMARK"] != nil else {
+            throw XCTSkip("Set TEST_RUNNER_PARTRUN_BENCHMARK=1 to run empirical A/B benchmarks.")
+        }
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+
+        // Seed a deterministic stress workspace: 4 projects, 60 synthetic parts, 30 receipts, 1 3D model.
+        var projectIDs: [String] = []
+        for idx in 1...4 {
+            let pid = UUID().uuidString
+            projectIDs.append(pid)
+            try await fixture.command("project", ["name": "Bench Rig \(idx)"], id: pid)
+        }
+        var partIDs: [String] = []
+        for i in 1...60 {
+            let partID = UUID().uuidString.lowercased()
+            partIDs.append(partID)
+            let projectID = projectIDs[(i - 1) % projectIDs.count]
+            let category = i % 5 == 0 ? "printed" : (i % 2 == 0 ? "electronic" : "mechanical")
+            try await fixture.command("addLine", [
+                "projectID": projectID,
+                "quantity": String((i % 8) + 2),
+                "part": [
+                    "name": "Synthetic Part \(i)",
+                    "code": String(format: "SYN-%03d", i),
+                    "spec": "Spec \(i) · tolerance ±0.1 mm",
+                    "category": category,
+                    "tags": ["bench", category],
+                ],
+            ], id: partID)
+            if i <= 30 {
+                try await fixture.command("receive", ["partID": partID, "quantity": "2", "stockOnly": true])
+            }
+            if i <= 20 {
+                try await fixture.command("setPrice", ["partID": partID, "price": ["amount": "12.5", "currency": "USD"]])
+            }
+        }
+        try await fixture.command("setBuildPlan", ["projectID": projectIDs[0], "baseRevision": 0, "plan": [
+            "plates": [["id": "bench-plate", "name": "Bench Plate", "material": "PETG",
+                        "items": [["partID": partIDs[4], "quantity": 2]]]],
+            "steps": []]])
+        try await fixture.upload("cart", to: projectIDs[0])
+
+        signIn(key)
+        XCTAssertTrue(app.buttons["record.bearing"].waitForExistence(timeout: 25))
+        // Ensure full snapshot is synced and cached on disk before measuring cold launches.
+        try await Task.sleep(for: .seconds(3))
+
+        let launchOptions = XCTMeasureOptions()
+        launchOptions.iterationCount = 5
+        measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: launchOptions) {
+            app.launch()
+        }
+
+        // Ensure signed in after launch measurements (unsigned builds may lack Keychain).
+        if app.buttons["I have a recovery key"].waitForExistence(timeout: 5) { recover(key: key) }
+        XCTAssertTrue(app.buttons["record.bearing"].waitForExistence(timeout: 25))
+
+        let runOptions = XCTMeasureOptions()
+        runOptions.iterationCount = 5
+        var purchaseMetrics: [XCTMetric] = [
+            XCTClockMetric(),
+            XCTCPUMetric(application: app),
+            XCTMemoryMetric(application: app),
+        ]
+        if ProcessInfo.processInfo.environment["PARTRUN_BENCHMARK_SIGNPOSTS"] != nil {
+            purchaseMetrics += [
+                XCTOSSignpostMetric(subsystem: "com.corvusar.partrun", category: "Performance", name: "DatabaseSave"),
+                XCTOSSignpostMetric(subsystem: "com.corvusar.partrun", category: "Performance", name: "AppModelRefresh"),
+            ]
+        }
+        measure(metrics: purchaseMetrics, options: runOptions) {
+            tab("Run").tap()
+            let bearing = app.buttons["record.bearing"]
+            if bearing.waitForExistence(timeout: 10) {
+                bearing.tap()
+                if app.buttons["Save purchase"].waitForExistence(timeout: 5) {
+                    app.buttons["Save purchase"].tap()
+                }
+                if app.buttons["Undo"].waitForExistence(timeout: 5) {
+                    app.buttons["Undo"].tap()
+                }
+            }
+        }
+
+        let scrollMetrics: [XCTMetric] = [
+            XCTOSSignpostMetric.scrollingAndDecelerationMetric,
+            XCTCPUMetric(application: app),
+            XCTMemoryMetric(application: app),
+        ]
+        tab("Inventory").tap()
+        _ = app.buttons["addStock"].waitForExistence(timeout: 10)
+        measure(metrics: scrollMetrics, options: runOptions) {
+            app.swipeUp(velocity: .fast)
+            app.swipeUp(velocity: .fast)
+            app.swipeDown(velocity: .fast)
+            app.swipeDown(velocity: .fast)
+        }
+
+        // 3D model open + orbit + tap + reset benchmark.
+        open("Bench Rig 1", page: "Model")
+        let canvas = app.descendants(matching: .any)["modelCanvas"].firstMatch
+        if canvas.waitForExistence(timeout: 30) {
+            let modelMetrics: [XCTMetric] = [
+                XCTClockMetric(),
+                XCTCPUMetric(application: app),
+                XCTMemoryMetric(application: app),
+            ]
+            measure(metrics: modelMetrics, options: runOptions) {
+                canvas.swipeLeft()
+                canvas.pinch(withScale: 1.4, velocity: 1)
+                canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+                if app.buttons["modelReset"].exists { app.buttons["modelReset"].tap() }
+                if app.buttons["modelClear"].exists { app.buttons["modelClear"].tap() }
+            }
+        }
+        signOut()
+    }
+
     /// A project deleted on another device says so, instead of leaving a blank screen.
     @MainActor
     func testProjectDeletedElsewhere() async throws {
