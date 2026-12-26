@@ -826,7 +826,9 @@ def model_push(project: Project, sources: Sources, as_json: Json = False):
         key = Workspace.read(client).project(project)
         result = client.upload(f"v1/projects/{key}/model", data)
     show_json(result) if as_json else typer.echo(
-        f"Saved the model: {result['meshes']} meshes, {result['instances']} copies, {result['size'] / 1e6:.2f} MB.")
+        clean(f"Saved the model: {result['meshes']} meshes, {result['instances']} copies, {result['size'] / 1e6:.2f} MB."
+              + (f" To make room, the server dropped its copy of: {', '.join(result['freed'])}. The phone keeps its own."
+                 if result.get("freed") else "")))
 
 
 @model_app.command("export")

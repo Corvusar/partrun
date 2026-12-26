@@ -401,3 +401,22 @@ CREATE TABLE IF NOT EXISTS model_bundles (
     PRIMARY KEY (account_id, id),
     FOREIGN KEY (account_id, id) REFERENCES projects ON DELETE CASCADE
 );
+
+-- When a phone said it holds this exact model. Only then may the server drop its own copy to make room.
+-- A dropped copy leaves gz empty and the row in place, so the phone still knows which model it has.
+ALTER TABLE model_bundles ADD COLUMN IF NOT EXISTS kept_at timestamptz;
+
+-- New accounts of the last day, by hashed device and network address. Older rows are deleted.
+CREATE TABLE IF NOT EXISTS signups (
+    device bytea,
+    address bytea NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS signups_created ON signups (created_at);
+
+-- How much an account has written today, so nobody can fill the disk with records.
+CREATE TABLE IF NOT EXISTS daily_writes (
+    account_id uuid PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+    day date NOT NULL,
+    bytes bigint NOT NULL
+);

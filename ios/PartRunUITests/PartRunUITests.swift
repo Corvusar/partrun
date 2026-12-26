@@ -1010,6 +1010,10 @@ final class PartRunUITests: XCTestCase {
         open(app.buttons["Computers"].firstMatch)
         XCTAssertTrue(app.staticTexts["Bench PC"].firstMatch.waitForExistence(timeout: 10))
         try look("computers")
+        back()
+        open(app.buttons["Storage"].firstMatch)
+        XCTAssertTrue(app.staticTexts["storage.phoneSize"].waitForExistence(timeout: 10))
+        try look("storage")
 
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
@@ -1033,6 +1037,55 @@ final class PartRunUITests: XCTestCase {
         report.name = "audit-\(mode)"
         report.lifetime = .keepAlways
         add(report)
+    }
+
+    /// A model saves itself on the iPhone, so the server's copy can go, and opens without it.
+    @MainActor
+    func testStorage() async throws {
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+        let cart = UUID().uuidString
+        try await fixture.command("project", ["name": "Cart"], id: cart)
+        let deck = UUID().uuidString.lowercased()
+        try await fixture.command("addLine", ["projectID": cart, "quantity": "1", "part": [
+            "name": "Deck", "code": "Cart-Deck", "category": "printed"]], id: deck)
+        try await fixture.command("setBuildPlan", ["projectID": cart, "baseRevision": 0, "plan": [
+            "plates": [["id": "body", "name": "Body", "material": "PETG", "items": [["partID": deck, "quantity": 1]]]],
+            "steps": []]])
+        try await fixture.upload("cart", to: cart)
+        signIn(key)
+        func openStorage() {
+            tab("Settings").tap()
+            // Settings stays where it was left.
+            if app.navigationBars["Storage"].waitForExistence(timeout: 2) { return }
+            let row = app.buttons["Storage"].firstMatch
+            _ = row.waitForExistence(timeout: 10)
+            for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
+            row.tap()
+            XCTAssertTrue(app.navigationBars["Storage"].waitForExistence(timeout: 5))
+        }
+        func row(_ start: String) -> XCUIElement {
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", start)).firstMatch
+        }
+        openStorage()
+        // Nobody opened the model. It's here because it downloads by itself.
+        XCTAssertTrue(row("· iPhone").waitForExistence(timeout: 20))
+        capture("storage")
+        app.buttons["Options for Cart"].firstMatch.tap()
+        app.buttons["Delete from server"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Models saved on this iPhone stay here."].waitForExistence(timeout: 5))
+        capture("storage-delete")
+        tapFront("Delete from server")
+        XCTAssertTrue(row("Only on this iPhone").waitForExistence(timeout: 10))
+        open("Cart", page: "Model")
+        XCTAssertTrue(app.descendants(matching: .any)["modelCanvas"].firstMatch.waitForExistence(timeout: 30))
+        openStorage()
+        app.buttons["Options for Cart"].firstMatch.tap()
+        app.buttons["Delete from this iPhone"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["This is the only copy. An agent would have to send it again."].waitForExistence(timeout: 5))
+        tapFront("Delete from this iPhone")
+        XCTAssertTrue(app.buttons["Options for Cart"].waitForNonExistence(timeout: 10))
+        capture("storage-empty")
     }
 
     /// The made-up cart in cart.prm: opened from its project, by name, by touch and from a step.

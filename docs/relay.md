@@ -103,7 +103,7 @@ The relay runs its own `codex app-server`. It never attaches to the desktop's, a
 | `POST /v1/requests/{id}` | Engineer | Answer a question or approval: `{decision}` (`accept`, `decline`, `later`) or `{answers: {questionID: [text]}}` |
 | `GET /v1/relay?after=` | Engineer | Transcript events in order: `message`, `status`, `agent`, `activity`, `request`, `resolution`. Without `after`, the current cursor. |
 | `POST /v1/bridge/pair` | Code | Exchange the code for a host token |
-| `GET /v1/bridge/inbox?wait=` | Host | Bindings, open messages and answered requests. Holds up to 25 s until one arrives. |
+| `GET /v1/bridge/inbox?wait=` | Host | Bindings, open messages and answered requests. Holds up to 25 s until one arrives. One at a time per host: a newer request ends the older one with `429`. |
 | `GET /v1/bridge/messages/{id}/photo` | Host | The message's photo, metadata removed |
 | `POST /v1/bridge/events` | Host | Up to 50 reports. Each gets its own `ok` or code. |
 | `GET /v1/bridge/projects`, `POST /v1/bridge/bindings`, `DELETE /v1/bridge/bindings/{id}`, `DELETE /v1/bridge/host` | Host | Bind, unbind, unpair |

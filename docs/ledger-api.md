@@ -84,7 +84,7 @@ IDs (`id`, `step`, `mesh`) are 1–64 letters, digits, `_`, `.` or `-`, starting
 
 ## Model bundles
 
-`PUT /v1/projects/ID/model` replaces a project's 3D model with a bundle of up to 16 MB, sent as `application/octet-stream` with a `Content-Length`. Agents may upload it, since it changes no demand or stock. It lives outside the ledger, like a relay photo, because it comes from the repository's meshes and is too large for events. The server checks the layout, every offset and every index (`422` with `invalid_bundle`), refuses a larger declared length (`413`) and keeps one bundle per project. `GET` returns it gzipped (`Content-Encoding: gzip`) with its SHA-256 as the `ETag`, and `304` for `If-None-Match`. A deleted project returns `409`. In `/v1/workspace`, a build's `model` gives `sha256`, `size`, `meshes`, `instances` and `author`, or null.
+`PUT /v1/projects/ID/model` replaces a project's 3D model with a bundle of up to 16 MB, sent as `application/octet-stream` with a `Content-Length`. Agents may upload it, since it changes no demand or stock. It lives outside the ledger, like a relay photo, because it comes from the repository's meshes and is too large for events. The server checks the layout, every offset and every index (`422` with `invalid_bundle`), refuses a larger declared length (`413`) and keeps one bundle per project. `GET` returns it gzipped (`Content-Encoding: gzip`) with its SHA-256 as the `ETag`, and `304` for `If-None-Match`. A deleted project returns `409`, and deleting a project deletes its model. In `/v1/workspace`, a build's `model` gives `sha256`, `size`, `meshes`, `instances`, `author`, `stored` and `kept`, or null.
 
 A bundle is `PRM1`, the manifest's byte length as a little-endian u32, the manifest as UTF-8 JSON padded to a multiple of 4, then the data. Offsets count from the start of the data and are multiples of 4.
 
@@ -93,6 +93,21 @@ A bundle is `PRM1`, the manifest's byte length as a little-endian u32, the manif
 | `format`, `units`, `up` | `1`, `mm`, `z`. |
 | `meshes` | Each `name`, `vertices`, `triangles`, `origin` and `scale` (three numbers each), `box` (min and max X, Y, Z), `positions` (offset of int16 triples, a position being origin + value × scale) and `indices` (offset of u16 or u32 triples, per `indexSize`). Vertices are welded, so normals are the reader's to compute. |
 | `instances` | Each copy of a mesh: `mesh`, `name`, `kind` (`printed`, `bought` or `reference`), `part` (a part number or null), `shell` (hidden in the internals view), `transform` (3 × 4 row-major, millimetres) and `explode` (the offset in the exploded view). |
+
+### Model storage
+
+An account can keep 100 MB of models on the server, counted gzipped. The phone downloads each new model by itself and reports it with `PUT /v1/projects/ID/model/kept`. When an upload doesn't fit, the server drops its copy of the oldest models a phone has reported, and the upload's answer names their projects in `freed`. If that isn't enough it changes nothing and returns `413` with `storage_full`.
+
+A dropped copy leaves the model's row, so `stored` is false but the phone still knows its hash and opens its own copy. Downloading it returns `404` with `model_not_stored`. Uploading it again restores it.
+
+| Route | Who | Does |
+| --- | --- | --- |
+| `GET /v1/storage` | Anyone signed in | `limit`, `used` and each model's size here |
+| `PUT /v1/projects/ID/model/kept` | Engineer | `{sha256, kept}`: the phone saved this exact model, or deleted its copy |
+| `DELETE /v1/projects/ID/model` | Engineer | Drops the server's copy of one |
+| `DELETE /v1/storage/models` | Engineer | Drops them all |
+
+With two phones, `kept` means at least one of them had it when it last reported.
 
 ## Receipts that need review
 

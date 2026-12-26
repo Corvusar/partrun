@@ -6796,6 +6796,303 @@
           }
         }
       }
+    },
+    "storage.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage"
+          }
+        }
+      }
+    },
+    "storage.settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space your 3D models take on the server and on this iPhone."
+          }
+        }
+      }
+    },
+    "storage.server": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the server"
+          }
+        }
+      }
+    },
+    "storage.used %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of %2$@ used"
+          }
+        }
+      }
+    },
+    "storage.server.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When this is full, the oldest models that are also on your iPhone make room for new ones."
+          }
+        }
+      }
+    },
+    "storage.clearServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear server storage"
+          }
+        }
+      }
+    },
+    "storage.clearServer.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear server storage?"
+          }
+        }
+      }
+    },
+    "storage.phone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this iPhone"
+          }
+        }
+      }
+    },
+    "storage.phone.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Models download by themselves and open without a connection. One you delete here downloads again when you open it."
+          }
+        }
+      }
+    },
+    "storage.clearPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all from this iPhone"
+          }
+        }
+      }
+    },
+    "storage.clearPhone.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete all models from this iPhone?"
+          }
+        }
+      }
+    },
+    "storage.clear.some": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some models may have no other copy. An agent would have to send them again."
+          }
+        }
+      }
+    },
+    "storage.models": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D models"
+          }
+        }
+      }
+    },
+    "storage.both %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server %1$@ · iPhone %2$@"
+          }
+        }
+      }
+    },
+    "storage.onlyServer %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on the server · %@"
+          }
+        }
+      }
+    },
+    "storage.onlyPhone %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on this iPhone · %@"
+          }
+        }
+      }
+    },
+    "storage.options %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options for %@"
+          }
+        }
+      }
+    },
+    "storage.deleteServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete from server"
+          }
+        }
+      }
+    },
+    "storage.deletePhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete from this iPhone"
+          }
+        }
+      }
+    },
+    "storage.deleteServer.title %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@” from the server?"
+          }
+        }
+      }
+    },
+    "storage.deletePhone.title %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@” from this iPhone?"
+          }
+        }
+      }
+    },
+    "storage.deleteServer.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Models saved on this iPhone stay here."
+          }
+        }
+      }
+    },
+    "storage.deletePhone.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It downloads again when you open it."
+          }
+        }
+      }
+    },
+    "storage.lastCopy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the only copy. An agent would have to send it again."
+          }
+        }
+      }
+    },
+    "model.notStored": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server no longer has it. Ask your agent to send it again."
+          }
+        }
+      }
+    },
+    "error.tooManyAccounts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iPhone or network made its new accounts for today. Try again tomorrow, or use your recovery key."
+          }
+        }
+      }
+    },
+    "error.signupClosed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server doesn't take new accounts."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

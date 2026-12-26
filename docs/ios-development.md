@@ -26,7 +26,7 @@ The app needs the iOS 27 SDK to compile, so this is where IPAs are built. It sti
 git push -f origin HEAD:ci/ios
 ```
 
-One job makes the unsigned IPA and runs the model checks. The other starts a disposable server and runs the UI tests on iPhone 17, then walks every screen on iPhone 17 Pro Max and iPhone 17e at the default and a large text size. Put `[duo]` in the commit message to add iPhone Duo, or `[ipa]` to build only the IPA and leave the UI tests for a later push. A last job puts the logs, screenshots and IPA in a single commit on `ci/ios-results`, replaced on every run, so results can be read with Git alone. Use only made-up projects in these tests. [Runner images](https://github.com/actions/runner-images) · [Xcode 27 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes)
+One job makes the unsigned IPA and runs the model checks. Six short ones each start a disposable server and run part of the UI tests: three on iPhone 17, and one per size that walks every screen at the default and a large text size. They are separate because GitHub sometimes loses a Mac, and then only that part is missing. A new test has to be added to one of them in the workflow. Put `[ipa]` in the commit message to build only the IPA, or `[tests]` to run only the tests. A last job puts the logs, screenshots and IPA in a single commit on `ci/ios-results`, replaced on every run, so results can be read with Git alone. Use only made-up projects in these tests. [Runner images](https://github.com/actions/runner-images) · [Xcode 27 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes)
 
 ## Offline regression checks
 

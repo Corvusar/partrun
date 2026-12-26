@@ -5,6 +5,7 @@ long-polls for it, runs it on the local agent and reports each step. A message
 never moves backwards. When the host can't tell whether a message reached the
 agent it reports `uncertain`, and only the engineer can send it again.
 """
+import asyncio
 import base64
 import binascii
 import hashlib
@@ -20,10 +21,11 @@ from fastapi.responses import JSONResponse
 from psycopg import sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
 from ledger import Name
-from main import TOKEN, Engineer, database, digest, limited, lock_account, still_allowed
+from main import TOKEN, Engineer, database, digest, limited, lock_account, spend, still_allowed
 
 router = APIRouter()
 
@@ -58,7 +60,28 @@ def normal_code(value):
 
 def notify(connection, host_id):
     # Delivered when the transaction commits, which wakes that host's long poll.
-    connection.execute("SELECT pg_notify(%s, '')", (f"relay_{host_id.hex}",))
+    connection.execute("SELECT pg_notify('relay', %s)", (host_id.hex,))
+
+
+# The one long poll each host may have open. Waiting costs no thread and no database connection.
+polls = {}
+
+
+async def listen():
+    """One connection hears every host's notifications and wakes the poll they are for."""
+    while True:
+        try:
+            async with await psycopg.AsyncConnection.connect(os.environ["DATABASE_URL"], connect_timeout=5,
+                                                             autocommit=True) as connection:
+                await connection.execute("LISTEN relay")
+                # Whatever happened while nobody listened: let every poll look again.
+                for poll in list(polls.values()):
+                    poll.set()
+                async for note in connection.notifies():
+                    if poll := polls.get(note.payload):
+                        poll.set()
+        except (psycopg.Error, OSError):
+            await asyncio.sleep(2)
 
 
 def record(connection, account, binding, message, kind, body, event_id=None):
@@ -357,6 +380,7 @@ MESSAGE = """SELECT m.id, b.project_id AS "projectID", m.binding_id AS "bindingI
 
 @router.post("/v1/messages", status_code=201)
 def send_message(body: MessageBody, auth: Engineer):
+    spend(auth.account, body)
     photo = None
     if body.photo is not None:
         try:
@@ -588,18 +612,36 @@ class EventBatch(BaseModel):
 
 
 @router.get("/v1/bridge/inbox")
-def inbox(host: HostAuth, wait: Annotated[int, Query(ge=0, le=25)] = 0):
-    with psycopg.connect(os.environ["DATABASE_URL"], connect_timeout=5, autocommit=True,
-                         row_factory=dict_row) as connection:
-        if wait:
-            # Listen before reading, so a message queued in between still wakes us.
-            connection.execute(sql.SQL("LISTEN {}").format(sql.Identifier(f"relay_{host.id.hex}")))
-        result = pending(connection, host)
-        if wait and not result["requests"] and not any(m["state"] == "queued" for m in result["messages"]):
-            for _ in connection.notifies(timeout=wait, stop_after=1):
-                pass
-            result = pending(connection, host)
-    return result
+async def inbox(host: HostAuth, wait: Annotated[int, Query(ge=0, le=25)] = 0):
+    if not wait:
+        return await run_in_threadpool(read_inbox, host)
+    # A newer poll replaces an older one, which is usually a connection that died without saying so.
+    key, poll = host.id.hex, asyncio.Event()
+    if older := polls.get(key):
+        older.replaced = True
+        older.set()
+    # In place before reading, so a message queued in between still wakes it.
+    polls[key] = poll
+    try:
+        result = await run_in_threadpool(read_inbox, host)
+        if result["requests"] or any(m["state"] == "queued" for m in result["messages"]):
+            return result
+        try:
+            await asyncio.wait_for(poll.wait(), wait)
+        except TimeoutError:
+            pass
+        if getattr(poll, "replaced", False):
+            # An error, so two relays sharing one token back off instead of waking each other in a loop.
+            raise HTTPException(429, "rate_limited")
+        return await run_in_threadpool(read_inbox, host)
+    finally:
+        if polls.get(key) is poll:
+            del polls[key]
+
+
+def read_inbox(host):
+    with database() as connection:
+        return pending(connection, host)
 
 
 def pending(connection, host):
@@ -637,6 +679,7 @@ def host_photo(message_id: UUID, host: HostAuth):
 
 @router.post("/v1/bridge/events")
 def report(body: EventBatch, host: HostAuth):
+    spend(host.account, body)
     results = []
     with database() as connection:
         for event in body.events:

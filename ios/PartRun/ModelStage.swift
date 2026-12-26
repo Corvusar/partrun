@@ -2,7 +2,7 @@ import CryptoKit
 import RealityKit
 import SwiftUI
 
-/// Downloaded models by SHA-256. Kept for offline use, and left out of backups because the server has them.
+/// Downloaded models by SHA-256. Kept for offline use, and left out of backups because an agent can send them again.
 enum ModelFiles {
     private static func url(_ sha: String) throws -> URL {
         guard sha.count == 64, sha.allSatisfy(\.isHexDigit) else { throw ModelBundle.Issue.damaged }
@@ -23,6 +23,19 @@ enum ModelFiles {
     nonisolated static func read(_ sha: String) async -> Data? {
         guard let url = try? url(sha), let data = try? Data(contentsOf: url), matches(data, sha) else { return nil }
         return data
+    }
+
+    /// What is saved here, with its size.
+    nonisolated static func saved() async -> [String: Int] {
+        guard let folder = try? url(String(repeating: "0", count: 64)).deletingLastPathComponent() else { return [:] }
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        return files.filter { $0.pathExtension == "prm" }.reduce(into: [:]) { result, file in
+            result[file.deletingPathExtension().lastPathComponent] = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        }
+    }
+
+    nonisolated static func delete(_ shas: [String]) async {
+        for sha in shas { if let url = try? url(sha) { try? FileManager.default.removeItem(at: url) } }
     }
 
     /// Saves one model and removes those no project uses any more.
@@ -80,6 +93,7 @@ extension AppModel {
         if let loadedModel, loadedModel.sha == sha { return loadedModel }
         var data = await ModelFiles.read(sha)
         if data == nil {
+            if build.model?.stored == false { throw PartRunError.refused("model_not_stored") }
             guard let session else { throw PartRunError.unauthorized }
             let fresh = try await API(session.endpoint.absoluteString).model(project: build.projectID, token: session.token)
             // The agent can replace the model between the last sync and now. The next sync brings its new hash.
@@ -88,6 +102,7 @@ extension AppModel {
                 throw ModelBundle.Issue.damaged
             }
             try? await ModelFiles.save(fresh, as: sha, keeping: Set(builds.compactMap(\.model?.sha256)))
+            modelOpened(sha)
             data = fresh
         }
         guard let data else { throw PartRunError.storage }

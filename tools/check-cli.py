@@ -263,7 +263,7 @@ def run(origin, home):
     robot = next(p["id"] for p in http("GET", "snapshot", token=agent)["projects"] if p["name"] == "Robot V2")
     model = next(b for b in http("GET", "workspace", token=engineer)["builds"] if b["projectID"] == robot)["model"]
     assert model == {"sha256": pushed["sha256"], "size": pushed["size"], "meshes": 1, "instances": 2,
-                     "author": "Test agent"}
+                     "author": "Test agent", "stored": True, "kept": False}
     raw = Request(f"{origin}/v1/projects/{robot}/model", headers={"Authorization": f"Bearer {engineer}"})
     with urlopen(raw, timeout=10) as response:
         assert response.headers["Content-Encoding"] == "gzip" and response.headers["ETag"] == f'"{model["sha256"]}"'
@@ -309,7 +309,63 @@ def run(origin, home):
     assert "already exists" in cli("model", "export", "Robot V2", listed[0]["mesh"], "-o", str(copy), code=1)
     assert "no mesh named" in cli("model", "export", "Robot V2", "Nope", code=1)
     assert "no 3D model" in cli("model", "export", "CNC Prototype", code=1)
+    # A manifest nobody would write by accident is refused, not a server error.
+    for hostile in (b"[" * 200_000, b'{"format":1,"instances":[],"meshes":[' + b"[" * 100_000,
+                    good[8:8 + struct.unpack_from("<I", good, 4)[0]].rstrip().replace(b'"origin":[', b'"origin":[1' + b"0" * 400 + b",", 1)):
+        assert put(b"PRM1" + struct.pack("<I", len(hostile)) + hostile + b"\0" * (-len(hostile) % 4) + good[-200:])[0] == 422
     print("PASS model bundles: pack, push by an agent, gzipped download by hash, validation and limits")
+
+    # Storage: a limit per account. Only a copy the phone also has makes room for a new one.
+    import bundles
+    snapshot = lambda: http("GET", "storage", token=engineer)
+    cnc = next(p["id"] for p in http("GET", "snapshot", token=agent)["projects"] if p["name"] == "CNC Prototype")
+    one = snapshot()
+    assert one["limit"] == 100_000_000 and [m["project"] for m in one["models"]] == ["Robot V2"]
+    assert one["used"] == one["models"][0]["stored"] > 0 and not one["models"][0]["kept"]
+    real, bundles.storage_limit = bundles.storage_limit, lambda: one["used"] + 10
+    assert put(good, project=cnc)[1]["detail"]["code"] == "storage_full"
+    assert "Settings → Storage" in cli("model", "push", "CNC Prototype", str(home / "model.prm"), code=1)
+    assert snapshot() == {**one, "limit": one["used"] + 10}  # refused, and nothing was dropped
+    assert put(good)[0] == 200  # replacing a model needs no extra room
+    sha = snapshot()["models"][0]["sha256"]
+    kept = f"projects/{robot}/model/kept"
+    http("PUT", kept, {"sha256": sha, "kept": True}, agent, 403)
+    http("PUT", kept, {"sha256": sha, "kept": True}, stranger["token"], 404)
+    http("PUT", kept, {"sha256": "0" * 64, "kept": True}, engineer, 204)
+    assert not snapshot()["models"][0]["kept"]  # that was another version
+    http("PUT", kept, {"sha256": sha, "kept": True}, engineer, 204)
+    assert "dropped its copy of: Robot V2" in cli("model", "push", "CNC Prototype", str(home / "model.prm"))
+    bundles.storage_limit = real
+    rows = {m["project"]: m for m in snapshot()["models"]}
+    assert rows["Robot V2"]["stored"] == 0 and rows["Robot V2"]["kept"] and rows["CNC Prototype"]["stored"] > 0
+    model = next(b for b in http("GET", "workspace", token=engineer)["builds"] if b["projectID"] == robot)["model"]
+    assert (model["sha256"], model["stored"], model["kept"]) == (sha, False, True)  # the phone still knows it
+    assert http("GET", f"projects/{robot}/model", token=engineer, status=404)["detail"] == "model_not_stored"
+    assert "no longer keeps this model" in cli("model", "export", "Robot V2", code=1)
+    assert put(good)[1]["freed"] == [] and snapshot()["used"] == 2 * rows["CNC Prototype"]["stored"]
+    http("PUT", kept, {"sha256": sha, "kept": False}, engineer, 204)
+    assert not any(m["kept"] for m in snapshot()["models"])
+    # Two uploads race for the last space, and one is refused.
+    http("DELETE", "storage/models", token=engineer, status=204)
+    assert snapshot()["used"] == 0
+    bundles.storage_limit = lambda: one["used"] + 10
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(r[0] for r in pool.map(lambda p: put(good, project=p), (robot, cnc))) == [200, 413]
+    bundles.storage_limit = real
+    assert put(good)[0] == put(good, project=cnc)[0] == 200
+    http("DELETE", f"projects/{cnc}/model", token=agent, status=403)
+    http("DELETE", "storage/models", token=agent, status=403)
+    http("DELETE", f"projects/{cnc}/model", token=stranger["token"], status=404)
+    http("DELETE", f"projects/{cnc}/model", token=engineer, status=204)
+    assert {m["project"]: m["stored"] > 0 for m in snapshot()["models"]} == {"Robot V2": True, "CNC Prototype": False}
+    gone = str(uuid4())
+    http("POST", "commands", {"type": "project", "id": gone, "name": "Short-lived"}, engineer)
+    assert put(good, project=gone)[0] == 200 and len(snapshot()["models"]) == 3
+    http("POST", "commands", {"type": "deleteProject", "id": str(uuid4()), "projectID": gone}, engineer)
+    assert len(snapshot()["models"]) == 2
+    with ledger_checks.main.database() as db:
+        assert not db.execute("SELECT 1 FROM model_bundles WHERE id = %s", (gone,)).fetchone()
+    print("PASS model storage: limit, room made only from the phone's copies, delete one or all, races and access")
 
     async def tools():
         parameters = StdioServerParameters(command=PARTRUN[0], args=[*PARTRUN[1:], "mcp"], env=env)

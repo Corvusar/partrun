@@ -18,6 +18,7 @@ CONNECT = "Get a code in the PartRun app under Settings → Computers, then run:
 MESSAGES = {
     "already_required": "The project already has this part. Change its line instead.",
     "cursor_ahead": "The activity position is ahead of the server. Try again.",
+    "daily_limit": "This account has sent as much as it can today. Try again tomorrow.",
     "duplicate_project": "A project with this name already exists.",
     "engineer_required": "Agents can read, propose, create projects, and set prices and tags. Only the engineer can do this.",
     "engineer_tag": "The engineer set this tag, so only they can remove it.",
@@ -27,6 +28,7 @@ MESSAGES = {
     "invalid_key": "This recovery key doesn't match an account on this server.",
     "invalid_request": "The server didn't accept these values.",
     "message_closed": "The message already moved on. Read the thread again.",
+    "model_not_stored": "The server no longer keeps this model. Push it again to get it back.",
     "messages_collected": "This computer already has its access to messages, but can't find it. In the PartRun app, "
                           "open Settings → Computers, turn Messages off and on for it, and run this again.",
     "messages_off": "Messages are off for this computer. In the PartRun app, open Settings → Computers, "
@@ -40,6 +42,8 @@ MESSAGES = {
     "rate_limited": "Too many attempts. Wait a minute, then try again.",
     "record_missing": "This record doesn't exist in the workspace.",
     "stale_revision": "The line changed after this was proposed. Read the BOM and propose again.",
+    "storage_full": "The account's space for 3D models is full. The engineer can free some in the PartRun app, "
+                    "under Settings → Storage.",
     "stock_installed": "Some of this stock is installed in a build. Put it back first.",
     "too_many_agents": "This account has 20 computers. Disconnect one first in the PartRun app, or with: "
                        "partrun agents --revoke ID",
@@ -138,13 +142,14 @@ class Client:
             except httpx.HTTPError as error:
                 failure = error
                 continue
-            if response.status_code == 413:
-                raise Problem("The server refused the bundle as too large.", "too_large")
             try:
                 body = response.json()
             except ValueError:
                 body = None
             detail = body.get("detail") if isinstance(body, dict) else None
+            full = isinstance(detail, dict) and detail.get("code") == "storage_full"
+            if response.status_code == 413 and not full:
+                raise Problem("The server refused the bundle as too large.", "too_large")
             if isinstance(detail, dict) and detail.get("code") == "invalid_bundle":
                 raise Problem(f"The server refused the bundle: {detail.get('reason')}.", "invalid_bundle")
             return self.read(response)

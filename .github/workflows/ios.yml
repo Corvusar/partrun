@@ -19,6 +19,7 @@ defaults:
 
 jobs:
   build:
+    if: ${{ !contains(github.event.head_commit.message, '[tests]') }}
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -38,14 +39,42 @@ jobs:
           path: out
           retention-days: 7
 
+  # Short jobs, so losing one Mac costs one part of the results. Each saves its own.
   test:
     # An IPA to try by hand first, with the tests to follow in a later push.
     if: ${{ !contains(github.event.head_commit.message, '[ipa]') }}
+    name: ${{ matrix.part }}
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: ledger
+            device: iPhone 17
+            tests: testBOMConflict testOfflineRevisionAndPartSwap testPurchaseDuringSlowSync testProjectOfflineCreationAndStock testPurchaseUndoOfflineAndRecovery testProjectDeletedElsewhere testExpeditionNextStop
+          - part: account
+            device: iPhone 17
+            tests: testReplaceRecoveryKey testUnsentPurchaseAfterKeyReplacedElsewhere testReplacedKeyWhenTheAnswerIsLost testConnectComputer testMessagesFromAgentTab
+          - part: inventory
+            device: iPhone 17
+            tests: testUseStockAndInventory testTagsAndPrices testInstallAndPutBack testStockFirstAndBorrow testBuildPrintAndAssemble testPrintedPartsWithoutAPlan testBuildModel testStorage
+          - part: iphone-17
+            device: iPhone 17
+            tests: testScreensInLight testScreensWithLargeText
+          - part: iphone-17-pro-max
+            device: iPhone 17 Pro Max
+            tests: testScreensInLight testScreensWithLargeText
+          - part: iphone-17e
+            device: iPhone 17e
+            dark: "1"
+            tests: testScreensInDark testScreensWithLargeText
     env:
       DATABASE_URL: postgresql://localhost/partrun_test_ui
       PARTRUN_SAMPLE_DATA: "1"
+      # Every test makes its own accounts, from one simulator.
+      PARTRUN_ACCOUNTS_PER_DEVICE: "1000"
+      PARTRUN_ACCOUNTS_PER_ADDRESS: "1000"
       HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - uses: actions/checkout@v7
@@ -65,42 +94,22 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:18771/health
           nohup python -m uvicorn --app-dir ../tools slow_server:app --port 18772 > "$RUNNER_TEMP/slow.log" 2>&1 &
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:18772/health
-      - name: UI tests on iPhone 17
+      - name: Tests
+        # Shorter than the job, so a hang still leaves time to save the results.
+        timeout-minutes: 38
+        env:
+          TEST_RUNNER_PARTRUN_SERVER: http://localhost:18771
+          TEST_RUNNER_PARTRUN_SLOW_SERVER: http://localhost:18772
+          TEST_RUNNER_PARTRUN_DARK: ${{ matrix.dark }}
         run: |
           mkdir -p out
-          xcrun simctl list devices available | tee out/devices.log
-          TEST_RUNNER_PARTRUN_SERVER=http://localhost:18771 \
-          TEST_RUNNER_PARTRUN_SLOW_SERVER=http://localhost:18772 \
-            tools/ios.sh test 'platform=iOS Simulator,name=iPhone 17,OS=27.0' 2>&1 | tee out/test.log
-      # The other two sizes we design for: every screen in light, dark and large text between them.
-      - name: Screens on iPhone 17 Pro Max and iPhone 17e
-        if: ${{ !cancelled() }}
-        run: |
-          status=0
-          for name in 'iPhone 17 Pro Max' 'iPhone 17e'; do
-            xcrun simctl shutdown all
-            id=$(xcrun simctl create "PartRun $name" "$name" com.apple.CoreSimulator.SimRuntime.iOS-27-0)
-            xcrun simctl bootstatus "$id" -b
-            look=testScreensInLight
-            if [ "$name" = 'iPhone 17e' ]; then look=testScreensInDark; xcrun simctl ui "$id" appearance dark; fi
-            TEST_RUNNER_PARTRUN_SERVER=http://localhost:18771 TEST_RUNNER_PARTRUN_DARK=1 \
-              tools/ios.sh test "platform=iOS Simulator,id=$id" \
-              -only-testing:PartRunUITests/PartRunUITests/$look \
-              -only-testing:PartRunUITests/PartRunUITests/testScreensWithLargeText 2>&1 | tee "out/$name.log" || status=1
-          done
-          exit $status
-      # Additional support rather than a size we design for, so only when the commit message asks for it.
-      - name: iPhone Duo in dark mode
-        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[duo]') }}
-        run: |
-          xcrun simctl shutdown all
-          duo=$(xcrun simctl list --json devices available | python3 -c 'import json, sys; print(next(d["udid"] for r, ds in json.load(sys.stdin)["devices"].items() if r.endswith("iOS-27-1") for d in ds if d["name"] == "iPhone Duo"))')
-          xcrun simctl bootstatus "$duo" -b
-          xcrun simctl ui "$duo" appearance dark
-          TEST_RUNNER_PARTRUN_SERVER=http://localhost:18771 TEST_RUNNER_PARTRUN_DARK=1 \
-            tools/ios.sh test "platform=iOS Simulator,id=$duo" \
-            -only-testing:PartRunUITests/PartRunUITests/testScreensInDark \
-            -only-testing:PartRunUITests/PartRunUITests/testBuildModel 2>&1 | tee out/duo.log
+          id=$(xcrun simctl create "PartRun" "${{ matrix.device }}" com.apple.CoreSimulator.SimRuntime.iOS-27-0)
+          xcrun simctl bootstatus "$id" -b
+          if [ -n "${{ matrix.dark }}" ]; then xcrun simctl ui "$id" appearance dark; fi
+          only=()
+          for name in ${{ matrix.tests }}; do only+=("-only-testing:PartRunUITests/PartRunUITests/$name"); done
+          tools/ios.sh test "platform=iOS Simulator,id=$id" "${only[@]}" \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 2>&1 | tee out/test.log
       - name: Screenshots
         if: always()
         run: |
@@ -116,7 +125,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test
+          name: ${{ matrix.part }}
           path: out
           retention-days: 7
 
@@ -132,7 +141,7 @@ jobs:
         with:
           path: results
       - run: |
-          cd results
+          mkdir -p results && cd results
           git init -q --object-format=sha256 -b results
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

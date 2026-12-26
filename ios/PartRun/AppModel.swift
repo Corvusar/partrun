@@ -68,6 +68,11 @@ final class AppModel {
     @ObservationIgnored var relayRefreshing = false
     /// The model last opened, so going back to it is instant.
     @ObservationIgnored var loadedModel: LoadedModel?
+    /// 3D models saved on this iPhone, by SHA-256, with their size.
+    var savedModels: [String: Int] = [:]
+    /// What the server keeps, once the Storage page has asked.
+    var storage: ServerStorage?
+    @ObservationIgnored var keepingModels = false
     /// The nearby reminder. Previews have none.
     @ObservationIgnored private(set) var reminders: ReminderCenter?
     /// A stop to open, from a tapped reminder.
@@ -168,7 +173,7 @@ final class AppModel {
                 guard key.count == 81, key.hasPrefix("prk1.") else { throw PartRunError.invalidKey }
                 login = try await api.recover(key)
             } else {
-                login = try await api.create()
+                login = try await api.create(device: UIDevice.current.identifierForVendor)
             }
             let newSession = StoredSession(endpoint: api.endpoint, accountID: login.accountID, token: login.token)
             // The server's address can change. Its accounts and their unsent purchases don't.
@@ -471,6 +476,7 @@ final class AppModel {
             if state.edits?.first?.rejected == true { error = "ledger.conflict" }
             else { error = state.refused.isEmpty ? nil : "purchase.refused" }
             await updateReminder()
+            if connected { Task { await keepModels() } }
         } catch PartRunError.unauthorized where replacingKey || self.session?.token != session.token {
             // A replaced recovery key ended the session this sync began with. The new one takes over from here.
             connected = false
@@ -512,6 +518,7 @@ final class AppModel {
             let unsent = state.unsent > 0
             reminders?.disarm()
             self.session = nil
+            storage = nil
             state = OfflineState()
             connected = false
             error = nil
@@ -536,6 +543,8 @@ final class AppModel {
         case PartRunError.invalidKey: error = "error.key"
         case PartRunError.storage: error = "error.storage"
         case PartRunError.rateLimited: error = "error.rateLimit"
+        case PartRunError.refused("too_many_accounts"): error = "error.tooManyAccounts"
+        case PartRunError.refused("signup_closed"): error = "error.signupClosed"
         default: error = "error.connection"
         }
     }

@@ -62,6 +62,15 @@ The second command creates disposable test accounts and checks login, recovery, 
 
 ## Self-host
 
-Run `docker compose up -d --build` with private, randomly generated values for `PARTRUN_POSTGRES_ADMIN_PASSWORD` and a separate URL-safe `PARTRUN_DB_PASSWORD` in the deployment environment. Compose gives the app its own database role and exposes the API on the host at `127.0.0.1:18771`. Route a trusted HTTPS hostname through an ingress you control to that loopback address, then verify that `GET /health` returns API version 1. Enter the HTTPS base URL under **Self-hosted** before creating or recovering the account. Set request-body limits in the ingress, as [deploy/part-run.caddy](../deploy/part-run.caddy) does: the API leaves them to it. Anyone who can reach the server can create an account, so keep a private one on a private network. Back up the PostgreSQL volume or database. Accounts and recovery keys are scoped to their original servers. [Caddy HTTPS](https://caddyserver.com/docs/automatic-https)
+Run `docker compose up -d --build` with private, randomly generated values for `PARTRUN_POSTGRES_ADMIN_PASSWORD` and a separate URL-safe `PARTRUN_DB_PASSWORD` in the deployment environment. Compose gives the app its own database role and exposes the API on the host at `127.0.0.1:18771`. Route a trusted HTTPS hostname through an ingress you control to that loopback address, then verify that `GET /health` returns API version 1. Enter the HTTPS base URL under **Self-hosted** before creating or recovering the account. Set request-body limits in the ingress, as [deploy/part-run.caddy](../deploy/part-run.caddy) does: the API leaves them to it. Anyone who can reach the server can create an account. Once you have yours, set `PARTRUN_SIGNUP=closed` and start the server again: existing accounts and recovery keys keep working. Back up the PostgreSQL volume or database. Accounts and recovery keys are scoped to their original servers. [Caddy HTTPS](https://caddyserver.com/docs/automatic-https)
+
+| Setting | Default | Limits |
+| --- | --- | --- |
+| `PARTRUN_SIGNUP` | `open` | `closed` refuses new accounts |
+| `PARTRUN_ACCOUNTS_PER_DEVICE` | 2 | New accounts a day per iPhone |
+| `PARTRUN_ACCOUNTS_PER_ADDRESS` | 20 | New accounts a day per network address, or per /64 with IPv6 |
+| `PARTRUN_MODEL_STORAGE_MB` | 100 | 3D models one account may keep on the server ([how it makes room](ledger-api.md#model-storage)) |
+
+The app sends its vendor identifier when it creates an account. The server stores only hashes of it and of the network address, and deletes them after a day, when the next account is created. A client can make up its identifier, so the address limit is the one that holds against abuse. An account can also write at most 25 MB of records a day; models don't count toward that.
 
 If you change the server and let other people use it, the [AGPL](../LICENSE) asks you to offer them your version's source. Set `PARTRUN_SOURCE_URL` to where it is. The server reports it at `/health`, and the app links to it under **Settings → About PartRun**.

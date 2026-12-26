@@ -28,6 +28,16 @@ struct SettingsView: View {
                     SectionText("computers.settings")
                 }
                 .listRowBackground(Palette.surface)
+                if model.takesStorage {
+                    Section {
+                        NavigationLink { StorageView(model: model) } label: {
+                            Label("storage.title", systemImage: "externaldrive")
+                        }
+                    } footer: {
+                        SectionText("storage.settings")
+                    }
+                    .listRowBackground(Palette.surface)
+                }
                 if model.takesPrices {
                     Section {
                         Toggle("settings.showPrices", isOn: $showsPrices).accessibilityIdentifier("showPrices")

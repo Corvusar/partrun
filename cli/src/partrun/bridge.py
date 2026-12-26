@@ -27,7 +27,7 @@ BUSY_RETRY = float(os.environ.get("PARTRUN_BRIDGE_RETRY", 15))
 ASK_SECONDS = int(os.environ.get("PARTRUN_BRIDGE_ASK_SECONDS", 600))
 FINAL = {"completed": "completed", "failed": "failed", "interrupted": "interrupted"}
 # Worth waiting out: the server restarting, a proxy error or a rate limit.
-TRANSIENT = {"offline", "server_error", "rate_limited", "old_server"}
+TRANSIENT = {"offline", "server_error", "rate_limited", "daily_limit", "old_server"}
 
 
 def home():

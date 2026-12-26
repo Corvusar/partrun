@@ -55,6 +55,7 @@ struct ModelViewer: View {
             case is URLError: failure = "model.offline"
             case PartRunError.unauthorized: failure = "error.session"
             case is ModelBundle.Issue: failure = "model.damaged"
+            case PartRunError.refused("model_not_stored"): failure = "model.notStored"
             default: failure = "error.connection"
             }
         }

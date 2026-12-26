@@ -1,4 +1,6 @@
+import asyncio
 import hashlib
+import ipaddress
 import os
 import re
 import secrets
@@ -48,29 +50,77 @@ async def lifespan(_app):
         connection.execute("SELECT pg_advisory_xact_lock(738527401)")
         connection.execute(Path(__file__).with_name("schema.sql").read_text())
         migrate(connection)
+    listener = asyncio.create_task(listen())
     yield
+    listener.cancel()
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 window_lock = threading.Lock()
 windows = {}
+WINDOWS = 65536
+DAILY_BYTES = 25_000_000
+
+
+def address(request):
+    """Who is asking, as far as the network can tell. One IPv6 customer holds a whole /64."""
+    host = request.client.host if request.client else "unknown"
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    if ip.version == 6 and ip.ipv4_mapped:
+        return str(ip.ipv4_mapped)
+    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else str(ip)
 
 
 def limited(request, bucket, allowance, seconds):
     now = time.monotonic()
-    key = (bucket, request.client.host if request.client else "unknown")
+    key = (bucket, address(request))
     with window_lock:
         expires, count = windows.get(key, (0, 0))
         if expires <= now:
-            if len(windows) >= 4096:
-                for expired in [item for item, value in windows.items() if value[0] <= now]:
-                    del windows[expired]
-                if len(windows) >= 4096:
-                    raise HTTPException(429, "rate_limited")
+            if len(windows) >= WINDOWS:
+                # Forget what has ended, or else what ends soonest. A full table must not lock everyone out.
+                for old in [k for k, v in windows.items() if v[0] <= now] or sorted(windows, key=windows.get)[:WINDOWS // 8]:
+                    del windows[old]
             expires, count = now + seconds, 0
         if count >= allowance:
             raise HTTPException(429, "rate_limited", {"Retry-After": str(max(1, int(expires - now)))})
         windows[key] = (expires, count + 1)
+
+
+def spend(account, body):
+    """Counts what an account writes today. Models have their own limit."""
+    size = len(body.model_dump_json())
+    with database() as connection:
+        row = connection.execute("""INSERT INTO daily_writes VALUES (%s, current_date, %s)
+            ON CONFLICT (account_id) DO UPDATE SET day = current_date, bytes = excluded.bytes
+                + CASE WHEN daily_writes.day = current_date THEN daily_writes.bytes ELSE 0 END
+            RETURNING bytes""", (account, size)).fetchone()
+        if row["bytes"] > DAILY_BYTES:
+            # Raising undoes the count, so a smaller write still fits.
+            raise HTTPException(429, "daily_limit")
+
+
+def setting(name, default):
+    return int(os.environ.get(name) or default)
+
+
+def admit(connection, request, device):
+    """A few new accounts a day per device, and more per address because homes and offices share one.
+    A client can make up its device, so the address limit is the one that holds against abuse."""
+    if os.environ.get("PARTRUN_SIGNUP") == "closed":
+        raise HTTPException(403, "signup_closed")
+    device, network = device and digest(str(device)), digest(address(request))
+    # One new account at a time, so the limits hold under concurrent requests.
+    connection.execute("SELECT pg_advisory_xact_lock(738527402)")
+    connection.execute("DELETE FROM signups WHERE created_at <= now() - interval '1 day'")
+    row = connection.execute("""SELECT count(*) FILTER (WHERE device = %s) AS device,
+        count(*) FILTER (WHERE address = %s) AS address FROM signups""", (device, network)).fetchone()
+    if row["device"] >= setting("PARTRUN_ACCOUNTS_PER_DEVICE", 2) or row["address"] >= setting("PARTRUN_ACCOUNTS_PER_ADDRESS", 20):
+        raise HTTPException(429, "too_many_accounts")
+    connection.execute("INSERT INTO signups (device, address) VALUES (%s, %s)", (device, network))
 
 
 @app.middleware("http")
@@ -283,7 +333,8 @@ def snapshot(connection, account_id):
                COALESCE((SELECT jsonb_agg(jsonb_build_object('projectID',b.id,'revision',b.revision,
                                  'author',b.author,'plan',b.plan,'model',(
                                      SELECT jsonb_build_object('sha256',m.sha256,'size',m.size,'meshes',m.meshes,
-                                                               'instances',m.instances,'author',m.author)
+                                                               'instances',m.instances,'author',m.author,
+                                                               'stored',octet_length(m.gz) > 0,'kept',m.kept_at IS NOT NULL)
                                      FROM model_bundles m WHERE m.account_id=b.account_id AND m.id=b.id),
                                  'progress',COALESCE((
                                      SELECT jsonb_object_agg(g.step, jsonb_build_object('done',g.done,'note',g.note))
@@ -305,11 +356,12 @@ def health():
 
 
 @app.post("/v1/accounts", status_code=201)
-def create_account(request: Request):
+def create_account(request: Request, device: Annotated[UUID | None, Header(alias="X-PartRun-Device")] = None):
     limited(request, "create", 10, 60)
     account_id = uuid4()
     verifier = secrets.token_urlsafe(32)
     with database() as connection:
+        admit(connection, request, device)
         connection.execute("INSERT INTO accounts VALUES (%s, %s)", (account_id, digest(verifier)))
         for part_id, name, code, spec, requirements in SAMPLE if os.environ.get("PARTRUN_SAMPLE_DATA") == "1" else ():
             connection.execute("INSERT INTO parts VALUES (%s, %s, %s, %s, %s)",
@@ -418,6 +470,7 @@ def get_workspace(auth: Auth):
 @app.post("/v1/purchases")
 def record_purchase(body: PurchaseBody, auth: Engineer, via: Via = None):
     account_id = auth.account
+    spend(account_id, body)
     with database() as connection:
         cmd = Receive(id=body.id, type="receive", partID=body.partID, quantity=str(body.quantity),
                       lineIDs=body.lineIDs, paid=body.paid, currency=body.currency)
@@ -451,11 +504,13 @@ def changes(auth: Auth, after: Annotated[int, Query(ge=0, le=2**63-1)],
 def command(body: Commands, auth: Auth, via: Via = None):
     if auth.agent and not isinstance(body, AGENT_COMMANDS):
         raise HTTPException(403, "engineer_required")
+    spend(auth.account, body)
     with database() as connection:
         event = Ledger(connection, auth.account, agent=auth.agent, via=via).execute(body)
         if isinstance(body, DeleteProject):
             # Same transaction: no message can reach a thread for a project that no longer exists.
             unbind_project(connection, auth.account, body.projectID)
+            connection.execute("DELETE FROM model_bundles WHERE account_id = %s AND id = %s", (auth.account, body.projectID))
         return event
 
 
@@ -469,7 +524,7 @@ def export_workspace(auth: Auth):
 
 
 # Imported last: the relay routes use the helpers above.
-from relay import router as relay_router, unbind_project  # noqa: E402
+from relay import listen, router as relay_router, unbind_project  # noqa: E402
 from computers import connect, disconnect, end_access, router as computer_router  # noqa: E402
 from bundles import router as bundle_router  # noqa: E402
 

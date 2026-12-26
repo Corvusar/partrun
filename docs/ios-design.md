@@ -262,3 +262,15 @@ Reviewed Apple’s [Managing accounts](https://developer.apple.com/design/human-
 - **The signed-out message covers a replaced key.** Another phone can’t know why its session ended, so it names both cases and says that unsynced changes are still there.
 
 To check on a phone: filling both keys from a password manager, reading a saved QR from Photos, and VoiceOver through the four steps.
+
+### Storage · 26 December 2026
+
+Reviewed Apple’s [Menus](https://developer.apple.com/design/human-interface-guidelines/menus), [Pull-down buttons](https://developer.apple.com/design/human-interface-guidelines/pull-down-buttons), [Action sheets](https://developer.apple.com/design/human-interface-guidelines/action-sheets) and [Settings](https://developer.apple.com/design/human-interface-guidelines/settings), from their published summaries.
+
+- **One page for both places.** Settings → Storage shows what 3D models take on the server and on this iPhone, and each model says where it is: server, iPhone, or only one of them.
+- **Models download by themselves** after a sync (owner’s decision), so they open in a shop without signal. Low Data Mode holds that back until a model is opened.
+- **The server never drops the last copy by itself.** It makes room only from models an iPhone has reported saving. The engineer may delete the last copy, and the confirmation says that it is the last.
+- **Deleting is two steps.** A menu on each model, then an action sheet that says what remains. The large red buttons clear one place at a time, never both.
+- **A deleted model stays deleted on this iPhone** until the engineer opens it. Downloading it again at the next sync would undo what they just did.
+
+To check on a phone: the menu and both action sheets with VoiceOver, the page at large text, and a download over mobile data.

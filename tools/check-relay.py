@@ -13,6 +13,7 @@ import importlib.util
 import fcntl
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import pty
 import select
@@ -504,6 +505,37 @@ def run(origin, home):
     http("GET", "snapshot", token=bom_token, status=401)
     assert "partrun login CODE" in cli("bridge", "status", code=3)
     # One paired with its own code is listed too, and can only be disconnected.
+    ledger_checks.main.windows.clear()
+    box = http("POST", "bridge/pair", {"code": http("POST", "pairings", token=engineer, status=201)["code"],
+                                 "name": "Old box"}, status=201)["token"]
+    # One waiting request per computer: a newer one replaces it. Waiting holds no database connection.
+    with ThreadPoolExecutor(12) as pool:
+        first = pool.submit(http, "GET", "bridge/inbox?wait=25", token=box, status=429)
+        until(lambda: len(ledger_checks.relay_polls()) > 0, 5, "the first poll")
+        began = time.monotonic()
+        last = pool.submit(http, "GET", "bridge/inbox?wait=3", token=box)
+        first.result(5)
+        for _ in range(20):
+            http("GET", "workspace", token=engineer)
+        with ledger_checks.main.database() as db:
+            assert db.execute("""SELECT count(*) AS n FROM pg_stat_activity
+                WHERE datname = current_database() AND query ILIKE 'LISTEN%'""").fetchone()["n"] == 1
+        assert last.result(10)["name"] == "Old box" and time.monotonic() - began >= 2.5
+    until(lambda: not ledger_checks.relay_polls(), 5, "no poll left behind")
+    # Losing the one listening connection costs seconds, not the wake-ups after it.
+    with ledger_checks.main.database() as db:
+        db.execute("""SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+            WHERE datname = current_database() AND query ILIKE 'LISTEN%'""")
+    time.sleep(3)
+    with ThreadPoolExecutor(1) as pool:
+        waiting = pool.submit(http, "GET", "bridge/inbox?wait=20", token=box, status=401)
+        until(lambda: len(ledger_checks.relay_polls()) > 0, 5, "the poll")
+        began = time.monotonic()
+        http("DELETE", f"computers/{next(c['id'] for c in http('GET', 'computers', token=engineer) if c['name'] == 'Old box')}",
+             token=engineer, status=204)
+        waiting.result(5)
+        assert time.monotonic() - began < 5
+    print("PASS one waiting request per computer, without a database connection, and after losing the listener")
     http("POST", "bridge/pair", {"code": http("POST", "pairings", token=engineer, status=201)["code"],
                                  "name": "Old box"}, status=201)
     old = next(c for c in http("GET", "computers", token=engineer) if c["name"] == "Old box")

@@ -22,6 +22,8 @@ import main
 from ledger import TABLES
 
 os.environ["PARTRUN_SAMPLE_DATA"] = "1"
+# The suites create many accounts from one address. check_limits sets the real limits back.
+os.environ["PARTRUN_ACCOUNTS_PER_ADDRESS"] = "1000"
 
 spec = importlib.util.spec_from_file_location("compat", root / "tools/check-api.py")
 compat = importlib.util.module_from_spec(spec)
@@ -36,8 +38,74 @@ def check_empty(origin):
     os.environ["PARTRUN_SAMPLE_DATA"] = "1"
     with urlopen(Request(origin + "/v1/workspace", headers={"Authorization": "Bearer " + token}), timeout=10) as response:
         assert json.load(response) == {"parts": [], "projects": [], "proposals": [], "shops": [], "stops": [], "builds": [],
-                                       "features": ["prices", "tags", "recovery"]}
+                                       "features": ["prices", "tags", "recovery", "storage"]}
     print("PASS new accounts start empty")
+
+
+def check_limits(origin):
+    """What a stranger can use up: accounts, sign-in windows and records."""
+    def call(path, body=None, method="POST", **headers):
+        request = Request(f"{origin}/v1/{path}", data=None if body is None else json.dumps(body).encode(), method=method,
+                          headers={"Content-Type": "application/json", **{k.replace("_", "-"): v for k, v in headers.items()}})
+        try:
+            with urlopen(request, timeout=20) as response:
+                return response.status, json.load(response)
+        except HTTPError as error:
+            return error.code, json.loads(error.read() or b"null")
+
+    def create(device=None):
+        main.windows.clear()
+        return call("accounts", **({"X_PartRun_Device": device} if device else {}))
+    phone = str(uuid4())
+    # Six at once: still only two.
+    with ThreadPoolExecutor(6) as pool:
+        results = sorted(status for status, _ in pool.map(lambda _: create(phone), range(6)))
+    assert results == [201, 201, 429, 429, 429, 429], results
+    assert create(phone) == (429, {"detail": "too_many_accounts"}) and create(str(uuid4()))[0] == 201
+    with main.database() as db:
+        stored = db.execute("SELECT device FROM signups WHERE device IS NOT NULL").fetchall()
+        assert phone.encode() not in b"".join(bytes(r["device"]) for r in stored)
+        db.execute("UPDATE signups SET created_at = now() - interval '25 hours'")
+    assert create(phone)[0] == 201
+    with main.database() as db:
+        assert db.execute("SELECT count(*) AS n FROM signups").fetchone()["n"] == 1
+    # Made-up devices still share an address.
+    os.environ["PARTRUN_ACCOUNTS_PER_ADDRESS"] = "3"
+    assert [create(str(uuid4()))[0] for _ in range(3)] == [201, 201, 429] and create()[0] == 429
+    os.environ["PARTRUN_ACCOUNTS_PER_ADDRESS"] = "1000"
+    os.environ["PARTRUN_SIGNUP"] = "closed"
+    assert create() == (403, {"detail": "signup_closed"})
+    del os.environ["PARTRUN_SIGNUP"]
+
+    class Ask:
+        def __init__(self, host):
+            self.client = type("Client", (), {"host": host})
+    assert main.address(Ask("2001:db8:1:2::1")) == main.address(Ask("2001:db8:1:2:ffff::9")) != main.address(Ask("2001:db8:1:3::1"))
+    assert main.address(Ask("::ffff:192.0.2.7")) == "192.0.2.7"
+    # A full table forgets old visitors instead of refusing new ones.
+    main.windows.clear()
+    kept, main.WINDOWS = main.WINDOWS, 16
+    for i in range(40):
+        main.limited(Ask(f"192.0.2.{i}"), "test", 1, 60)
+    assert len(main.windows) <= 16
+    main.WINDOWS = kept
+    main.windows.clear()
+
+    token = create()[1]["token"]
+    project = {"type": "project", "name": "Big"}
+    kept, main.DAILY_BYTES = main.DAILY_BYTES, 400
+    results = [call("commands", {**project, "id": str(uuid4()), "name": f"Big {i}"}, Authorization=f"Bearer {token}") for i in range(12)]
+    assert results[0][0] == 200 and results[-1] == (429, {"detail": "daily_limit"}), results
+    with main.database() as db:
+        db.execute("UPDATE daily_writes SET day = day - 1")
+    assert call("commands", {**project, "id": str(uuid4()), "name": "Tomorrow"}, Authorization=f"Bearer {token}")[0] == 200
+    main.DAILY_BYTES = kept
+    print("PASS limits: accounts per device and address, closed sign-up, IPv6 networks, full windows, daily writes")
+
+
+def relay_polls():
+    import relay
+    return relay.polls
 
 
 def seed_legacy():
@@ -869,4 +937,5 @@ def serve():
 if __name__ == "__main__":
     with serve() as (origin, old):
         check_empty(origin)
+        check_limits(origin)
         run(origin, *old)

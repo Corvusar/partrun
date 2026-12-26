@@ -21,6 +21,12 @@ services:
       DATABASE_URL: postgresql://partrun:${PARTRUN_DB_PASSWORD:?Set PARTRUN_DB_PASSWORD}@db/partrun
       # Where the source of your version is, if you changed the server.
       PARTRUN_SOURCE_URL: ${PARTRUN_SOURCE_URL:-}
+      # Set to closed once you have your own account, and nobody else can create one.
+      PARTRUN_SIGNUP: ${PARTRUN_SIGNUP:-open}
+      # New accounts a day, and how much of 3D models one account may keep.
+      PARTRUN_ACCOUNTS_PER_DEVICE: ${PARTRUN_ACCOUNTS_PER_DEVICE:-2}
+      PARTRUN_ACCOUNTS_PER_ADDRESS: ${PARTRUN_ACCOUNTS_PER_ADDRESS:-20}
+      PARTRUN_MODEL_STORAGE_MB: ${PARTRUN_MODEL_STORAGE_MB:-100}
     depends_on:
       db:
         condition: service_healthy

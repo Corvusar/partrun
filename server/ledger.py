@@ -409,7 +409,7 @@ Commands = Annotated[Propose | Approve | Order | Cancel | Receive | Allocate |
 # Estimates and tags describe a part. Neither buys nor reserves anything.
 AGENT_COMMANDS = (Project, Propose, ProposeLine, SetBuildPlan, SetPrice, TagPart)
 # What this server can do beyond the first release, so a newer app knows what to offer.
-FEATURES = ["prices", "tags", "recovery"]
+FEATURES = ["prices", "tags", "recovery", "storage"]
 TABLES = ("projects", "demand", "proposals", "purchase_orders", "receipts",
           "stock_movements", "allocations", "receipt_reversals", "shops", "runs",
           "build_plans", "build_progress")

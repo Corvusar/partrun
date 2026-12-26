@@ -64,6 +64,10 @@ struct Build: Codable, Equatable, Identifiable {
         let meshes: Int
         let instances: Int
         var author: String?
+        /// False once the server has dropped its copy. Older servers leave both out.
+        var stored: Bool?
+        /// Whether the server knows that an iPhone has it.
+        var kept: Bool?
     }
 
     let projectID: UUID

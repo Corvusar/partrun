@@ -78,8 +78,10 @@ struct API {
         return source
     }
 
-    func create() async throws -> Login {
-        try await decode("v1/accounts", method: "POST")
+    /// The server allows a few new accounts a day per device, and keeps only a hash of `device` for that day.
+    func create(device: UUID?) async throws -> Login {
+        let body = try await send("v1/accounts", method: "POST", token: nil, device: device)
+        return try JSONDecoder().decode(Login.self, from: body)
     }
 
     func recover(_ key: String) async throws -> Login {
@@ -126,8 +128,27 @@ struct API {
     }
 
     /// A project's 3D model. URLSession unpacks the gzip.
-    func model(project: UUID, token: String) async throws -> Data {
-        try await send("v1/projects/\(project.uuidString.lowercased())/model", method: "GET", token: token, timeout: 120)
+    /// `quietly` is for a download nobody is waiting for. It leaves Low Data Mode alone.
+    func model(project: UUID, token: String, quietly: Bool = false) async throws -> Data {
+        try await send("v1/projects/\(project.uuidString.lowercased())/model", method: "GET", token: token, detailed: true,
+                       timeout: 120, quietly: quietly)
+    }
+
+    func storage(token: String) async throws -> ServerStorage {
+        try await decode("v1/storage", token: token)
+    }
+
+    /// Says that this iPhone has saved a model, or deleted it.
+    func keep(model sha: String, project: UUID, _ kept: Bool, token: String) async throws {
+        struct Kept: Encodable { let sha256: String; let kept: Bool }
+        _ = try await send("v1/projects/\(project.uuidString.lowercased())/model/kept", method: "PUT", token: token,
+                           data: JSONEncoder().encode(Kept(sha256: sha, kept: kept)))
+    }
+
+    /// Deletes the server's copy of one project's model, or of all of them.
+    func dropModels(project: UUID?, token: String) async throws {
+        let path = project.map { "v1/projects/\($0.uuidString.lowercased())/model" } ?? "v1/storage/models"
+        _ = try await send(path, method: "DELETE", token: token)
     }
 
     // The workstation relay
@@ -214,15 +235,17 @@ struct API {
     /// `detailed` turns a refusal into `.refused(code)`, for callers that act on the reason.
     private func send(
         _ path: String, method: String, query: [URLQueryItem] = [], token: String?, data: Data? = nil,
-        detailed: Bool = false, timeout: TimeInterval? = nil
+        detailed: Bool = false, timeout: TimeInterval? = nil, quietly: Bool = false, device: UUID? = nil
     ) async throws -> Data {
         var url = endpoint.appending(path: path)
         if !query.isEmpty { url.append(queryItems: query) }
         var request = URLRequest(url: url, timeoutInterval: timeout ?? data.map { $0.count > 100_000 ? 60 : 12 } ?? 12)
         request.httpMethod = method
+        request.allowsConstrainedNetworkAccess = !quietly
         request.httpBody = data
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("ios", forHTTPHeaderField: "X-PartRun-Client")
+        if let device { request.setValue(device.uuidString.lowercased(), forHTTPHeaderField: "X-PartRun-Device") }
         if data != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let body: Data
@@ -243,6 +266,8 @@ struct API {
         case 404, 409, 422:
             if detailed { throw PartRunError.refused(Self.code(body) ?? "rejected") }
             throw PartRunError.rejected
+        case 403 where Self.code(body) == "signup_closed": throw PartRunError.refused("signup_closed")
+        case 429 where Self.code(body) == "too_many_accounts": throw PartRunError.refused("too_many_accounts")
         case 429: throw PartRunError.rateLimited
         default: throw PartRunError.server
         }
