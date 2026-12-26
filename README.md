@@ -1,8 +1,11 @@
 <h1 align="center">PartRun</h1>
 
 <p align="center">
-  <strong>Know what to buy before you leave the shop.</strong><br>
-  A shared parts ledger for people who build hardware with engineering agents: what each project needs, what is on the shelf, and what is still to buy or print.<br>
+  <strong>Good things take parts.</strong><br>
+  The whole bill of materials in your pocket. A parts ledger for people who build hardware: what it takes, what you already own, what's left to buy or print. Run it yourself or put an agent on it. Engineering on the move.
+</p>
+
+<p align="center">
   A <a href="https://corvusar.com">Corvusar</a> project.
 </p>
 
@@ -26,7 +29,7 @@
 
 ## What it does
 
-An engineering agent works out what a robot needs at a desk. The engineer buys it at a counter, often without signal. PartRun keeps both on the same page.
+You plan a build at a desk and buy it at a counter, often without signal. PartRun keeps both on the same page.
 
 - **Shopping.** One list across all projects, with what is left to buy. It works offline and never loses a purchase.
 - **Projects.** The bill of materials of each one, what is printed, the assembly steps and a 3D model.
