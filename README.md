@@ -1,7 +1,7 @@
 <h1 align="center">PartRun</h1>
 
 <p align="center">
-  <strong>Good things take parts.</strong><br>
+  <strong>Good things take parts.</strong><br><br>
   The whole bill of materials in your pocket. A parts ledger for people who build hardware: what it takes, what you already own, what's left to buy or print. Run it yourself or put an agent on it. Engineering on the move.
 </p>
 
