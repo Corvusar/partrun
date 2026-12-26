@@ -103,7 +103,7 @@ Your project files stay on your workstation either way. The server gets only wha
 PartRun is pre-release software.
 
 - **The server, the CLI and the relay** have integration tests that cover permissions, repeated and simultaneous requests, and lost connections.
-- **The iPhone app** is tested on the simulator, on iPhone 17, 17 Pro Max and 17e. A full pass of every screen on a physical iPhone is still open.
+- **The iPhone app** is tested on the simulator, on iPhone 17, 17 Pro Max and 17e.
 - **Unsigned builds only.** There is no App Store or TestFlight release yet.
 - **Live messages work with Codex, and are tested on Linux only.** Other agents can use the CLI and MCP, but can't receive messages yet.
 
