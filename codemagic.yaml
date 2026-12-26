@@ -1,0 +1,44 @@
+# On this branch only, and started by hand: the iPhone tests on iOS 27, while GitHub's Xcode 27 Macs can't run a
+# simulator (https://github.com/actions/runner-images/issues/15553). The minutes are the owner's own free ones.
+workflows:
+  ios-27:
+    name: iPhone tests on iOS 27
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      xcode: 27.2
+      vars:
+        DATABASE_URL: postgresql://localhost/partrun_test_ui
+        PARTRUN_SAMPLE_DATA: "1"
+        PARTRUN_ACCOUNTS_PER_DEVICE: "1000"
+        PARTRUN_ACCOUNTS_PER_ADDRESS: "1000"
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+        HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    scripts:
+      - name: Disposable server
+        script: |
+          set -euo pipefail
+          mkdir -p out
+          brew install -q xcodegen postgresql@17
+          export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
+          initdb -D /tmp/pg --auth=trust >/dev/null
+          pg_ctl -D /tmp/pg -l /tmp/pg.log -w start
+          createdb partrun_test_ui
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q -r server/requirements.txt
+          cd server
+          nohup /tmp/venv/bin/python -m uvicorn main:app --port 18771 > /tmp/server.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:18771/health
+          nohup /tmp/venv/bin/python -m uvicorn --app-dir ../tools slow_server:app --port 18772 > /tmp/slow.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:18772/health
+      - name: Build the tests
+        script: |
+          set -euo pipefail
+          id=$(xcrun simctl create "PartRun build" "iPhone 17" com.apple.CoreSimulator.SimRuntime.iOS-27-0)
+          tools/ios.sh build-tests "platform=iOS Simulator,id=$id" 2>&1 | tee out/build.log
+          xcrun simctl delete "$id"
+      - name: Tests
+        # Always succeeds, so the results are saved. out/results.txt says what passed.
+        script: python3 codemagic-tests.py
+    artifacts:
+      - results.zip
