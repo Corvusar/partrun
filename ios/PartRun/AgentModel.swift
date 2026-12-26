@@ -172,9 +172,12 @@ extension AppModel {
             }
             let hasNewEvents = pages.contains { !$0.events.isEmpty } || cursor > relay.cursor
             let topologyChanged = !Self.sameHostTopology(relay.hosts, hosts)
-            updateLiveHosts(hosts)
-            guard hasNewEvents || topologyChanged else { return }
             let live = Set(state.workspace.projects?.map(\.id) ?? [])
+            let hasOrphanedOutbox = !live.isEmpty && relay.outbox.contains {
+                $0.refused == "not_bound" && !live.contains($0.projectID)
+            }
+            updateLiveHosts(hosts)
+            guard hasNewEvents || topologyChanged || hasOrphanedOutbox else { return }
             try updateOutbox(for: session, deferred: true) { relay in
                 relay.hosts = hosts
                 pages.forEach { relay.append($0) }

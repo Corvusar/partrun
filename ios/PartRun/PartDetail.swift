@@ -54,17 +54,21 @@ struct PartDetail: View {
             .navigationBarTitleDisplayMode(.inline)
             .bottomActions {
                 let printed = status.part.isPrinted
-                Button(printed ? LocalizedStringKey("purchase.printed.title") : "purchase.title") { recording = status }
+                let record = Button(printed ? LocalizedStringKey("purchase.printed.title") : "purchase.title") { recording = status }
                     .buttonStyle(.primary)
-            }
-            .toolbar {
-                if !status.part.isPrinted {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { showing = status } label: {
-                            Label("counter.show", systemImage: "rectangle.portrait.on.rectangle.portrait")
-                        }
+                let show = Button("counter.show") { showing = status }.buttonStyle(.secondary)
+                // Side by side while the titles fit on one line, within thumb reach at a shop counter.
+                if printed {
+                    // No shop sells it, so there is nothing to show at a counter.
+                    record
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Space.row) { show.fixedSize(horizontal: true, vertical: false); record }
+                        VStack(spacing: Space.row) { record; show }
                     }
                 }
+            }
+            .toolbar {
                 let bound = boundProjects(status.part)
                 if !bound.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {

@@ -211,6 +211,7 @@ private struct InventoryRow: View {
     let status: PartStatus
     let takesPrices: Bool
     @ShowsPrices private var showsPrices
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var accessibilitySummary: String {
         let part = status.part
@@ -238,8 +239,11 @@ private struct InventoryRow: View {
     var body: some View {
         let part = status.part
         let held = part.freePieces - status.freeStock
+        let headerLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.tight))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Space.row))
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: Space.row) {
+            headerLayout {
                 PartLabel(code: part.code, name: part.name)
                 stockBadge(part)
             }
@@ -249,7 +253,7 @@ private struct InventoryRow: View {
                 }.joined(separator: " · "))
                     .font(.footnote)
                     .foregroundStyle(Palette.secondary)
-                    .lineLimit(2)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             }
             let hasChips = part.isPrinted || part.incoming > 0 || (part.installed ?? 0) > 0
                 || (takesPrices && showsPrices && part.price?.value != nil)

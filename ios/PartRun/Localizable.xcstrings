@@ -1677,7 +1677,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All 4 covered — that’s PartRun. Tap to reset."
+            "value": "All 4 covered. That’s PartRun. Tap to reset."
           }
         }
       }
@@ -5153,22 +5153,12 @@
         }
       }
     },
-    "computers.settings": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manage CLI and agent access."
-          }
-        }
-      }
-    },
     "computers.footer": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connected computers read this workspace and propose changes. Only you approve them."
+            "value": "Connected computers read this workspace and propose changes. Only you approve them. With Messages on, what you send in Agent can start work there."
           }
         }
       }
@@ -5222,7 +5212,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allows messaging an agent on this computer. Change anytime in Agent."
+            "value": "Turn on only to message an agent on this computer. What you send can start work there. Change anytime in Agent."
           }
         }
       }
@@ -5430,7 +5420,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enable Messages to chat with an agent on that computer."
+            "value": "Turn on to message an agent on that computer. What you send can start work there."
           }
         }
       }
@@ -5843,17 +5833,6 @@
         }
       }
     },
-    "tags.none": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "None"
-          }
-        }
-      }
-    },
     "tags.add": {
       "extractionState": "manual",
       "localizations": {
@@ -5861,17 +5840,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add tags"
-          }
-        }
-      }
-    },
-    "tags.edit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit tags"
           }
         }
       }
@@ -5981,17 +5949,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "About %@ each"
-          }
-        }
-      }
-    },
-    "price.none": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No price yet"
           }
         }
       }
@@ -6396,7 +6353,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Signs out all other phones and computers."
+            "value": "If someone else may have your key, replace it. Signs out all other phones and computers."
           }
         }
       }
@@ -6797,16 +6754,6 @@
         }
       }
     },
-    "storage.settings": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Manage 3D models on server and iPhone."
-          }
-        }
-      }
-    },
     "storage.server": {
       "extractionState": "manual",
       "localizations": {
@@ -7180,16 +7127,6 @@
         }
       }
     },
-    "common.info": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More info"
-          }
-        }
-      }
-    },
     "build.settings.title": {
       "localizations": {
         "en": {
@@ -7230,62 +7167,12 @@
         }
       }
     },
-    "projects.progress %lld %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld/%lld bought"
-          }
-        }
-      }
-    },
-    "projects.printedShort %lld %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld/%lld printed"
-          }
-        }
-      }
-    },
     "settings.computers.count %lld": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld connected"
-          }
-        }
-      }
-    },
-    "settings.reminder.off": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Off"
-          }
-        }
-      }
-    },
-    "agent.status.online": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Online"
-          }
-        }
-      }
-    },
-    "agent.status.offline": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Offline"
           }
         }
       }
@@ -7300,7 +7187,7 @@
         }
       }
     },
-    "cost.addEstimates": {
+    "cost.viewBreakdown": {
       "localizations": {
         "en": {
           "stringUnit": {

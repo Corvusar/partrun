@@ -1180,15 +1180,15 @@ final class PartRunUITests: XCTestCase {
 
     // TEMPORARY BENCHMARK HARNESS — remove after empirical before/after report.
     // Opt-in only (TEST_RUNNER_PARTRUN_BENCHMARK=1); skipped during normal test runs.
+    // Split into one `measure` per test method to satisfy XCTest's single-measure-per-test rule.
+
     @MainActor
-    func testPerformanceBenchmarks() async throws {
+    private func seedBenchmarkWorkspace() async throws -> String {
         guard ProcessInfo.processInfo.environment["PARTRUN_BENCHMARK"] != nil else {
             throw XCTSkip("Set TEST_RUNNER_PARTRUN_BENCHMARK=1 to run empirical A/B benchmarks.")
         }
         let fixture = try Fixture(app: app)
         let key = try await fixture.account()
-
-        // Seed a deterministic stress workspace: 4 projects, 60 synthetic parts, 30 receipts, 1 3D model.
         var projectIDs: [String] = []
         for idx in 1...4 {
             let pid = UUID().uuidString
@@ -1224,36 +1224,41 @@ final class PartRunUITests: XCTestCase {
                         "items": [["partID": partIDs[4], "quantity": 2]]]],
             "steps": []]])
         try await fixture.upload("cart", to: projectIDs[0])
-
         signIn(key)
         XCTAssertTrue(app.buttons["record.bearing"].waitForExistence(timeout: 25))
-        // Ensure full snapshot is synced and cached on disk before measuring cold launches.
         try await Task.sleep(for: .seconds(3))
+        return key
+    }
 
-        let launchOptions = XCTMeasureOptions()
-        launchOptions.iterationCount = 5
-        measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: launchOptions) {
+    @MainActor
+    func testBenchmarkColdLaunch() async throws {
+        let key = try await seedBenchmarkWorkspace()
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: options) {
             app.launch()
         }
-
-        // Ensure signed in after launch measurements (unsigned builds may lack Keychain).
         if app.buttons["I have a recovery key"].waitForExistence(timeout: 5) { recover(key: key) }
-        XCTAssertTrue(app.buttons["record.bearing"].waitForExistence(timeout: 25))
+        signOut()
+    }
 
-        let runOptions = XCTMeasureOptions()
-        runOptions.iterationCount = 5
-        var purchaseMetrics: [XCTMetric] = [
+    @MainActor
+    func testBenchmarkPurchaseAndSync() async throws {
+        _ = try await seedBenchmarkWorkspace()
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        var metrics: [XCTMetric] = [
             XCTClockMetric(),
             XCTCPUMetric(application: app),
             XCTMemoryMetric(application: app),
         ]
         if ProcessInfo.processInfo.environment["PARTRUN_BENCHMARK_SIGNPOSTS"] != nil {
-            purchaseMetrics += [
+            metrics += [
                 XCTOSSignpostMetric(subsystem: "com.corvusar.partrun", category: "Performance", name: "DatabaseSave"),
                 XCTOSSignpostMetric(subsystem: "com.corvusar.partrun", category: "Performance", name: "AppModelRefresh"),
             ]
         }
-        measure(metrics: purchaseMetrics, options: runOptions) {
+        measure(metrics: metrics, options: options) {
             tab("Run").tap()
             let bearing = app.buttons["record.bearing"]
             if bearing.waitForExistence(timeout: 10) {
@@ -1266,37 +1271,49 @@ final class PartRunUITests: XCTestCase {
                 }
             }
         }
+        signOut()
+    }
 
-        let scrollMetrics: [XCTMetric] = [
+    @MainActor
+    func testBenchmarkInventoryScroll() async throws {
+        _ = try await seedBenchmarkWorkspace()
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        let metrics: [XCTMetric] = [
             XCTOSSignpostMetric.scrollingAndDecelerationMetric,
             XCTCPUMetric(application: app),
             XCTMemoryMetric(application: app),
         ]
         tab("Inventory").tap()
         _ = app.buttons["addStock"].waitForExistence(timeout: 10)
-        measure(metrics: scrollMetrics, options: runOptions) {
+        measure(metrics: metrics, options: options) {
             app.swipeUp(velocity: .fast)
             app.swipeUp(velocity: .fast)
             app.swipeDown(velocity: .fast)
             app.swipeDown(velocity: .fast)
         }
+        signOut()
+    }
 
-        // 3D model open + orbit + tap + reset benchmark.
+    @MainActor
+    func testBenchmarkModelInteraction() async throws {
+        _ = try await seedBenchmarkWorkspace()
         open("Bench Rig 1", page: "Model")
         let canvas = app.descendants(matching: .any)["modelCanvas"].firstMatch
-        if canvas.waitForExistence(timeout: 30) {
-            let modelMetrics: [XCTMetric] = [
-                XCTClockMetric(),
-                XCTCPUMetric(application: app),
-                XCTMemoryMetric(application: app),
-            ]
-            measure(metrics: modelMetrics, options: runOptions) {
-                canvas.swipeLeft()
-                canvas.pinch(withScale: 1.4, velocity: 1)
-                canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
-                if app.buttons["modelReset"].exists { app.buttons["modelReset"].tap() }
-                if app.buttons["modelClear"].exists { app.buttons["modelClear"].tap() }
-            }
+        XCTAssertTrue(canvas.waitForExistence(timeout: 30))
+        let options = XCTMeasureOptions()
+        options.iterationCount = 5
+        let metrics: [XCTMetric] = [
+            XCTClockMetric(),
+            XCTCPUMetric(application: app),
+            XCTMemoryMetric(application: app),
+        ]
+        measure(metrics: metrics, options: options) {
+            canvas.swipeLeft()
+            canvas.pinch(withScale: 1.4, velocity: 1)
+            canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+            if app.buttons["modelReset"].exists { app.buttons["modelReset"].tap() }
+            if app.buttons["modelClear"].exists { app.buttons["modelClear"].tap() }
         }
         signOut()
     }

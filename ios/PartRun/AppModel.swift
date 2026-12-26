@@ -19,7 +19,7 @@ final class AppModel {
     private(set) var state = OfflineState() {
         didSet {
             guard state != oldValue else { return }
-            syncDerivedMetadata()
+            syncDerivedMetadata(hostsChanged: state.relay?.hosts != oldValue.relay?.hosts)
             if state.workspace != oldValue.workspace || state.pending != oldValue.pending || state.edits != oldValue.edits {
                 refresh()
             }
@@ -148,14 +148,14 @@ final class AppModel {
 
     func part(_ id: Part.ID) -> PartStatus? { parts.first { $0.id == id } }
 
-    private func syncDerivedMetadata() {
+    private func syncDerivedMetadata(hostsChanged: Bool = true) {
         syncedAt = state.syncedAt
         unsentCount = state.unsent
         refusedPurchases = state.refused
         pendingEdits = state.edits ?? []
         features = Set(state.workspace.features ?? [])
         reminder = state.reminder
-        relayHosts = state.relay?.hosts ?? []
+        if hostsChanged { relayHosts = state.relay?.hosts ?? [] }
     }
 
     /// Updates live workstation heartbeats in memory without triggering a full SQLite rewrite or BOM refresh.

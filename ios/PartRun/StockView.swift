@@ -5,6 +5,7 @@ struct StockView: View {
     let partID: String
     @State private var operation: StockOperation?
     @ShowsPrices private var showsPrices
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         List {
@@ -12,8 +13,11 @@ struct StockView: View {
             if let p = model.part(partID)?.part {
                 let lots = p.lots ?? []
                 let free = lots.reduce(0) { $0 + $1.free }
+                let tileLayout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: Space.tight))
+                    : AnyLayout(HStackLayout(spacing: Space.row))
                 Section {
-                    HStack(spacing: Space.row) {
+                    tileLayout {
                         StockStatTile("stock.onHand", value: p.onHand, accent: Palette.text)
                         StockStatTile("stock.free", value: free, accent: free > 0 ? Palette.done : Palette.secondary)
                         StockStatTile("stock.reserved", value: max(0, p.onHand - free), accent: Palette.action)
@@ -125,6 +129,7 @@ private struct StockStatTile: View {
     let title: LocalizedStringKey
     let value: Int
     let accent: Color
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(_ title: LocalizedStringKey, value: Int, accent: Color) {
         self.title = title
@@ -133,16 +138,28 @@ private struct StockStatTile: View {
     }
 
     var body: some View {
-        VStack(spacing: 2) {
-            Text(value, format: .number)
-                .font(.system(.title2, design: .rounded, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(accent)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(Palette.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+        Group {
+            if typeSize.isAccessibilitySize {
+                LabeledContent(title) {
+                    Text(value, format: .number)
+                        .font(.system(.title3, design: .rounded, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(accent)
+                }
+                .padding(.horizontal, Space.row)
+            } else {
+                VStack(spacing: 2) {
+                    Text(value, format: .number)
+                        .font(.system(.title2, design: .rounded, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(accent)
+                    Text(title)
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)

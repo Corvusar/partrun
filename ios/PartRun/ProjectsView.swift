@@ -146,9 +146,9 @@ private struct ProjectRow: View {
     /// Nil on a server from before build plans.
     let printed: Workshop.Count?
 
-    private var boughtDone: Int { max(0, project.bought - project.open) }
-    private var totalItems: Int { project.bought + (printed?.need ?? 0) }
-    private var doneItems: Int { boughtDone + (printed?.printed ?? 0) }
+    /// Counts BOM lines uniformly (bought and printed lines are disjoint).
+    private var totalLines: Int { project.parts.count }
+    private var doneLines: Int { max(0, totalLines - project.open - project.unprinted) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -162,8 +162,8 @@ private struct ProjectRow: View {
                         .accessibilityHidden(true)
                 }
             }
-            if totalItems > 0 {
-                ProgressCapsule(completed: doneItems, total: totalItems, height: 6)
+            if totalLines > 0 {
+                ProgressCapsule(completed: doneLines, total: totalLines, height: 6)
                     .accessibilityHidden(true)
             }
             if project.open > 0 {
@@ -257,7 +257,7 @@ private struct ProjectDetail: View {
         .toolbar {
             Menu {
                 if showsPrices, model.takesPrices, !project.parts.isEmpty {
-                    Button { showingCost = true } label: { Label("cost.addEstimates", systemImage: "banknote") }
+                    Button { showingCost = true } label: { Label("cost.viewBreakdown", systemImage: "banknote") }
                 }
                 Button { exporting = true } label: { Label("bom.export", systemImage: "square.and.arrow.up") }
                     .disabled(project.parts.isEmpty)

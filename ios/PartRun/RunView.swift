@@ -347,6 +347,16 @@ private struct SyncPill: View {
         model.unsentCount > 0 || model.syncStatus == .offline || model.syncStatus == .paused
     }
 
+    private var statusAccessibilityValue: LocalizedStringResource {
+        if model.unsentCount > 0 { return "sync.pending \(model.unsentCount)" }
+        switch model.syncStatus {
+        case .paused: return "sync.paused"
+        case .offline: return "sync.offline"
+        case .syncing: return "sync.syncing"
+        case .current: return "run.sync.current"
+        }
+    }
+
     var body: some View {
         Button { showDetails.toggle() } label: {
             Group {
@@ -367,7 +377,6 @@ private struct SyncPill: View {
                     case .current:
                         Image(systemName: "checkmark.icloud")
                             .foregroundStyle(Palette.secondary)
-                            .accessibilityLabel(Text("run.sync.current"))
                     }
                 }
             }
@@ -381,6 +390,7 @@ private struct SyncPill: View {
         .frame(minWidth: Space.touch, minHeight: Space.touch)
         .contentShape(.rect)
         .accessibilityLabel(Text("run.sync.details"))
+        .accessibilityValue(Text(statusAccessibilityValue))
         .popover(isPresented: $showDetails) {
             VStack(alignment: .leading, spacing: Space.row) {
                 SyncLine(status: model.syncStatus, syncedAt: model.syncedAt, pending: model.unsentCount)

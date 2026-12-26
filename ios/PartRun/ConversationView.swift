@@ -551,6 +551,7 @@ private struct Composer: View {
                     .padding(.vertical, 10)
                     .frame(minHeight: Space.touch)
                     .background(Palette.surface, in: .rect(cornerRadius: 22))
+                    .disabled(sending)
                 Button {
                     guard !sending else { return }
                     let messageText = Conversation.text(text, about: topic, in: projectName)

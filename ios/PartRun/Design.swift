@@ -239,32 +239,6 @@ struct Chip: View {
     }
 }
 
-/// Lightweight `?` popover for detailed explanations without cluttering forms with long footers.
-struct InfoButton: View {
-    let message: LocalizedStringKey
-    @State private var open = false
-
-    var body: some View {
-        Button { open.toggle() } label: {
-            Image(systemName: "info.circle")
-                .foregroundStyle(Palette.secondary)
-                .frame(width: Space.touch, height: Space.touch)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("common.info"))
-        .popover(isPresented: $open) {
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(Palette.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 280, alignment: .leading)
-                .padding(Space.row)
-                .presentationCompactAdaptation(.popover)
-        }
-    }
-}
-
 /// One-tap copy button with brief checkmark feedback and light haptic.
 struct CopyCodeButton: View {
     let value: String

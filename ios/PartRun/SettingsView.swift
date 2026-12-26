@@ -71,15 +71,22 @@ struct SettingsView: View {
                                 .foregroundStyle(Palette.secondary)
                                 .textSelection(.enabled)
                         }
-                        if model.takesKeyChange {
-                            Button("recovery.replace") { replacingKey = true }.disabled(model.busy)
-                        }
                     }
                     NavigationLink("about.title") { AboutView(model: model) }
                 } footer: {
                     if model.session != nil, !model.keychainSaved { SectionText("settings.temporary") }
                 }
                 .listRowBackground(Palette.surface)
+                if model.session != nil, model.takesKeyChange {
+                    Section {
+                        Button("recovery.replace") { replacingKey = true }.disabled(model.busy)
+                    } header: {
+                        SectionText("recovery.field")
+                    } footer: {
+                        SectionText("recovery.replace.footer")
+                    }
+                    .listRowBackground(Palette.surface)
+                }
                 Section {
                     Button("settings.signOut", role: .destructive) { confirmingSignOut = true }
                         .dangerRow()
