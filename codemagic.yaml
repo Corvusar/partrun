@@ -1,13 +1,15 @@
 # On this branch only, and started by hand: the iPhone tests on iOS 27, while GitHub's Xcode 27 Macs can't run a
 # simulator (https://github.com/actions/runner-images/issues/15553). The minutes are the owner's own free ones.
 workflows:
-  ios-27:
-    name: iPhone tests on iOS 27
+  # One build per iPhone, so a Mac never runs more than one simulator. iPhone 17 also runs the tests of what the app does.
+  iphone-17: &tests
+    name: iPhone 17 on iOS 27
     instance_type: mac_mini_m2
     max_build_duration: 120
-    environment:
+    environment: &environment
       xcode: 27.2
-      vars:
+      vars: &vars
+        DEVICE: iPhone 17
         DATABASE_URL: postgresql://localhost/partrun_test_ui
         PARTRUN_SAMPLE_DATA: "1"
         PARTRUN_ACCOUNTS_PER_DEVICE: "1000"
@@ -42,3 +44,19 @@ workflows:
         script: python3 codemagic-tests.py
     artifacts:
       - results.zip
+  iphone-17-pro-max:
+    <<: *tests
+    name: iPhone 17 Pro Max on iOS 27
+    environment:
+      <<: *environment
+      vars:
+        <<: *vars
+        DEVICE: iPhone 17 Pro Max
+  iphone-17e:
+    <<: *tests
+    name: iPhone 17e on iOS 27, dark
+    environment:
+      <<: *environment
+      vars:
+        <<: *vars
+        DEVICE: iPhone 17e

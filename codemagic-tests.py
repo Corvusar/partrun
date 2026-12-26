@@ -1,4 +1,4 @@
-"""Runs every UI test on iOS 27.0, the screens first, and saves whatever finished before the time is up."""
+"""Runs one iPhone's UI tests on iOS 27.0, the screens first, and saves whatever finished before the time is up."""
 import os
 import re
 import shutil
@@ -22,6 +22,7 @@ PARTS = [
      "testProjectOfflineCreationAndStock testPurchaseUndoOfflineAndRecovery testProjectDeletedElsewhere "
      "testExpeditionNextStop"),
 ]
+PARTS = [part for part in PARTS if part[1] == os.environ["DEVICE"]]
 
 
 def note(text):
