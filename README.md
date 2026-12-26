@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <img alt="Platform: iOS 18+" src="https://img.shields.io/badge/platform-iOS%2018%2B-black">
-  <a href="https://pypi.org/project/partrun/"><img alt="partrun on PyPI" src="https://img.shields.io/pypi/v/partrun?color=black"></a>
-  <img alt="License: AGPL-3.0-or-later, CLI Apache-2.0" src="https://img.shields.io/badge/license-AGPL--3.0%20%C2%B7%20CLI%20Apache--2.0-black">
-  <img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-black">
+  <img alt="Platform: iOS 18+" src="https://img.shields.io/badge/platform-iOS%2018%2B-0969DA">
+  <a href="https://pypi.org/project/partrun/"><img alt="partrun on PyPI" src="https://img.shields.io/pypi/v/partrun?color=8250DF"></a>
+  <img alt="License: AGPL-3.0-or-later, CLI Apache-2.0" src="https://img.shields.io/badge/license-AGPL--3.0%20%C2%B7%20CLI%20Apache--2.0-1A7F37">
+  <img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-BF5700">
 </p>
 
 ## Contents
