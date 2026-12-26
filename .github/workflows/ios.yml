@@ -56,7 +56,7 @@ jobs:
         include:
           - part: inventory
             device: iPhone 17
-            tests: testUseStockAndInventory testTagsAndPrices testInstallAndPutBack testStockFirstAndBorrow testBuildPrintAndAssemble testPrintedPartsWithoutAPlan testBuildModel testStorage
+            tests: testUseStockAndInventory testTagsAndPrices testInstallAndPutBack testStockFirstAndBorrow testBuildPrintAndAssemble testPrintedPartsWithoutAPlan testBuildModel testStorage testModelsOfTwoAccounts
           - part: iphone-17
             device: iPhone 17
             tests: testScreensInLight testScreensWithLargeText
