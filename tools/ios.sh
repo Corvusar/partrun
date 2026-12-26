@@ -84,12 +84,12 @@ EOF
         xcrun swiftc "$repo/ios/PartRun/Models.swift" "$repo/ios/PartRun/Inventory.swift" "$repo/ios/PartRun/Relay.swift" "$repo/ios/PartRun/Expedition.swift" "$repo/ios/PartRun/Build.swift" "$repo/ios/PartRun/ModelBundle.swift" "$repo/ios/PartRun/Money.swift" "$repo/ios/PartRun/InventoryFilter.swift" "$repo/ios/Checks/main.swift" -o "$cache/check-models"
         "$cache/check-models" "$repo/ios/PartRunUITests/cart.prm"
         ;;
-    build|test)
+    build|build-tests|test)
         [[ "$(uname -s)" == Darwin ]] || fail "Run iOS builds and tests on macOS."
         action=$1
         shift
-        if [[ "$action" == test ]]; then
-            [[ $# -ge 1 ]] || fail "Usage: tools/ios.sh test 'platform=iOS Simulator,id=UUID' [-only-testing:PartRunUITests/PartRunUITests/TEST ...]"
+        if [[ "$action" != build ]]; then
+            [[ $# -ge 1 ]] || fail "Usage: tools/ios.sh $action 'platform=iOS Simulator,id=UUID' [-only-testing:PartRunUITests/PartRunUITests/TEST ...]"
             destination=$1
             shift
         else
@@ -98,11 +98,15 @@ EOF
         fi
         prepare_cache
         generate_project
-        arguments=(-quiet -project "$project" -scheme PartRun -destination "$destination"
+        arguments=(-project "$project" -scheme PartRun -destination "$destination"
             -derivedDataPath "$cache/DerivedData" -clonedSourcePackagesDirPath "$cache/SourcePackages")
         if [[ "$action" == build ]]; then
-            xcodebuild "${arguments[@]}" build CODE_SIGNING_ALLOWED=NO
+            xcodebuild -quiet "${arguments[@]}" build CODE_SIGNING_ALLOWED=NO
+        elif [[ "$action" == build-tests ]]; then
+            xcodebuild -quiet "${arguments[@]}" build-for-testing CODE_SIGNING_ALLOWED=NO
         else
+            # On GitHub the log is all there is when a run dies, so it names each test.
+            [[ -n "${CI:-}" ]] || arguments+=(-quiet)
             results="$(mktemp -d "$cache/test.XXXXXX")/PartRun.xcresult"
             status=0
             xcodebuild "${arguments[@]}" -parallel-testing-enabled NO \
@@ -149,6 +153,6 @@ if failed or not passed or summary.get("result") != "Passed":
         shasum -a 256 "$cache/PartRun.ipa"
         ;;
     *)
-        fail "Usage: tools/ios.sh {doctor|clean|prepare [RUNTIME]|smoke|check-models|build|test DESTINATION|ipa}"
+        fail "Usage: tools/ios.sh {doctor|clean|prepare [RUNTIME]|smoke|check-models|build|build-tests DESTINATION|test DESTINATION|ipa}"
         ;;
 esac

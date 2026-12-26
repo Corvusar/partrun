@@ -246,7 +246,11 @@ extension View {
     }
 
     @ViewBuilder func borderedField() -> some View {
+        #if compiler(>=6.4)
         if #available(iOS 27, *) { textFieldStyle(.bordered) } else { textFieldStyle(.roundedBorder) }
+        #else
+        textFieldStyle(.roundedBorder)
+        #endif
     }
 
     /// A number pad whose number is selected on a tap, so typing replaces it.

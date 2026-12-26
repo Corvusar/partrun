@@ -20,13 +20,13 @@ XcodeGen generates the Xcode project and shared schemes from `ios/project.yml`. 
 
 ## Xcode 27 on GitHub
 
-The app needs the iOS 27 SDK to compile, so this is where IPAs are built. It still runs on iOS 18. Xcode 27 runs only on Apple silicon, so [the iOS workflow](../.github/workflows/ios.yml) builds with it on GitHub's `xcode-27` runner. It takes most of an hour, so it runs only for a push to `ci/ios`:
+IPAs are built with the iOS 27 SDK, so they are built here. It still runs on iOS 18. Xcode 27 runs only on Apple silicon, so [the iOS workflow](../.github/workflows/ios.yml) builds with it on GitHub's `xcode-27` runner. It takes most of an hour, so it runs only for a push to `ci/ios`:
 
 ```sh
 git push -f origin HEAD:ci/ios
 ```
 
-One job makes the unsigned IPA and runs the model checks. Six short ones each start a disposable server and run part of the UI tests: three on iPhone 17, and one per size that walks every screen at the default and a large text size. They are separate because GitHub sometimes loses a Mac, and then only that part is missing. A new test has to be added to one of them in the workflow. Put `[ipa]` in the commit message to build only the IPA, or `[tests]` to run only the tests. A last job puts the logs, screenshots and IPA in a single commit on `ci/ios-results`, replaced on every run, so results can be read with Git alone. Use only made-up projects in these tests. [Runner images](https://github.com/actions/runner-images) · [Xcode 27 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes)
+One job makes the unsigned IPA and runs the model checks. Six short ones each start a disposable server and run part of the UI tests: three on iPhone 17, and one per size that walks every screen at the default and a large text size. They are separate because GitHub sometimes loses a Mac, and then only that part is missing. For now the UI tests run with Xcode 26.6 on iOS 26.5, because [a booted simulator overloads GitHub's Xcode 27 Macs](https://github.com/actions/runner-images/issues/15553). `Xcode26.swift` fills in the few calls Xcode 26 lacks. Check the iOS 27 look on an iPhone until the tests can move back. A new test has to be added to one of them in the workflow. Put `[ipa]` in the commit message to build only the IPA, or `[tests]` to run only the tests. A last job puts the logs, screenshots and IPA in a single commit on `ci/ios-results`, replaced on every run, so results can be read with Git alone. Use only made-up projects in these tests. [Runner images](https://github.com/actions/runner-images) · [Xcode 27 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes)
 
 ## Offline regression checks
 
