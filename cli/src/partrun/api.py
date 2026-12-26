@@ -27,6 +27,8 @@ MESSAGES = {
     "invalid_code": "That code is wrong, used or expired. Get a new one in the PartRun app.",
     "invalid_key": "This recovery key doesn't match an account on this server.",
     "invalid_request": "The server didn't accept these values.",
+    "last_copy": "No iPhone has saved this model, so the server's copy may be the only one. Only the engineer can delete it, "
+                 "in the PartRun app under Settings → Storage.",
     "message_closed": "The message already moved on. Read the thread again.",
     "model_not_stored": "The server no longer keeps this model. Push it again to get it back.",
     "messages_collected": "This computer already has its access to messages, but can't find it. In the PartRun app, "

@@ -353,7 +353,23 @@ def run(origin, home):
         assert sorted(r[0] for r in pool.map(lambda p: put(good, project=p), (robot, cnc))) == [200, 413]
     bundles.storage_limit = real
     assert put(good)[0] == put(good, project=cnc)[0] == 200
-    http("DELETE", f"projects/{cnc}/model", token=agent, status=403)
+    ledger_checks.main.windows.clear()  # 20 uploads a minute
+    # An agent may delete only a copy the phone has too.
+    assert http("DELETE", f"projects/{cnc}/model", token=agent, status=409)["detail"] == "last_copy"
+    assert "may be the only one" in cli("model", "delete", "CNC Prototype", code=1)
+    assert "yes" not in cli("storage") and snapshot()["used"] == 2 * rows["CNC Prototype"]["stored"]
+    http("PUT", kept, {"sha256": sha, "kept": True}, engineer, 204)
+    seen = json.loads(cli("storage", "--json"))
+    assert {m["project"]: m["saved_on_iphone"] for m in seen["models"]} == {"Robot V2": True, "CNC Prototype": False}
+    assert seen["free"] == seen["limit"] - seen["used"] > 0
+    assert "The iPhone keeps its own" in cli("model", "delete", "Robot V2")
+    assert "nothing to delete" in cli("model", "delete", "Robot V2")
+    http("DELETE", f"projects/{robot}/model", token=agent, status=204)  # a repeat changes nothing
+    left = {m["project"]: m for m in snapshot()["models"]}
+    assert left["Robot V2"]["stored"] == 0 and left["Robot V2"]["kept"] and left["CNC Prototype"]["stored"] > 0
+    cli("model", "push", "Robot V2", str(home / "model.prm"))  # and back again
+    assert next(m for m in snapshot()["models"] if m["project"] == "Robot V2")["stored"] > 0
+    http("PUT", kept, {"sha256": sha, "kept": False}, engineer, 204)
     http("DELETE", "storage/models", token=agent, status=403)
     http("DELETE", f"projects/{cnc}/model", token=stranger["token"], status=404)
     http("DELETE", f"projects/{cnc}/model", token=engineer, status=204)
@@ -374,7 +390,8 @@ def run(origin, home):
             names = {t.name for t in (await session.list_tools()).tools}
             assert names == {"list_projects", "create_project", "get_bom", "missing_parts", "search_stock", "list_proposals",
                              "preview_changes", "propose_changes", "get_build_plan", "preview_build_plan",
-                             "set_build_plan", "project_cost", "set_prices", "tag_parts"}
+                             "set_build_plan", "project_cost", "set_prices", "tag_parts",
+                             "model_storage", "delete_model"}
 
             async def call(name, /, **arguments):
                 result = await session.call_tool(name, arguments)
@@ -402,6 +419,13 @@ def run(origin, home):
             assert not error and [r["code"] for r in found["result"]] == ["XT60"]
             error, cost = await call("project_cost", project="CNC Prototype")
             assert not error and (cost["estimated"], cost["unpriced"]) == ({"TRY": "75.60"}, ["608-2RS"])
+            error, room = await call("model_storage")
+            assert not error and {m["project"]: m["on_server"] > 0 for m in room["models"]} == {
+                "Robot V2": True, "CNC Prototype": False}
+            error, message = await call("delete_model", project="Robot V2")
+            assert error and "Settings → Storage" in message  # no phone has it
+            error, gone = await call("delete_model", project="CNC Prototype")
+            assert not error and gone["freed"] == 0
             error, message = await call("get_bom", project="Nope")
             assert error and "CNC Prototype" in message
             error, made = await call("create_project", name="Trailer")

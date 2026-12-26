@@ -9,11 +9,13 @@ from pydantic import Field
 
 from partrun import __version__
 from partrun.api import Problem, connect
-from partrun.workspace import (Change, PartPrice, Tag, Workspace, create_project as create, public, send_plan,
+from partrun.workspace import (Change, PartPrice, Tag, Workspace, create_project as create,
+                               delete_model as drop_model, model_storage as read_storage, public, send_plan,
                                set_prices as record_prices, submit, tag_part)
 
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+DELETE = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False)
 
 server = MCPServer(
     "partrun", version=__version__, log_level="WARNING",
@@ -156,3 +158,17 @@ def set_build_plan(
     """Replace a project's build plan. It shows on the engineer's phone at once. Quantities stay in the BOM: propose printed parts with category printed first."""
     with connect("mcp") as client:
         return send_plan(client, project, plan, base_revision, agent_ref, source)
+
+
+@tool(READ)
+def model_storage() -> dict:
+    """How much space 3D models take on the server and how much is free, in bytes, and which models an iPhone has saved too."""
+    with connect("mcp") as client:
+        return read_storage(client)
+
+
+@tool(DELETE)
+def delete_model(project: Project) -> dict:
+    """Delete the server's copy of a project's 3D model to free space. Only when the user asked for this project's model to go. The iPhone keeps its copy, and the server refuses if no iPhone has saved one. `partrun model push` puts it back from the original files."""
+    with connect("mcp") as client:
+        return drop_model(client, project)

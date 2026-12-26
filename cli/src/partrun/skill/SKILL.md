@@ -8,11 +8,11 @@ license: Apache-2.0
 
 PartRun holds the approved BOM, stock and orders for hardware projects. The user buys from it on an iPhone, so a wrong number becomes a wrong purchase.
 
-**You propose. The engineer applies.** Your access can read, propose, create projects, set estimated prices, add tags, and write build plans and models. The server refuses anything else. After proposing, say the change is waiting for review. Don't say the BOM was updated.
+**You propose. The engineer applies.** Your access can read, propose, create projects, set estimated prices, add tags, and write build plans and models. It can also delete a server copy of a model that an iPhone has saved. The server refuses anything else. After proposing, say the change is waiting for review. Don't say the BOM was updated.
 
 ## Start
 
-If PartRun MCP tools are available, use them. They match the commands below: `list_projects`, `create_project`, `get_bom`, `missing_parts`, `search_stock`, `preview_changes`, `propose_changes`, `list_proposals`, `project_cost`, `set_prices`, `tag_parts`, `get_build_plan`, `preview_build_plan`, `set_build_plan`.
+If PartRun MCP tools are available, use them. They match the commands below: `list_projects`, `create_project`, `get_bom`, `missing_parts`, `search_stock`, `preview_changes`, `propose_changes`, `list_proposals`, `project_cost`, `set_prices`, `tag_parts`, `get_build_plan`, `preview_build_plan`, `set_build_plan`, `model_storage`, `delete_model`.
 
 Otherwise use the `partrun` command, with `--json` whenever you parse the output.
 
@@ -198,6 +198,18 @@ partrun model push "Mini" assembly.json
 - `kind` is `printed`, `bought` (an electronics or hardware stand-in) or `reference` (a clearance envelope). Mark outer covers `shell: true` so the internals view hides them.
 - `explode` moves the copy outwards in the exploded view. Move covers up, wheels out and boards up, in steps that keep assembly order readable.
 - `mesh` in the build plan's print specs is the mesh's name: its file name without `.stl`.
+
+### Space on the server
+
+```sh
+partrun storage --json            # limit, used and free in bytes, and saved_on_iphone for each model
+partrun model delete "Mini"       # the server's copy only
+```
+
+- **Delete a model only when the user asks for that one to go.**
+- A push makes its own room, by dropping the oldest copies an iPhone has saved. It names them, so pass that on. If it still fails as full, the rest exists only on the server: ask the user to open the app so the iPhone saves those models, or to delete some under Settings → Storage.
+- The server refuses to let you delete a copy that no iPhone has saved, because it may be the only one. Tell the user they can delete it in the app, under Settings → Storage.
+- To restore a model the server no longer keeps, push it again from the project's files. If you can't find the files, say so. Don't rebuild a model from guesses.
 
 ## Rules
 

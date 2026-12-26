@@ -19,8 +19,8 @@ from partrun import __version__, bridge, bundle
 from partrun.api import (CONNECT, HOSTED, KEY, Client, Problem, check_origin, connect, credentials_path, load_credentials,
                          save_credentials, saved_credentials)
 from partrun.codex import AgentError, Codex
-from partrun.workspace import (Change, PartPrice, Workspace, create_project, explain, gap_notes, public, read_csv, send_plan,
-                               set_prices, submit, tag_part, write_csv)
+from partrun.workspace import (Change, PartPrice, Workspace, create_project, delete_model, explain, gap_notes,
+                               model_storage, public, read_csv, send_plan, set_prices, submit, tag_part, write_csv)
 
 
 class Commands(typer.core.TyperGroup):
@@ -859,6 +859,30 @@ def model_export(project: Project,
     out.write_bytes(result)
     show_json({**row, "file": str(out)}) if as_json else typer.echo(clean(
         f"{row['mesh']}: {' x '.join(map(str, row['size_mm']))} mm, in {out}"))
+
+
+@model_app.command("delete")
+def model_delete(project: Project, as_json: Json = False):
+    """Delete the server's copy of a project's model, to free space. Refused when no iPhone has saved it."""
+    with connect() as client:
+        result = delete_model(client, project)
+    show_json(result) if as_json else typer.echo(clean(
+        f"Deleted the server's copy of {result['project']}'s model and freed {result['freed'] / 1e6:.2f} MB. "
+        "The iPhone keeps its own. To put it back, run: partrun model push" if result["freed"] else
+        f"The server has no copy of {result['project']}'s model, so there was nothing to delete."))
+
+
+@app.command()
+def storage(as_json: Json = False):
+    """Show the space 3D models take on the server, and which ones an iPhone has saved too."""
+    with connect() as client:
+        result = model_storage(client)
+    if as_json:
+        return show_json(result)
+    typer.echo(f"{result['used'] / 1e6:.2f} of {result['limit'] / 1e6:.0f} MB used on the server.")
+    table(["PROJECT", "ON SERVER", "ON IPHONE"],
+          [[m["project"], f"{m['on_server'] / 1e6:.2f} MB" if m["on_server"] else "no",
+            "yes" if m["saved_on_iphone"] else "no"] for m in result["models"]], "No 3D models yet.")
 
 
 # The workstation's side

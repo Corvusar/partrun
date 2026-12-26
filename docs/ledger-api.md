@@ -104,7 +104,7 @@ A dropped copy leaves the model's row, so `stored` is false but the phone still 
 | --- | --- | --- |
 | `GET /v1/storage` | Anyone signed in | `limit`, `used` and each model's size here |
 | `PUT /v1/projects/ID/model/kept` | Engineer | `{sha256, kept}`: the phone saved this exact model, or deleted its copy |
-| `DELETE /v1/projects/ID/model` | Engineer | Drops the server's copy of one |
+| `DELETE /v1/projects/ID/model` | Anyone signed in | Drops the server's copy of one. For an agent, only if `kept`; otherwise `409` with `last_copy` |
 | `DELETE /v1/storage/models` | Engineer | Drops them all |
 
 With two phones, `kept` means at least one of them had it when it last reported.

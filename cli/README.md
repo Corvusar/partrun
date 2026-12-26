@@ -61,6 +61,8 @@ Without the app at hand, `partrun login` asks for your recovery key instead. The
 | `partrun model pack FILES` | Pack STLs, or an assembly JSON that places them, into a model bundle |
 | `partrun model push PROJECT FILES` | Replace the project's 3D model on the phone |
 | `partrun model export PROJECT [MESH] -o FILE` | List a model's meshes with their sizes, or save one as STL |
+| `partrun model delete PROJECT` | Delete the server's copy of a model an iPhone has saved |
+| `partrun storage` | Space 3D models take on the server, and which ones an iPhone has |
 | `partrun activity` | Recent changes and who made them |
 | `partrun agents` | List connected computers, or disconnect one with `--revoke ID`. Asks for your recovery key. |
 | `partrun hosts` | Computers with messages on, and the threads they relay to. `--revoke ID` turns one off. Asks for your recovery key. |

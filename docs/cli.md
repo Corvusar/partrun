@@ -66,6 +66,8 @@ A printed part on the shelf can serve another project. `stock --category printed
 
 `model pack` turns STL files, or an assembly JSON that places them, into a [model bundle](ledger-api.md#model-bundles), and `model push` packs and uploads one for a project. Meshes are welded, quantised to 16 bits over each mesh's box, and stored once however many copies the assembly places. One robot's 26 meshes go from 6.9 MB of STL to 1.2 MB, or 1.0 MB gzipped. Binary and ASCII STL both work. An assembly lists `instances`, each with `mesh` (an STL path relative to the file), optional `name`, `part`, `kind`, `shell`, `explode`, and either `transform` (12 numbers) or `translate` with `rotate` (degrees about X, then Y, then Z).
 
+`partrun storage` shows the [space models take on the server](ledger-api.md#model-storage) and which ones an iPhone has saved. `model delete` drops the server's copy of one, and `model push` puts it back from the original files. An agent can't delete a copy no iPhone has saved, because it may be the last. The engineer can, in the app. The MCP tools are `model_storage` and `delete_model`.
+
 ## Workstation relay
 
 `hosts`, `ask` and `thread` are the engineer's side of the [workstation relay](relay.md) and need the recovery key. The `bridge` commands run on the workstation with their own host token. An agent token can collect that host token once, only while the engineer has messages turned on for the computer.

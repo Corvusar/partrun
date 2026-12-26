@@ -640,6 +640,25 @@ def set_prices(client, prices):
     return result
 
 
+def model_storage(client):
+    """The account's room for 3D models on the server, and what each one takes there. Sizes in bytes."""
+    data = client.get("v1/storage")
+    return {"limit": data["limit"], "used": data["used"], "free": max(0, data["limit"] - data["used"]),
+            "models": [{"project": m["project"], "id": m["projectID"], "on_server": m["stored"],
+                        "saved_on_iphone": m["kept"], "updated": m["updated"]} for m in data["models"]]}
+
+
+def delete_model(client, project):
+    """Deletes the server's copy of a project's model. The server refuses when no iPhone has saved it."""
+    key = Workspace.read(client).project(project)
+    model = next((m for m in model_storage(client)["models"] if m["id"] == key), None)
+    if model is None:
+        raise Problem("This project has no 3D model.", "record_missing")
+    if model["on_server"]:
+        client.call("DELETE", f"v1/projects/{key}/model", retry=True)
+    return {"project": model["project"], "id": key, "freed": model["on_server"]}
+
+
 def tag_part(client, reference, add=(), remove=()):
     part = catalog_part(Workspace.read(client), reference)
     event = client.command({"type": "tagPart", "id": str(uuid4()), "partID": part["id"],

@@ -193,10 +193,19 @@ def storage(auth: Auth):
 
 
 @router.delete("/v1/projects/{project}/model", status_code=204)
-def drop_model(project: UUID, auth: Engineer):
+def drop_model(project: UUID, auth: Auth):
+    """The engineer may delete any copy. An agent may only delete one that a phone has saved too."""
     with database() as connection:
         live_project(connection, auth.account, project)
         lock_account(connection, auth.account)
+        if auth.agent:
+            # Locked, so a phone can't report its copy gone between the check and the delete.
+            row = connection.execute("""SELECT octet_length(gz) > 0 AS stored, kept_at IS NOT NULL AS kept
+                FROM model_bundles WHERE account_id = %s AND id = %s FOR UPDATE""", (auth.account, project)).fetchone()
+            if row is None:
+                raise HTTPException(404, "record_missing")
+            if row["stored"] and not row["kept"]:
+                raise HTTPException(409, "last_copy")
         empty(connection, auth.account, [project])
     return Response(status_code=204)
 
