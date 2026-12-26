@@ -50,14 +50,10 @@ jobs:
     timeout-minutes: 110
     strategy:
       fail-fast: false
+      # GitHub drops a job that waits about fifteen minutes for a Mac, so only two wait at once.
+      max-parallel: 2
       matrix:
         include:
-          - part: ledger
-            device: iPhone 17
-            tests: testBOMConflict testOfflineRevisionAndPartSwap testPurchaseDuringSlowSync testProjectOfflineCreationAndStock testPurchaseUndoOfflineAndRecovery testProjectDeletedElsewhere testExpeditionNextStop
-          - part: account
-            device: iPhone 17
-            tests: testReplaceRecoveryKey testUnsentPurchaseAfterKeyReplacedElsewhere testReplacedKeyWhenTheAnswerIsLost testConnectComputer testMessagesFromAgentTab
           - part: inventory
             device: iPhone 17
             tests: testUseStockAndInventory testTagsAndPrices testInstallAndPutBack testStockFirstAndBorrow testBuildPrintAndAssemble testPrintedPartsWithoutAPlan testBuildModel testStorage
@@ -71,6 +67,12 @@ jobs:
             device: iPhone 17e
             dark: "1"
             tests: testScreensInDark testScreensWithLargeText
+          - part: account
+            device: iPhone 17
+            tests: testReplaceRecoveryKey testUnsentPurchaseAfterKeyReplacedElsewhere testReplacedKeyWhenTheAnswerIsLost testConnectComputer testMessagesFromAgentTab
+          - part: ledger
+            device: iPhone 17
+            tests: testBOMConflict testOfflineRevisionAndPartSwap testPurchaseDuringSlowSync testProjectOfflineCreationAndStock testPurchaseUndoOfflineAndRecovery testProjectDeletedElsewhere testExpeditionNextStop
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       DATABASE_URL: postgresql://localhost/partrun_test_ui
