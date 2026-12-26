@@ -123,7 +123,7 @@ You need an account from the app first. See the [CLI guide](cli/README.md).
 
 ### Run your own server
 
-With Docker, from a checkout of this repository:
+Only if you don't want to use our free hosted server. With Docker, from a checkout of this repository:
 
 ```sh
 export PARTRUN_POSTGRES_ADMIN_PASSWORD=$(openssl rand -hex 24) PARTRUN_DB_PASSWORD=$(openssl rand -hex 24)
