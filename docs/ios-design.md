@@ -168,7 +168,7 @@ For the model viewer, reviewed Apple’s [Gestures](https://developer.apple.com/
 - **Three ways to look.** Assembled, Exploded and Inside, in a second segmented control within thumb reach. A step opens in the view its plan names.
 - **Familiar gestures, never the only way.** One finger turns, two fingers move, a pinch zooms, a tap picks a part. Each has another route: the Parts list finds a part by name, Reset puts the camera back, and turning, tilting and zooming are VoiceOver actions.
 - **Translucent means not printed yet.** The page says so in words, with the count. Copies fill in as they’re printed. Bought parts are always solid, because only printing is tracked piece by piece here.
-- **Pointing out doesn’t take over.** The parts in question turn blue and the rest fades. In dark mode it is a stronger blue (`#4D7CFF`) than the action color, which looks white on a lit solid. A tap never moves the camera. Choosing from the list, a step or a plate does, because the part may be out of view.
+- **Pointing out doesn’t take over.** The parts in question turn the action color and the rest fades. A tap never moves the camera. Choosing from the list, a step or a plate does, because the part may be out of view.
 - **Follow the assembly without leaving the model.** Show in 3D on a step opens a card with the step, its detail, previous and next, and Mark done.
 - **Motion is short and optional.** Moves take under half a second, a touch interrupts them, and Reduce Motion turns them off.
 - **Offline after the first look.** A model is downloaded once, checked against its SHA-256 and kept, then removed when no project uses it.
