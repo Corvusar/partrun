@@ -248,7 +248,7 @@ extension AppModel {
     func sendMessage(project: UUID, text: String, photo: UIImage?) async -> LocalizedStringResource? {
         guard let session else { return "error.session" }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard (1...4000).contains(text.count) else { return "agent.tooLong" }
+        guard (1...AgentDraft.messageLimit).contains(text.unicodeScalars.count) else { return "agent.tooLong" }
         guard let binding = binding(for: project)?.0 else { return "agent.notBound" }
         var name: String?
         if let photo {

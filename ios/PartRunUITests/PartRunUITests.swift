@@ -474,7 +474,12 @@ final class PartRunUITests: XCTestCase {
             capture("key-current")
             fill("Current recovery key", String(current.dropLast(4)) + "AAAA")
             app.buttons["Make a new key"].tap()
-            XCTAssertTrue(element("This isn’t the current recovery key").waitForExistence(timeout: 10))
+            let warning = element("This isn’t the current recovery key")
+            XCTAssertTrue(warning.waitForExistence(timeout: 10))
+            if app.keyboards.firstMatch.exists {
+                XCTAssertLessThanOrEqual(warning.frame.maxY, app.keyboards.firstMatch.frame.minY)
+            }
+            capture("key-current-refused")
         }
         fill("Current recovery key", current)
         app.buttons["Make a new key"].tap()

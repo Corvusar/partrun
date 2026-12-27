@@ -270,13 +270,27 @@ struct AttachmentLoad {
     }
 }
 
-enum Conversation {
-    static let draftLimit = 3800
+/// The relay validates the entire message in Unicode code points, including the part prefix.
+struct AgentDraft {
+    static let messageLimit = 4000
+    let message: String
+    let count: Int
+    let limit: Int
 
-    static func canSend(_ text: String, loading: Bool) -> Bool {
-        !loading && !text.isEmpty && text.count <= draftLimit
+    init(_ input: String, about part: Part? = nil, in project: String = "") {
+        let draft = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let prefix = Conversation.text("", about: part, in: project)
+        message = prefix + draft
+        count = draft.unicodeScalars.count
+        limit = max(0, Self.messageLimit - prefix.unicodeScalars.count)
     }
 
+    func canSend(loading: Bool) -> Bool {
+        !loading && count > 0 && count <= limit
+    }
+}
+
+enum Conversation {
     static func date(_ value: String?) -> Date? {
         guard let value else { return nil }
         return (try? Date(value, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
