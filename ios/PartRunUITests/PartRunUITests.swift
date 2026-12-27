@@ -98,6 +98,7 @@ final class PartRunUITests: XCTestCase {
         var token: String?
         func request(_ path: String, _ body: [String: Any]? = nil) async throws -> [String: Any] {
             var req = URLRequest(url: base.appending(path: "v1/" + path))
+            req.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
             if let token { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
             if let body {
                 req.httpMethod = "POST"
