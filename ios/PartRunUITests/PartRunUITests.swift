@@ -446,6 +446,43 @@ final class PartRunUITests: XCTestCase {
         signOut()
     }
 
+    /// Test branch only: what the app holds after a key is typed, with and without deletes before it.
+    @MainActor
+    func testKeyTyping() async throws {
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+        app.terminate()
+        app.launchArguments.append("-keyProbe")
+        app.launch()
+        signIn(key)
+        let sum = key.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) % 1_000_003 }
+        var lines = ["expected 81, sum \(sum)"]
+        for round in 0..<16 {
+            tab("Settings").tap()
+            let row = app.buttons["Replace recovery key"].firstMatch
+            _ = app.switches["Pause network sync"].waitForExistence(timeout: 5)
+            for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+            row.tap()
+            let field = app.secureTextFields["Current recovery key"]
+            XCTAssertTrue(field.waitForExistence(timeout: 5))
+            field.tap()
+            let deletes = round % 2 == 0 ? String(repeating: XCUIKeyboardKey.delete.rawValue, count: key.count) : ""
+            field.typeText(deletes + key)
+            try await Task.sleep(for: .seconds(1))
+            let held = app.staticTexts["keyProbe"].firstMatch.label
+            lines.append("KEYPROBE \(deletes.isEmpty ? "plain" : "deletes"): field \((field.value as? String)?.count ?? -1), \(held)")
+            print(lines.last!)
+            app.buttons["Cancel"].firstMatch.tap()
+            XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        }
+        let report = XCTAttachment(string: lines.joined(separator: "\n"))
+        report.name = "key-typing"
+        report.lifetime = .keepAlways
+        add(report)
+        XCTAssertTrue(lines.dropFirst().allSatisfy { $0.hasSuffix("sum \(sum)") }, lines.joined(separator: "\n"))
+        signOut()
+    }
+
     /// Settings up to the step that asks for the new key. Returns it.
     private func startReplacing(_ current: String, wrongFirst: Bool = false) throws -> String {
         tab("Settings").tap()

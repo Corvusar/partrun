@@ -89,6 +89,12 @@ struct KeyField: View {
                 .autocorrectionDisabled()
                 .padding(16)
                 .background(Palette.surface, in: .rect(cornerRadius: Space.corner))
+            #if DEBUG
+            if CommandLine.arguments.contains("-keyProbe") {
+                Text(verbatim: "app holds \(key.count), starts \(key.hasPrefix("prk1.")), sum \(key.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) % 1_000_003 })")
+                    .accessibilityIdentifier("keyProbe")
+            }
+            #endif
             PhotosPicker(selection: $photo, matching: .images) {
                 Label("recovery.photo", systemImage: "qrcode.viewfinder").frame(minHeight: Space.touch)
             }
