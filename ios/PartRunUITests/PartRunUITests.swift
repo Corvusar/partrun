@@ -1264,9 +1264,7 @@ final class PartRunUITests: XCTestCase {
                     "tags": ["bench", category],
                 ],
             ], id: partID)
-            if i <= 30 {
-                try await fixture.command("receive", ["partID": partID, "quantity": "2", "stockOnly": true])
-            }
+            try await fixture.command("receive", ["partID": partID, "quantity": "2", "stockOnly": true])
             if i <= 20 {
                 try await fixture.command("setPrice", ["partID": partID, "price": ["amount": "12.5", "currency": "USD"]])
             }
@@ -1344,6 +1342,8 @@ final class PartRunUITests: XCTestCase {
             app.swipeDown(velocity: .fast)
             app.swipeDown(velocity: .fast)
         }
+        // Ensure tab bar is expanded on iOS 27.3 before tapping Settings to sign out.
+        app.swipeDown()
         signOut()
     }
 
