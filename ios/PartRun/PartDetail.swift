@@ -222,6 +222,12 @@ struct CounterCard: View {
                         ViewThatFits(in: .horizontal) {
                             Text(part.code).font(FieldType.counterCode).fixedSize()
                             Text(part.code).font(FieldType.mediumCode).fixedSize()
+                            Text(part.code).font(FieldType.wrappedCode).fixedSize()
+                            // Break long identifiers evenly without changing the spoken code.
+                            let split = part.code.index(part.code.startIndex, offsetBy: (part.code.count + 1) / 2)
+                            Text(verbatim: "\(part.code[..<split])\n\(part.code[split...])")
+                                .font(FieldType.wrappedCode).fixedSize()
+                                .accessibilityLabel(Text(verbatim: part.code))
                             Text(part.code).font(FieldType.wrappedCode).fixedSize(horizontal: false, vertical: true)
                         }
                         .foregroundStyle(Palette.text)

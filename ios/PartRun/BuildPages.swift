@@ -195,7 +195,7 @@ private struct PlateSection: View {
                     Spacer()
                     PlateBadge(state: status.state, trial: plate.trial)
                 }
-                ScrollView(.horizontal) {
+                ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
                         if !plate.material.isEmpty {
                             Chip(text: plate.material, tint: Palette.text, background: Palette.surface)
@@ -213,8 +213,13 @@ private struct PlateSection: View {
                             Chip(text: formatDuration(minutes), tint: Palette.secondary, background: Palette.surface)
                         }
                     }
+                    .fixedSize()
+                    Text(verbatim: plateSummary(plate))
+                        .lineLimit(nil)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Palette.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .scrollIndicators(.hidden)
             }
             .textCase(nil)
             .accessibilityElement(children: .combine)
@@ -224,7 +229,7 @@ private struct PlateSection: View {
     }
 
     private func plateSummary(_ plate: BuildPlan.Plate) -> String {
-        var parts = [plate.material]
+        var parts = plate.material.isEmpty ? [] : [plate.material]
         if let nozzle = plate.nozzle { parts.append(String(localized: "build.nozzle \(nozzle)")) }
         if let printer = plate.printer { parts.append(printer) }
         if let grams = plate.grams { parts.append(formatGrams(grams)) }

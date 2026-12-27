@@ -469,9 +469,13 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(app.switches["Pause network sync"].waitForExistence(timeout: 5))
         for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
         row.tap()
-        XCTAssertTrue(app.secureTextFields["Current recovery key"].waitForExistence(timeout: 5))
+        let field = app.secureTextFields["Current recovery key"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // The warnings can fill the whole sheet at accessibility sizes.
+        for _ in 0..<4 where !field.isHittable { app.swipeUp() }
+        XCTAssertTrue(field.isHittable)
+        capture("key-current")
         if wrongFirst {
-            capture("key-current")
             fill("Current recovery key", String(current.dropLast(4)) + "AAAA")
             app.buttons["Make a new key"].tap()
             let warning = element("This isn’t the current recovery key")
@@ -617,6 +621,8 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(number.waitForExistence(timeout: 5))
         XCTAssertTrue(app.frame.contains(number.frame))
         capture("counter-long-code")
+        // At the default size the fixture fits two large-title lines.
+        XCTAssertLessThan(number.frame.height, 100, "The code left a character on a third line")
     }
 
     /// Shops and a run seeded through the API: the next stop leads Run and advances after a visit.
@@ -1140,6 +1146,12 @@ final class PartRunUITests: XCTestCase {
         try look("project-pages")
         app.buttons["Print"].firstMatch.tap()
         try look("build")
+        if mode == "large" {
+            let summary = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH 'Tyres, TPU 95A'")).firstMatch
+            XCTAssertTrue(summary.waitForExistence(timeout: 5))
+            XCTAssertGreaterThan(summary.frame.height, 90, "Plate details must wrap at large sizes")
+        }
         app.swipeUp()
         try look("build-loose")
         app.swipeDown()
