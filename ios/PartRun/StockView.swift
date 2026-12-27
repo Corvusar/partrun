@@ -5,6 +5,7 @@ struct StockView: View {
     let partID: String
     @State private var operation: StockOperation?
     @ShowsPrices private var showsPrices
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         List {
@@ -12,14 +13,22 @@ struct StockView: View {
             if let p = model.part(partID)?.part {
                 let lots = p.lots ?? []
                 let free = lots.reduce(0) { $0 + $1.free }
+                let tileLayout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: Space.tight))
+                    : AnyLayout(HStackLayout(spacing: Space.row))
                 Section {
-                    CountRow("stock.onHand", p.onHand)
-                    CountRow("stock.reserved", max(0, p.onHand - free))
-                    CountRow("stock.free", free)
+                    tileLayout {
+                        StockStatTile("stock.onHand", value: p.onHand, accent: Palette.text)
+                        StockStatTile("stock.free", value: free, accent: free > 0 ? Palette.done : Palette.secondary)
+                        StockStatTile("stock.reserved", value: max(0, p.onHand - free), accent: Palette.action)
+                    }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
                     if let installed = p.installed, installed > 0 {
                         CountRow("stock.installed", installed)
                     }
-                    Button("stock.add") { operation = .add }
+                    Button { operation = .add } label: {
+                        Label("stock.add", systemImage: "plus.circle")
+                    }
                 } header: { Text(p.code).foregroundStyle(Palette.secondary) }
                 .listRowBackground(Palette.surface)
                 if let orders = p.orders, !orders.isEmpty {
@@ -57,29 +66,45 @@ struct StockView: View {
                 if !lots.isEmpty {
                     Section(titled: "stock.receipts") {
                         ForEach(lots) { lot in
-                            VStack(alignment: .leading, spacing: Space.tight) {
-                                Text("stock.lot \(lot.quantity) \(lot.free)").font(.headline)
-                                Text(lot.caption).font(.footnote).foregroundStyle(Palette.secondary)
-                                if let installed = lot.installed, installed > 0 {
-                                    Text("stock.installedCount \(installed)")
-                                        .font(.footnote).foregroundStyle(Palette.secondary)
-                                }
-                                if showsPrices, let value = lot.paid.flatMap(Money.decimal), let currency = lot.currency {
-                                    Text("cost.line.paid \(Money.format(value, currency))")
-                                        .font(.footnote).foregroundStyle(Palette.secondary)
-                                }
-                                if lot.review { Label("parts.review", systemImage: "exclamationmark.triangle").foregroundStyle(Palette.attention) }
-                                RowActions {
+                            HStack(alignment: .top, spacing: Space.row) {
+                                VStack(alignment: .leading, spacing: Space.tight) {
+                                    Text("stock.lot \(lot.quantity) \(lot.free)").font(.headline)
+                                    Text(lot.caption).font(.footnote).foregroundStyle(Palette.secondary)
+                                    if let installed = lot.installed, installed > 0 {
+                                        Text("stock.installedCount \(installed)")
+                                            .font(.footnote).foregroundStyle(Palette.secondary)
+                                    }
+                                    if showsPrices, let value = lot.paid.flatMap(Money.decimal), let currency = lot.currency {
+                                        Text("cost.line.paid \(Money.format(value, currency))")
+                                            .font(.footnote).foregroundStyle(Palette.secondary)
+                                    }
+                                    if lot.review { Label("parts.review", systemImage: "exclamationmark.triangle").labelStyle(.inline).foregroundStyle(Palette.attention) }
                                     if lot.free > 0 && p.requirements.contains(where: { ($0.toBuy ?? 0) > 0 }) {
                                         Button("stock.allocate") { operation = .allocate(lot) }
+                                            .buttonStyle(.row)
                                     }
-                                    if showsPrices, model.takesPrices {
-                                        Button(lot.paid == nil ? LocalizedStringKey("price.addPaid") : "price.editPaid") { operation = .pay(lot) }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                let canPay = showsPrices && model.takesPrices
+                                let canReverse = (lot.installed ?? 0) == 0
+                                if canPay || canReverse {
+                                    Menu {
+                                        if canPay {
+                                            Button(lot.paid == nil ? LocalizedStringKey("price.addPaid") : "price.editPaid",
+                                                   systemImage: "banknote") { operation = .pay(lot) }
+                                        }
+                                        if canReverse {
+                                            Button("stock.reverse", systemImage: "arrow.uturn.backward", role: .destructive) {
+                                                operation = .reverse(lot)
+                                            }
+                                        }
+                                    } label: {
+                                        Image(systemName: "ellipsis.circle")
+                                            .foregroundStyle(Palette.action)
+                                            .frame(width: Space.touch, height: Space.touch)
+                                            .contentShape(.rect)
                                     }
-                                    // The server refuses to reverse stock that is built in.
-                                    if (lot.installed ?? 0) == 0 {
-                                        Button("stock.reverse", role: .destructive) { operation = .reverse(lot) }
-                                    }
+                                    .accessibilityLabel(Text("stock.more"))
                                 }
                             }
                         }
@@ -97,6 +122,49 @@ struct StockView: View {
                 StockConfirmation(model: model, part: part, operation: choice)
             }
         }
+    }
+}
+
+private struct StockStatTile: View {
+    let title: LocalizedStringKey
+    let value: Int
+    let accent: Color
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    init(_ title: LocalizedStringKey, value: Int, accent: Color) {
+        self.title = title
+        self.value = value
+        self.accent = accent
+    }
+
+    var body: some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                LabeledContent(title) {
+                    Text(value, format: .number)
+                        .font(.system(.title3, design: .rounded, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(accent)
+                }
+                .padding(.horizontal, Space.row)
+            } else {
+                VStack(spacing: 2) {
+                    Text(value, format: .number)
+                        .font(.system(.title2, design: .rounded, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(accent)
+                    Text(title)
+                        .font(.caption)
+                        .foregroundStyle(Palette.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(Palette.background, in: .rect(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -129,7 +197,19 @@ private extension Lot {
 private enum StockOperation: Identifiable {
     case add, order(Part.Requirement), allocate(Lot), receive(OpenOrder), cancel(OpenOrder), reverse(Lot)
     case install(Part.Requirement), putBack(Part.Requirement), pay(Lot)
-    var id: String { String(describing: self) }
+    var id: String {
+        switch self {
+        case .add: "add"
+        case .order(let line): "order-\(line.id)"
+        case .allocate(let lot): "allocate-\(lot.id.uuidString)"
+        case .receive(let order): "receive-\(order.id.uuidString)"
+        case .cancel(let order): "cancel-\(order.id.uuidString)"
+        case .reverse(let lot): "reverse-\(lot.id.uuidString)"
+        case .install(let line): "install-\(line.id)"
+        case .putBack(let line): "putBack-\(line.id)"
+        case .pay(let lot): "pay-\(lot.id.uuidString)"
+        }
+    }
     var title: LocalizedStringKey {
         switch self {
         case .add: "stock.add"
@@ -284,7 +364,7 @@ private struct StockConfirmation: View {
                 }
                 .listRowBackground(Palette.surface)
             }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle(operation.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

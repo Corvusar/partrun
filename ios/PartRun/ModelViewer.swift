@@ -70,6 +70,7 @@ private struct ModelScreen: View {
     @State private var focus: ModelFocus?
     @State private var listing = false
     @State private var panelHeight: CGFloat = 0
+    @State private var parts: ModelParts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
@@ -85,6 +86,7 @@ private struct ModelScreen: View {
         self.stage = stage
         _focus = State(initialValue: start)
         _view = State(initialValue: Self.view(for: start, in: shop))
+        _parts = State(initialValue: ModelParts(stage.loaded.bundle, shop: shop, catalog: model.parts.map(\.part)))
     }
 
     private static func view(for focus: ModelFocus?, in shop: Workshop) -> ModelView {
@@ -94,12 +96,17 @@ private struct ModelScreen: View {
 
     var body: some View {
         let bundle = stage.loaded.bundle
-        let parts = ModelParts(bundle, shop: shop, catalog: model.parts.map(\.part))
         let chosen = parts.pieces(focus, in: shop)
         let looks = parts.looks(bundle, view: view, focus: chosen)
         RealityView { content in
             content.camera = .virtual
             content.add(stage.root)
+        }
+        .onChange(of: model.parts) { _, updated in
+            parts = ModelParts(bundle, shop: shop, catalog: updated.map(\.part))
+        }
+        .onChange(of: shop) { _, updated in
+            parts = ModelParts(bundle, shop: updated, catalog: model.parts.map(\.part))
         }
         .gesture(SpatialTapGesture().onEnded { tap in
             let hit = stage.piece(at: tap.location, looks: looks, exploded: view == .exploded)
@@ -124,7 +131,7 @@ private struct ModelScreen: View {
         }
         .modelAccessibility(stage: stage, name: shop.project, pieces: bundle.pieces.count, pace: pace)
         .overlay(alignment: .topTrailing) {
-            VStack(spacing: Space.row) {
+            ModelOverlayStack {
                 RoundButton(title: "model.parts", image: "list.bullet", identifier: "modelParts") { listing = true }
                 RoundButton(title: "model.reset", image: "arrow.counterclockwise", identifier: "modelReset") {
                     stage.camera.yaw = OrbitCamera().yaw
@@ -141,12 +148,22 @@ private struct ModelScreen: View {
                         self.focus = nil
                     }
                 } else if !parts.waiting.isEmpty {
-                    Text("model.waiting \(parts.waiting.count)")
-                        .font(.footnote)
-                        .foregroundStyle(Palette.text)
-                        .padding(.horizontal, Space.row)
-                        .padding(.vertical, Space.tight)
-                        .background(Palette.surface, in: .capsule)
+                    Button {
+                        if let i = parts.waiting.sorted().first {
+                            show(parts.bundleParts[i].map(ModelFocus.part) ?? .piece(i))
+                        }
+                    } label: {
+                        Text("model.waiting \(parts.waiting.count)")
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(Palette.text)
+                            .padding(.horizontal, Space.row)
+                            .padding(.vertical, 10)
+                            .frame(minHeight: Space.touch)
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .glassPill(interactive: true)
+                    .accessibilityHint(Text("model.focusWaiting"))
                 }
                 Picker("model.view", selection: $view) {
                     Text("model.assembled").tag(ModelView.assembled)
@@ -170,7 +187,6 @@ private struct ModelScreen: View {
     private func show(_ next: ModelFocus) {
         focus = next
         if case .step = next { view = Self.view(for: next, in: shop) }
-        let parts = ModelParts(stage.loaded.bundle, shop: shop, catalog: model.parts.map(\.part))
         frame(parts.pieces(next, in: shop), duration: pace)
     }
 
@@ -210,6 +226,20 @@ extension ModelStage {
 
 // MARK: Controls
 
+private struct ModelOverlayStack<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if #available(iOS 26, *) {
+            GlassEffectContainer(spacing: Space.row) {
+                VStack(spacing: Space.row) { content }
+            }
+        } else {
+            VStack(spacing: Space.row) { content }
+        }
+    }
+}
+
 private struct RoundButton: View {
     let title: LocalizedStringKey
     let image: String
@@ -223,9 +253,10 @@ private struct RoundButton: View {
                 .font(.title3)
                 .foregroundStyle(Palette.action)
                 .frame(width: Space.touch, height: Space.touch)
-                .background(Palette.surface, in: .circle)
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
+        .glassCircle(interactive: true)
         .accessibilityIdentifier(identifier)
     }
 }
@@ -400,36 +431,38 @@ private struct StepCard: View {
     @State private var failure: LocalizedStringResource?
 
     var body: some View {
-        if let i = shop.steps.firstIndex(where: { $0.id == id }) {
-            let status = shop.steps[i]
-            VStack(alignment: .leading, spacing: Space.tight) {
-                Text("model.step \(i + 1) \(shop.steps.count)")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Palette.secondary)
-                Text(status.step.title).font(.headline).foregroundStyle(Palette.text)
-                if !status.step.detail.isEmpty {
-                    Text(status.step.detail).font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(3)
+        VStack(alignment: .leading, spacing: Space.row) {
+            if let i = shop.steps.firstIndex(where: { $0.id == id }) {
+                let status = shop.steps[i]
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    Text("model.step \(i + 1) \(shop.steps.count)")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Palette.secondary)
+                    Text(status.step.title).font(.headline).foregroundStyle(Palette.text)
+                    if !status.step.detail.isEmpty {
+                        Text(status.step.detail).font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(3)
+                    }
                 }
-            }
-            if let failure { ErrorLabel(message: failure) }
-            HStack(spacing: Space.row) {
-                move("model.previous", "chevron.left", to: i - 1)
-                move("model.next", "chevron.right", to: i + 1)
-                Button {
-                    failure = model.enqueue(LedgerCommand(type: .markStep, projectID: shop.build.projectID, step: id,
-                                                          done: !status.progress.done), label: status.step.title)
-                } label: {
-                    Label(status.progress.done ? LocalizedStringKey("model.stepDone") : "model.markDone",
-                          systemImage: status.progress.done ? "checkmark.circle.fill" : "circle")
-                        .labelStyle(.inline)
-                        .frame(minHeight: Space.touch)
-                        .contentShape(.rect)
+                if let failure { ErrorLabel(message: failure) }
+                HStack(spacing: Space.row) {
+                    move("model.previous", "chevron.left", to: i - 1)
+                    move("model.next", "chevron.right", to: i + 1)
+                    Button {
+                        failure = model.enqueue(LedgerCommand(type: .markStep, projectID: shop.build.projectID, step: id,
+                                                              done: !status.progress.done), label: status.step.title)
+                    } label: {
+                        Label(status.progress.done ? LocalizedStringKey("model.stepDone") : "model.markDone",
+                              systemImage: status.progress.done ? "checkmark.circle.fill" : "circle")
+                            .labelStyle(.inline)
+                            .frame(minHeight: Space.touch)
+                            .contentShape(.rect)
+                    }
+                    .foregroundStyle(status.progress.done ? Palette.done : Palette.action)
+                    .accessibilityIdentifier("modelStepDone")
                 }
-                .foregroundStyle(status.progress.done ? Palette.done : Palette.action)
-                .accessibilityIdentifier("modelStepDone")
+                .buttonStyle(.borderless)
+            } else {
+                Text("build.step.missing").font(.headline)
             }
-            .buttonStyle(.borderless)
-        } else {
-            Text("build.step.missing").font(.headline)
         }
     }
 
@@ -499,7 +532,7 @@ private struct ModelPartList: View {
                 .accessibilityAddTraits(row.id == focus ? .isSelected : [])
                 .listRowBackground(Palette.surface)
             }
-            .screenBackground()
+            .sheetBackground()
             .overlay { if rows.isEmpty { ContentUnavailableView.search(text: query) } }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
             .navigationTitle("model.parts")

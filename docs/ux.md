@@ -14,7 +14,7 @@ Use a native tab bar with five destinations. Keep each tab's navigation stack an
 | --- | --- |
 | **Run** | Cross-project shopping list. Open a part, record a purchase, or enter Expedition. When a run is active, show the current stop, outstanding items and a next-stop action. |
 | **Projects** | Project list → Parts, and for a project with something to print or build also Print, Assemble and Model. The parts page starts with what the project costs. Edit a requirement, review a proposed revision, and inspect receipts, allocations and corrections. Search by part number, supplier or project. |
-| **Inventory** | Every part, printed ones too: what is on hand, which project has how many, and what is free. Narrow it by category or tag. Add stock no project asked for. |
+| **Inventory** | The parts on hand, printed ones too: how many, which project has them, and what is free. Parts nobody has yet are left out unless asked for. Narrow it by category or tag. Add stock no project asked for. |
 | **Agent** | Bound project sessions, outstanding questions and proposed BOM changes. Continue text/photo chat, inspect progress, answer a question, allow or decline a command once, and apply or keep a proposed change. Part detail opens the conversation with the part as context. |
 | **Settings** | Account, showing prices, sync issues, connected computers, map preference, location reminder, attachment management and workspace export. |
 

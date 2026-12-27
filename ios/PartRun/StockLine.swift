@@ -76,7 +76,15 @@ struct StockLine: View {
 
 private struct StockButton: ViewModifier {
     func body(content: Content) -> some View {
-        content.buttonStyle(.row).font(.subheadline.weight(.semibold))
+        content
+            .buttonStyle(.borderless)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Palette.action)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Palette.actionSoft, in: .capsule)
+            .frame(minHeight: Space.touch)
+            .contentShape(.rect)
     }
 }
 

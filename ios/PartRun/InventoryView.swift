@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Every part in the workspace: what is on the shelf, which projects have it, and what is free.
+/// The parts on hand: how many, which projects have them, and what is free. Parts nobody has yet only on request.
 struct InventoryView: View {
     let model: AppModel
     @State private var filter = InventoryFilter()
@@ -22,7 +22,8 @@ struct InventoryView: View {
                 if !model.parts.isEmpty {
                     Section {
                         Picker("inventory.show", selection: $filter.stock) {
-                            Text("inventory.all").tag(InventoryFilter.Stock.all)
+                            Text(filter.missing ? LocalizedStringKey("inventory.all") : "inventory.onHand")
+                                .tag(InventoryFilter.Stock.onHand)
                             Text("inventory.free").tag(InventoryFilter.Stock.free)
                             Text("inventory.onOrder").tag(InventoryFilter.Stock.onOrder)
                         }
@@ -82,9 +83,28 @@ struct InventoryView: View {
             + model.tags.map(InventoryFilter.Token.tag)
     }
 
+    /// Whether parts nobody has yet are all that this search or filter would find.
+    private func hidesMissing(_ search: String) -> Bool {
+        guard filter.stock == .onHand, !filter.missing else { return false }
+        var wider = filter
+        wider.missing = true
+        return model.parts.contains { wider.matches($0, query: search) }
+    }
+
     @ViewBuilder private func empty(_ search: String) -> some View {
         if model.parts.isEmpty {
             ContentUnavailableView("inventory.empty", systemImage: "shippingbox", description: Text("inventory.empty.detail"))
+        } else if hidesMissing(search) {
+            // An empty list would look as if the workspace had no such part.
+            ContentUnavailableView {
+                Label("inventory.nothing", systemImage: "shippingbox")
+            } description: {
+                Text("inventory.empty.detail")
+            } actions: {
+                Button("inventory.missing") { filter.missing = true }
+                    .buttonStyle(.secondary)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
         } else if !search.isEmpty {
             ContentUnavailableView.search(text: search)
         } else {
@@ -136,17 +156,42 @@ private struct ActiveFilters: View {
     @Binding var filter: InventoryFilter
 
     var body: some View {
-        HStack(spacing: Space.row) {
-            Label("inventory.only \(filter.tokens.map(\.title).formatted(.list(type: .and, width: .narrow)))",
-                  systemImage: "line.3.horizontal.decrease.circle.fill")
-                .labelStyle(.inline)
-                .font(.subheadline)
-                .foregroundStyle(Palette.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button("inventory.clear") { filter.tokens = [] }
-                .buttonStyle(.row)
-                .font(.subheadline.weight(.semibold))
-                .accessibilityIdentifier("clearFilters")
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: Space.row) {
+                Label("inventory.only \(filter.tokens.map(\.title).formatted(.list(type: .and, width: .narrow)))",
+                      systemImage: "line.3.horizontal.decrease.circle.fill")
+                    .labelStyle(.inline)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Palette.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("inventory.clear") { filter.tokens = [] }
+                    .buttonStyle(.row)
+                    .font(.footnote.weight(.semibold))
+                    .accessibilityIdentifier("clearFilters")
+            }
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(filter.tokens) { token in
+                        Button {
+                            filter.tokens.removeAll { $0 == token }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(verbatim: token.title)
+                                Image(systemName: "xmark").font(.caption2.weight(.bold))
+                            }
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Palette.action)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Palette.actionSoft, in: .capsule)
+                            .frame(minHeight: Space.touch)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
         }
         .padding(.top, Space.tight)
     }
@@ -158,6 +203,13 @@ private struct FilterMenu: View {
 
     var body: some View {
         Menu {
+            Toggle("inventory.missing", isOn: Binding(
+                get: { filter.missing },
+                // It widens the first segment only, so turning it on goes there.
+                set: { on in
+                    filter.missing = on
+                    if on { filter.stock = .onHand }
+                }))
             Picker("inventory.kind", selection: $filter.kind) {
                 ForEach(InventoryFilter.Kind.allCases, id: \.self) { Text($0.title).tag($0) }
             }
@@ -186,48 +238,120 @@ private struct InventoryRow: View {
     let status: PartStatus
     let takesPrices: Bool
     @ShowsPrices private var showsPrices
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var accessibilitySummary: String {
+        let part = status.part
+        var segments = [part.code, part.name]
+        if status.onHand > 0 {
+            segments.append(String(localized: "onHand.counts \(status.onHand) \(part.freePieces)"))
+        } else {
+            segments.append(String(localized: "inventory.nothing"))
+        }
+        for line in part.requirements {
+            segments.append(String(localized: "inventory.project \(line.project) \(min(line.held, line.quantity)) \(line.quantity)"))
+        }
+        if part.incoming > 0 {
+            segments.append(part.isPrinted
+                            ? String(localized: "build.printingCount \(part.incoming)")
+                            : String(localized: "inventory.incoming \(part.incoming)"))
+        }
+        if let installed = part.installed, installed > 0 {
+            segments.append(String(localized: "stock.installedCount \(installed)"))
+        }
+        if !part.tagNames.isEmpty { segments.append(part.tagNames.joined(separator: ", ")) }
+        return segments.joined(separator: ". ")
+    }
 
     var body: some View {
         let part = status.part
         let held = part.freePieces - status.freeStock
-        VStack(alignment: .leading, spacing: Space.tight) {
-            PartLabel(code: part.code, name: part.name)
-            if part.onHand > 0 {
-                Text("onHand.counts \(part.onHand) \(part.freePieces)").font(.subheadline).foregroundStyle(Palette.text)
-            } else {
-                Text("inventory.nothing").font(.subheadline).foregroundStyle(Palette.secondary)
+        let headerLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.tight))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: Space.row))
+        VStack(alignment: .leading, spacing: 6) {
+            headerLayout {
+                PartLabel(code: part.code, name: part.name)
+                stockBadge(part)
             }
-            ForEach(part.requirements) { line in
-                Text("inventory.project \(line.project) \(min(line.held, line.quantity)) \(line.quantity)")
-                    .font(.footnote).foregroundStyle(Palette.secondary)
+            if !part.requirements.isEmpty {
+                Text(part.requirements.map {
+                    String(localized: "inventory.project \($0.project) \(min($0.held, $0.quantity)) \($0.quantity)")
+                }.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondary)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             }
-            if part.incoming > 0 {
-                (part.isPrinted ? Text("build.printingCount \(part.incoming)") : Text("inventory.incoming \(part.incoming)"))
-                    .font(.footnote).foregroundStyle(Palette.secondary)
-            }
-            if let installed = part.installed, installed > 0 {
-                Text("stock.installedCount \(installed)").font(.footnote).foregroundStyle(Palette.secondary)
+            let hasChips = part.isPrinted || part.incoming > 0 || (part.installed ?? 0) > 0
+                || (takesPrices && showsPrices && part.price?.value != nil)
+            if hasChips {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 6) {
+                        if part.isPrinted {
+                            Chip(text: String(localized: "inventory.kind.printed"), systemImage: "printer",
+                                 tint: Palette.secondary, background: Palette.background)
+                        }
+                        if part.incoming > 0 {
+                            Chip(text: part.isPrinted
+                                 ? String(localized: "build.printingCount \(part.incoming)")
+                                 : String(localized: "inventory.incoming \(part.incoming)"),
+                                 tint: Palette.action, background: Palette.actionSoft)
+                        }
+                        if let installed = part.installed, installed > 0 {
+                            Chip(text: String(localized: "stock.installedCount \(installed)"),
+                                 tint: Palette.done, background: Palette.doneSoft)
+                        }
+                        if takesPrices, showsPrices, let price = part.price, let value = price.value {
+                            Chip(text: Money.format(value, price.currency),
+                                 tint: Palette.secondary, background: Palette.background)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
             }
             if held > 0 {
                 Label("onHand.review \(held)", systemImage: "exclamationmark.triangle").labelStyle(.inline)
                     .font(.footnote).foregroundStyle(Palette.attention)
             }
-            if part.isPrinted {
-                Label("inventory.kind.printed", systemImage: "printer").labelStyle(.inline)
-                    .font(.footnote).foregroundStyle(Palette.secondary)
-            }
             if !part.tagNames.isEmpty {
                 Label { Text(verbatim: part.tagNames.joined(separator: " · ")) } icon: { Image(systemName: "tag") }
                     .labelStyle(.inline)
-                    .font(.footnote).foregroundStyle(Palette.secondary)
-            }
-            if takesPrices, showsPrices, let price = part.price, let value = price.value {
-                Text("price.about \(Money.format(value, price.currency))").font(.footnote).foregroundStyle(Palette.secondary)
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondary)
+                    .lineLimit(1)
             }
         }
         .padding(.vertical, Space.tight)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: accessibilitySummary))
         .accessibilityIdentifier("inventory-\(part.code)")
+    }
+
+    @ViewBuilder private func stockBadge(_ part: Part) -> some View {
+        if status.onHand > 0 {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("inventory.onHandShort \(status.onHand)")
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.text)
+                if part.freePieces > 0 {
+                    Text("inventory.freeShort \(part.freePieces)")
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.done)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(part.freePieces > 0 ? Palette.doneSoft : Palette.background, in: .rect(cornerRadius: 10))
+        } else {
+            Text("inventory.nothing")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Palette.secondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Palette.background, in: .capsule)
+        }
     }
 }
 
@@ -280,7 +404,7 @@ private struct AddStockSheet: View {
                 }
                 if let failure { ErrorLabel(message: failure).listRowBackground(Palette.surface) }
             }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle("stock.add")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

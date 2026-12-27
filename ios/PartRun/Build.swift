@@ -86,7 +86,7 @@ struct Build: Codable, Equatable, Identifiable {
 
 /// One project's printing and assembly, read from its plan and its BOM lines.
 /// A printed copy is a piece the line holds, reserved or installed. A copy being printed is an open order.
-struct Workshop {
+struct Workshop: Equatable {
     struct Count: Equatable {
         var need = 0
         var printed = 0

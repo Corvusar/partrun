@@ -263,7 +263,7 @@ struct StopView: View {
                                 .labelStyle(.inline).font(.footnote).foregroundStyle(Palette.secondary)
                         }
                         // Arriving from a reminder, the cached list may be old.
-                        SyncLine(status: model.syncStatus, syncedAt: model.state.syncedAt, pending: model.state.unsent)
+                        SyncLine(status: model.syncStatus, syncedAt: model.syncedAt, pending: model.unsentCount)
                             .padding(.top, Space.tight)
                     }
                     .listRowSeparator(.hidden)
@@ -423,7 +423,7 @@ private struct AddStopSheet: View {
                     .listRowBackground(Palette.surface)
                 }
             }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle("expedition.addStop")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -571,7 +571,7 @@ struct ShopEditor: View {
                 }
             }
             .sheet(item: $reminding) { ReminderSheet(model: model, shop: $0) }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle(shop == nil ? LocalizedStringKey("shop.new") : "shop.edit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

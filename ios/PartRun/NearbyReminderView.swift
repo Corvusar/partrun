@@ -100,7 +100,7 @@ final class ReminderCenter: NSObject, UNUserNotificationCenterDelegate, CLLocati
 }
 
 extension AppModel {
-    var reminderShop: Shop? { state.reminder.flatMap { reminder in shops.first { $0.id == reminder.shopID } } }
+    var reminderShop: Shop? { reminder.flatMap { reminder in shops.first { $0.id == reminder.shopID } } }
 
     /// Saves the choice, asks for permission if needed, and lets iOS watch. Returns why it couldn't.
     func remind(near shop: Shop, reach: NearbyReminder.Reach) async -> LocalizedStringResource? {
@@ -223,7 +223,7 @@ struct ReminderSheet: View {
                 .buttonStyle(.primary)
                 .disabled(working || !shop.hasLocation)
             }
-            .onAppear { if let current = model.state.reminder, current.shopID == shop.id { reach = current.reach } }
+            .onAppear { if let current = model.reminder, current.shopID == shop.id { reach = current.reach } }
         }
     }
 }
@@ -234,7 +234,7 @@ struct ReminderSection: View {
 
     var body: some View {
         Section {
-            if let reminder = model.state.reminder, let shop = model.reminderShop {
+            if let reminder = model.reminder, let shop = model.reminderShop {
                 Toggle(isOn: Binding(get: { true }, set: { if !$0 { model.stopReminder() } })) {
                     VStack(alignment: .leading, spacing: Space.tight) {
                         Text(shop.name).foregroundStyle(Palette.text)

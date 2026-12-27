@@ -3,9 +3,9 @@ import RealityKit
 import SwiftUI
 
 /// Downloaded models by SHA-256. Kept for offline use, and left out of backups because an agent can send them again.
+/// Each account has its own folder. A model here can be the last copy, so cleaning up one account never touches another's.
 enum ModelFiles {
-    private static func url(_ sha: String) throws -> URL {
-        guard sha.count == 64, sha.allSatisfy(\.isHexDigit) else { throw ModelBundle.Issue.damaged }
+    private static func root() throws -> URL {
         var folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                  appropriateFor: nil, create: true).appending(path: "PartRun/Models")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
@@ -13,39 +13,68 @@ enum ModelFiles {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
+        return folder
+    }
+
+    private static func folder(_ account: String) throws -> URL {
+        // Hashed, so an ID from a server is always a plain folder name.
+        let folder = try root().appending(path: hash(Data(account.utf8)))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+        return folder
+    }
+
+    private static func file(_ sha: String, in folder: URL) throws -> URL {
+        guard sha.count == 64, sha.allSatisfy(\.isHexDigit) else { throw ModelBundle.Issue.damaged }
         return folder.appending(path: sha + ".prm")
     }
 
-    static func matches(_ data: Data, _ sha: String) -> Bool {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() == sha.lowercased()
+    private static func hash(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    nonisolated static func read(_ sha: String) async -> Data? {
-        guard let url = try? url(sha), let data = try? Data(contentsOf: url), matches(data, sha) else { return nil }
+    static func matches(_ data: Data, _ sha: String) -> Bool { hash(data) == sha.lowercased() }
+
+    /// Earlier versions kept every account's models in one folder. An account takes the ones its projects use.
+    private static func claim(_ shas: Set<String>, for account: String) {
+        guard let root = try? root(), let folder = try? folder(account) else { return }
+        for sha in shas {
+            guard let old = try? file(sha, in: root), FileManager.default.fileExists(atPath: old.path),
+                  let new = try? file(sha, in: folder) else { continue }
+            if FileManager.default.fileExists(atPath: new.path) { try? FileManager.default.removeItem(at: old) }
+            else { try? FileManager.default.moveItem(at: old, to: new) }
+        }
+    }
+
+    nonisolated static func read(_ sha: String, account: String) async -> Data? {
+        claim([sha], for: account)
+        guard let url = try? file(sha, in: folder(account)), let data = try? Data(contentsOf: url), matches(data, sha)
+        else { return nil }
         return data
     }
 
-    /// What is saved here, with its size.
-    nonisolated static func saved() async -> [String: Int] {
-        guard let folder = try? url(String(repeating: "0", count: 64)).deletingLastPathComponent() else { return [:] }
+    /// What this account has saved here, with its size. `current` are the models its projects use.
+    nonisolated static func saved(_ account: String, current: Set<String>) async -> [String: Int] {
+        claim(current, for: account)
+        guard let folder = try? folder(account) else { return [:] }
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.fileSizeKey])) ?? []
         return files.filter { $0.pathExtension == "prm" }.reduce(into: [:]) { result, file in
             result[file.deletingPathExtension().lastPathComponent] = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
         }
     }
 
-    nonisolated static func delete(_ shas: [String]) async {
-        for sha in shas { if let url = try? url(sha) { try? FileManager.default.removeItem(at: url) } }
+    nonisolated static func delete(_ shas: [String], account: String) async {
+        for sha in shas { if let url = try? file(sha, in: folder(account)) { try? FileManager.default.removeItem(at: url) } }
     }
 
-    /// Saves one model and removes those no project uses any more.
-    nonisolated static func save(_ data: Data, as sha: String, keeping current: Set<String>) async throws {
+    /// Saves one model and removes those that none of this account's projects use any more.
+    nonisolated static func save(_ data: Data, as sha: String, account: String, keeping current: Set<String>) async throws {
         guard matches(data, sha) else { throw ModelBundle.Issue.damaged }
-        let url = try url(sha)
+        let folder = try folder(account), url = try file(sha, in: folder)
         try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        let folder = url.deletingLastPathComponent()
         for file in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        where file.pathExtension == "prm" && file != url && !current.contains(file.deletingPathExtension().lastPathComponent) {
+        where file.pathExtension == "prm" && file.lastPathComponent != url.lastPathComponent
+            && !current.contains(file.deletingPathExtension().lastPathComponent) {
             try? FileManager.default.removeItem(at: file)
         }
     }
@@ -91,17 +120,19 @@ extension AppModel {
     func loadModel(_ build: Build) async throws -> LoadedModel {
         guard let sha = build.model?.sha256 else { throw PartRunError.rejected }
         if let loadedModel, loadedModel.sha == sha { return loadedModel }
-        var data = await ModelFiles.read(sha)
+        guard let session else { throw PartRunError.unauthorized }
+        var data = await ModelFiles.read(sha, account: session.accountID)
         if data == nil {
             if build.model?.stored == false { throw PartRunError.refused("model_not_stored") }
-            guard let session else { throw PartRunError.unauthorized }
             let fresh = try await API(session.endpoint.absoluteString).model(project: build.projectID, token: session.token)
             // The agent can replace the model between the last sync and now. The next sync brings its new hash.
             guard ModelFiles.matches(fresh, sha) else {
                 Task { await sync() }
                 throw ModelBundle.Issue.damaged
             }
-            try? await ModelFiles.save(fresh, as: sha, keeping: Set(builds.compactMap(\.model?.sha256)))
+            // Signed out while it downloaded: this account's list is gone, and saving would clean up against an empty one.
+            guard self.session?.accountID == session.accountID else { throw PartRunError.unauthorized }
+            try? await ModelFiles.save(fresh, as: sha, account: session.accountID, keeping: currentModels)
             modelOpened(sha)
             data = fresh
         }
@@ -125,6 +156,11 @@ final class ModelStage {
 
     private let eye = PerspectiveCamera()
     private let pieces: [ModelEntity?]
+    private var lastLooks: [ModelParts.Look?]?
+    private var lastDark: Bool?
+    private var materialCache: (dark: Bool, printed: PhysicallyBasedMaterial, bought: PhysicallyBasedMaterial,
+                                reference: PhysicallyBasedMaterial, focus: PhysicallyBasedMaterial,
+                                waiting: PhysicallyBasedMaterial, faded: PhysicallyBasedMaterial)?
     /// The model's millimetres and Z up, in RealityKit's metres and Y up.
     private static let world = simd_quatf(angle: -.pi / 2, axis: [1, 0, 0])
 
@@ -163,16 +199,20 @@ final class ModelStage {
         }
     }
 
-    /// Points the scene's camera where `camera` says.
+    /// Points the scene's camera where `camera` says, without allocating a throwaway Entity per frame.
     func aim(duration: TimeInterval = 0) {
-        func world(_ p: SIMD3<Float>) -> SIMD3<Float> { Self.world.act(p) * 0.001 }
-        let goal = Entity()
-        goal.look(at: world(camera.target), from: world(camera.position), relativeTo: nil)
+        let interval = PerfSignpost.begin("ModelAim")
+        defer { PerfSignpost.end("ModelAim", interval) }
+        let rx = Self.world.act(camera.right)
+        let ry = Self.world.act(camera.up)
+        let rz = Self.world.act(camera.back)
+        let rotation = simd_quatf(simd_float3x3(columns: (rx, ry, rz)))
+        let targetTransform = Transform(rotation: rotation, translation: Self.world.act(camera.position) * 0.001)
         eye.camera.fieldOfViewInDegrees = OrbitCamera.fieldOfView * 180 / .pi
         eye.camera.fieldOfViewOrientation = .vertical
         eye.camera.near = max(0.0005, (camera.distance - camera.reach * 3) * 0.001)
         eye.camera.far = (camera.distance + camera.reach * 8) * 0.001
-        move(eye, to: goal.transform, duration: duration)
+        move(eye, to: targetTransform, duration: duration)
     }
 
     private func move(_ entity: Entity, to transform: Transform, duration: TimeInterval) {
@@ -185,47 +225,74 @@ final class ModelStage {
     }
 
     func paint(_ looks: [ModelParts.Look?], dark: Bool) {
-        let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
-        func material(_ color: Color, metallic: Float = 0, opacity: Float? = nil) -> PhysicallyBasedMaterial {
-            var result = PhysicallyBasedMaterial()
-            result.baseColor = .init(tint: UIColor(color).resolvedColor(with: traits))
-            result.roughness = 0.6
-            result.metallic = .init(floatLiteral: metallic)
-            if let opacity {
-                result.blending = .transparent(opacity: .init(floatLiteral: opacity))
-                // Highlights ignore the opacity and would wash a faint piece out to white.
-                result.specular = 0.0
-                result.roughness = 1.0
+        let interval = PerfSignpost.begin("ModelPaint")
+        defer { PerfSignpost.end("ModelPaint", interval) }
+        let schemeChanged = lastDark != dark
+        if !schemeChanged, let previous = lastLooks, previous == looks { return }
+        let palette: (dark: Bool, printed: PhysicallyBasedMaterial, bought: PhysicallyBasedMaterial,
+                      reference: PhysicallyBasedMaterial, focus: PhysicallyBasedMaterial,
+                      waiting: PhysicallyBasedMaterial, faded: PhysicallyBasedMaterial)
+        if let cached = materialCache, cached.dark == dark {
+            palette = cached
+        } else {
+            let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+            func material(_ color: Color, metallic: Float = 0, opacity: Float? = nil) -> PhysicallyBasedMaterial {
+                var result = PhysicallyBasedMaterial()
+                result.baseColor = .init(tint: UIColor(color).resolvedColor(with: traits))
+                result.roughness = 0.6
+                result.metallic = .init(floatLiteral: metallic)
+                if let opacity {
+                    result.blending = .transparent(opacity: .init(floatLiteral: opacity))
+                    // Highlights ignore the opacity and would wash a faint piece out to white.
+                    result.specular = 0.0
+                    result.roughness = 1.0
+                }
+                return result
             }
-            return result
+            palette = (
+                dark: dark,
+                printed: material(Palette.modelPrinted),
+                bought: material(Palette.modelBought, metallic: 0.4),
+                reference: material(Palette.modelReference),
+                focus: material(Palette.modelFocus),
+                waiting: material(Palette.modelWaiting, opacity: 0.35),
+                faded: material(Palette.modelWaiting, opacity: 0.12)
+            )
+            materialCache = palette
         }
-        let printed = material(Palette.modelPrinted), bought = material(Palette.modelBought, metallic: 0.4)
-        let reference = material(Palette.modelReference), focus = material(Palette.action)
-        let waiting = material(Palette.modelWaiting, opacity: 0.35), faded = material(Palette.modelWaiting, opacity: 0.12)
         for (i, entity) in pieces.enumerated() {
             guard let entity else { continue }
+            if !schemeChanged, let previous = lastLooks, previous.indices.contains(i), previous[i] == looks[i] {
+                continue
+            }
             entity.isEnabled = looks[i] != nil
             switch looks[i] {
             case .solid:
                 switch loaded.bundle.pieces[i].kind {
-                case .printed: entity.model?.materials = [printed]
-                case .bought: entity.model?.materials = [bought]
-                case .reference: entity.model?.materials = [reference]
+                case .printed: entity.model?.materials = [palette.printed]
+                case .bought: entity.model?.materials = [palette.bought]
+                case .reference: entity.model?.materials = [palette.reference]
                 }
-            case .waiting: entity.model?.materials = [waiting]
-            case .focus: entity.model?.materials = [focus]
-            case .faded: entity.model?.materials = [faded]
+            case .waiting: entity.model?.materials = [palette.waiting]
+            case .focus: entity.model?.materials = [palette.focus]
+            case .faded: entity.model?.materials = [palette.faded]
             case nil: break
             }
         }
+        lastLooks = looks
+        lastDark = dark
     }
 
     /// The piece under a point of the view. What's pointed out wins over the faint pieces in front of it.
     func piece(at point: CGPoint, looks: [ModelParts.Look?], exploded: Bool) -> Int? {
+        let interval = PerfSignpost.begin("ModelRaycast")
+        defer { PerfSignpost.end("ModelRaycast", interval) }
         guard size.width > 0, size.height > 0 else { return nil }
         let ray = camera.ray(x: Float(point.x / size.width) * 2 - 1, y: 1 - Float(point.y / size.height) * 2,
                              aspect: Float(size.width / size.height))
-        return loaded.bundle.hit(ray, exploded: exploded) { looks[$0] == .focus }
-            ?? loaded.bundle.hit(ray, exploded: exploded) { looks[$0] != nil }
+        if looks.contains(.focus), let focused = loaded.bundle.hit(ray, exploded: exploded, shown: { looks[$0] == .focus }) {
+            return focused
+        }
+        return loaded.bundle.hit(ray, exploded: exploded) { looks[$0] != nil }
     }
 }

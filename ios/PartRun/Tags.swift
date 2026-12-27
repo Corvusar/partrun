@@ -22,19 +22,31 @@ struct TagsRow: View {
     @State private var editing = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.tight) {
-            LabeledContent("inventory.tags") {
-                Group {
-                    if part.tagNames.isEmpty { Text("tags.none") }
-                    else { Text(verbatim: part.tagNames.joined(separator: ", ")) }
+        Button { editing = true } label: {
+            LabeledContent {
+                HStack(spacing: 6) {
+                    if part.tagNames.isEmpty {
+                        Text("tags.add")
+                            .foregroundStyle(Palette.action)
+                    } else {
+                        Text(verbatim: part.tagNames.joined(separator: ", "))
+                            .foregroundStyle(Palette.secondary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Palette.secondary)
+                        .accessibilityHidden(true)
                 }
-                .foregroundStyle(Palette.secondary)
+            } label: {
+                Label("inventory.tags", systemImage: "tag")
+                    .foregroundStyle(Palette.text)
             }
-            RowActions {
-                Button(part.tagNames.isEmpty ? LocalizedStringKey("tags.add") : "tags.edit") { editing = true }
-                    .accessibilityIdentifier("editTags")
-            }
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("editTags")
         .sheet(isPresented: $editing) { TagEditor(model: model, part: part) }
     }
 }
@@ -97,7 +109,7 @@ private struct TagEditor: View {
                     .listRowBackground(Palette.surface)
                 }
             }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle("inventory.tags")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

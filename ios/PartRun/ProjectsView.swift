@@ -146,9 +146,26 @@ private struct ProjectRow: View {
     /// Nil on a server from before build plans.
     let printed: Workshop.Count?
 
+    /// Counts BOM lines uniformly (bought and printed lines are disjoint).
+    private var totalLines: Int { project.parts.count }
+    private var doneLines: Int { max(0, totalLines - project.open - project.unprinted) }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.tight) {
-            Text(project.name).font(.headline).foregroundStyle(Palette.text)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(project.name).font(.headline).foregroundStyle(Palette.text)
+                Spacer(minLength: Space.tight)
+                if !project.parts.isEmpty, project.open == 0, project.unprinted == 0 {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.done)
+                        .accessibilityHidden(true)
+                }
+            }
+            if totalLines > 0 {
+                ProgressCapsule(completed: doneLines, total: totalLines, height: 6)
+                    .accessibilityHidden(true)
+            }
             if project.open > 0 {
                 Text("projects.open \(project.open) \(project.bought)").font(.subheadline).foregroundStyle(Palette.secondary)
             }
@@ -187,6 +204,7 @@ private struct ProjectDetail: View {
     @State private var exporting = false
     @State private var exportFailed = false
     @State private var installing = false
+    @State private var showingCost = false
     @State private var renaming: Project?
     @State private var deleting: Project?
 
@@ -238,6 +256,9 @@ private struct ProjectDetail: View {
         .onChange(of: page) { failure = nil }
         .toolbar {
             Menu {
+                if showsPrices, model.takesPrices, !project.parts.isEmpty {
+                    Button { showingCost = true } label: { Label("cost.viewBreakdown", systemImage: "banknote") }
+                }
                 Button { exporting = true } label: { Label("bom.export", systemImage: "square.and.arrow.up") }
                     .disabled(project.parts.isEmpty)
                 if !project.fittings.isEmpty {
@@ -253,6 +274,7 @@ private struct ProjectDetail: View {
                 Label("common.more", systemImage: "ellipsis.circle")
             }
         }
+        .navigationDestination(isPresented: $showingCost) { CostView(model: model, projectID: project.id) }
         .projectEditing(model: model, renaming: $renaming, deleting: $deleting, deleted: deleted)
         .sheet(isPresented: $adding) { BOMEditor(model: model, project: project) }
         .sheet(isPresented: $installing) {
@@ -287,7 +309,8 @@ private struct ProjectDetail: View {
         PendingChanges(model: model)
         if showsPrices, model.takesPrices {
             let cost = ProjectCost(project)
-            if cost.counted > 0 {
+            // Only claim top-of-screen space once at least one part has a price or payment.
+            if cost.priced > 0 {
                 Section {
                     NavigationLink { CostView(model: model, projectID: project.id) } label: { CostRow(cost: cost) }
                 }
@@ -389,9 +412,9 @@ struct PendingChanges: View {
     let model: AppModel
 
     var body: some View {
-        if !model.state.refused.isEmpty {
+        if !model.refusedPurchases.isEmpty {
             Section {
-                ForEach(model.state.refused) { purchase in
+                ForEach(model.refusedPurchases) { purchase in
                     VStack(alignment: .leading, spacing: Space.tight) {
                         Text("undo.recorded \(purchase.quantity) \(purchase.code ?? purchase.partID)").font(.headline)
                         RowActions {
@@ -416,7 +439,7 @@ private struct PendingEdits: View {
     @State private var newName = ""
 
     var body: some View {
-        if let first = model.state.edits?.first {
+        if let first = model.pendingEdits.first {
             Section {
                 if first.rejected {
                     ErrorLabel(message: "ledger.conflict")
@@ -437,7 +460,7 @@ private struct PendingEdits: View {
                         Button("ledger.discard", role: .destructive) { model.resolveConflict(reapply: false) }
                     }
                 } else {
-                    Label("ledger.pending \(model.state.edits?.count ?? 0)", systemImage: "iphone")
+                    Label("ledger.pending \(model.pendingEdits.count)", systemImage: "iphone")
                         .foregroundStyle(Palette.attention)
                 }
             }

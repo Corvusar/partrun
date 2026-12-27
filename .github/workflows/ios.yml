@@ -56,7 +56,7 @@ jobs:
         include:
           - part: inventory
             device: iPhone 17
-            tests: testUseStockAndInventory testTagsAndPrices testInstallAndPutBack testStockFirstAndBorrow testBuildPrintAndAssemble testPrintedPartsWithoutAPlan testBuildModel testStorage
+            tests: testUseStockAndInventory testTagsAndPrices testInstallAndPutBack testStockFirstAndBorrow testBuildPrintAndAssemble testPrintedPartsWithoutAPlan testBuildModel testStorage testModelsOfTwoAccounts
           - part: iphone-17
             device: iPhone 17
             tests: testScreensInLight testScreensWithLargeText
@@ -143,7 +143,14 @@ jobs:
           done
           # Smaller copies are enough to judge a layout.
           find out/shots -name '*.png' -exec sips -Z 1000 {} \; >/dev/null || true
-          tail -100 "$RUNNER_TEMP/server.log" > out/server.log || true
+          # GitHub refuses files over 100 MB, and one refused recording loses every result.
+          find out/shots -name '*.mp4' | while read -r video; do
+            if avconvert --source "$video" --output "$video.small.mp4" --preset Preset640x480 </dev/null >/dev/null; then
+              mv "$video.small.mp4" "$video"
+            fi
+          done
+          find out/shots -size +90M -print -delete
+          tail -1000 "$RUNNER_TEMP/server.log" > out/server.log || true
           tail -100 "$RUNNER_TEMP/slow.log" > out/slow.log || true
       - uses: actions/upload-artifact@v4
         if: always()

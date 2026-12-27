@@ -47,7 +47,7 @@ struct InstallSheet: View {
                 .listRowBackground(Palette.surface)
                 if let failure { ErrorLabel(message: failure) }
             }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle("install.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -11,23 +11,8 @@ import SwiftUI
 
 extension AppModel {
     /// A server from before prices or tags refuses them, so the app doesn't offer them.
-    var takesPrices: Bool { state.workspace.features?.contains("prices") == true }
-    var takesTags: Bool { state.workspace.features?.contains("tags") == true }
-
-    /// Currencies this account already uses, to offer first.
-    var currencies: [String] {
-        let used = parts.flatMap { status in
-            [status.part.price?.currency].compactMap { $0 } + (status.part.lots ?? []).compactMap(\.currency)
-        }
-        return Set(used).sorted()
-    }
-
-    /// Every tag in use, once, whatever its capitals.
-    var tags: [String] {
-        var seen = Set<String>()
-        return parts.flatMap(\.part.tagNames).filter { seen.insert($0.lowercased()).inserted }
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-    }
+    var takesPrices: Bool { features.contains("prices") }
+    var takesTags: Bool { features.contains("tags") }
 }
 
 /// An amount as it's being typed. Nothing typed means nobody said, which is always fine.
@@ -73,6 +58,20 @@ struct AmountField: View {
     }
 }
 
+private enum CurrencyCatalog {
+    static let names: [String: String] = {
+        var map: [String: String] = [:]
+        for code in Locale.commonISOCurrencyCodes {
+            map[code] = [code, Locale.current.localizedString(forCurrencyCode: code)].compactMap { $0 }.joined(separator: " · ")
+        }
+        return map
+    }()
+
+    static func name(_ code: String) -> String {
+        names[code] ?? [code, Locale.current.localizedString(forCurrencyCode: code)].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
 /// Shows the code alone, and the names in the menu. The ones in use come first.
 struct CurrencyMenu: View {
     @Binding var selection: String
@@ -83,10 +82,10 @@ struct CurrencyMenu: View {
         let top = first.enumerated().filter { first.firstIndex(of: $0.element) == $0.offset }.map(\.element)
         Menu {
             Picker("price.currency", selection: $selection) {
-                Section { ForEach(top, id: \.self) { Text(verbatim: name($0)).tag($0) } }
+                Section { ForEach(top, id: \.self) { Text(verbatim: CurrencyCatalog.name($0)).tag($0) } }
                 Section {
                     ForEach(Locale.commonISOCurrencyCodes.filter { !top.contains($0) }, id: \.self) {
-                        Text(verbatim: name($0)).tag($0)
+                        Text(verbatim: CurrencyCatalog.name($0)).tag($0)
                     }
                 }
             }
@@ -100,16 +99,12 @@ struct CurrencyMenu: View {
             .contentShape(.rect)
         }
         .accessibilityLabel(Text("price.currency"))
-        .accessibilityValue(Text(verbatim: name(selection)))
+        .accessibilityValue(Text(verbatim: CurrencyCatalog.name(selection)))
         .accessibilityIdentifier("price.currency")
-    }
-
-    private func name(_ code: String) -> String {
-        [code, Locale.current.localizedString(forCurrencyCode: code)].compactMap { $0 }.joined(separator: " · ")
     }
 }
 
-/// A part's estimate: how much, who looked it up and when, and the page it came from.
+/// A part's estimate: single tappable row that opens the editor, with optional source link.
 struct EstimateRow: View {
     let model: AppModel
     let part: Part
@@ -117,31 +112,49 @@ struct EstimateRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.tight) {
-            LabeledContent("price.estimate") {
-                Group {
-                    if let price = part.price, let value = price.value {
-                        Text("price.each \(Money.format(value, price.currency))")
-                    } else {
-                        Text("price.none")
+            Button { editing = true } label: {
+                LabeledContent {
+                    HStack(spacing: 6) {
+                        if let price = part.price, let value = price.value {
+                            Text("price.each \(Money.format(value, price.currency))")
+                                .foregroundStyle(Palette.text)
+                        } else {
+                            Text("price.add")
+                                .foregroundStyle(Palette.action)
+                        }
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Palette.secondary)
+                            .accessibilityHidden(true)
+                    }
+                } label: {
+                    Label("price.estimate", systemImage: "banknote")
+                        .foregroundStyle(Palette.text)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("editPrice")
+            if let price = part.price {
+                HStack(spacing: Space.row) {
+                    if let date = price.date {
+                        let day = date.formatted(date: .abbreviated, time: .omitted)
+                        if price.stale() {
+                            Label("price.stale \(day)", systemImage: "clock").labelStyle(.inline)
+                                .font(.footnote).foregroundStyle(Palette.attention)
+                        } else if let author = price.by {
+                            Text("price.checkedBy \(author) \(day)").font(.footnote).foregroundStyle(Palette.secondary)
+                        } else {
+                            Text("price.checked \(day)").font(.footnote).foregroundStyle(Palette.secondary)
+                        }
+                    }
+                    if let link = price.link {
+                        Link("price.open", destination: link)
+                            .font(.footnote.weight(.semibold))
+                            .frame(minHeight: Space.touch)
+                            .contentShape(.rect)
                     }
                 }
-                .foregroundStyle(Palette.secondary)
-            }
-            if let price = part.price, let date = price.date {
-                let day = date.formatted(date: .abbreviated, time: .omitted)
-                if price.stale() {
-                    Label("price.stale \(day)", systemImage: "clock").labelStyle(.inline)
-                        .font(.footnote).foregroundStyle(Palette.attention)
-                } else if let author = price.by {
-                    Text("price.checkedBy \(author) \(day)").font(.footnote).foregroundStyle(Palette.secondary)
-                } else {
-                    Text("price.checked \(day)").font(.footnote).foregroundStyle(Palette.secondary)
-                }
-            }
-            RowActions {
-                Button(part.price == nil ? LocalizedStringKey("price.add") : "price.edit") { editing = true }
-                    .accessibilityIdentifier("editPrice")
-                if let link = part.price?.link { Link("price.open", destination: link) }
             }
         }
         .sheet(isPresented: $editing) { PriceEditor(model: model, part: part) }
@@ -191,7 +204,7 @@ private struct PriceEditor: View {
                         .listRowBackground(Palette.surface)
                 }
             }
-            .screenBackground()
+            .sheetBackground()
             .navigationTitle("price.estimate")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -1,6 +1,24 @@
 import Foundation
+#if DEBUG
+import OSLog
+#endif
 import Security
 import SQLite3
+
+/// TEMPORARY BENCHMARK HARNESS — remove after empirical A/B report.
+/// No telemetry or signposts exist in Release builds.
+enum PerfSignpost {
+    #if DEBUG
+    private static let signposter = OSSignposter(subsystem: "com.corvusar.partrun", category: "Performance")
+    typealias Token = OSSignpostIntervalState
+    static func begin(_ name: StaticString) -> Token { signposter.beginInterval(name) }
+    static func end(_ name: StaticString, _ token: Token) { signposter.endInterval(name, token) }
+    #else
+    typealias Token = Void
+    @inline(__always) static func begin(_ name: StaticString) -> Token { () }
+    @inline(__always) static func end(_ name: StaticString, _ token: Token) {}
+    #endif
+}
 
 enum SessionVault {
     private static var query: [String: Any] {
@@ -42,8 +60,12 @@ enum SessionVault {
 }
 
 /// Single-row, atomic snapshots couple cached quantities to their outbox commands.
-final class OfflineDatabase {
+/// All SQLite calls run on a dedicated serial queue. User mutations write immediately, and `synchronous = FULL`
+/// puts each one on disk before it returns, so a recorded purchase survives power loss as well as a force quit.
+/// Background sync snapshots can persist off the main actor.
+final class OfflineDatabase: @unchecked Sendable {
     private let db: OpaquePointer
+    private let queue = DispatchQueue(label: "PartRun.Storage", qos: .userInitiated)
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     init() throws {
@@ -60,28 +82,55 @@ final class OfflineDatabase {
             if let pointer { sqlite3_close(pointer) }
             throw PartRunError.storage
         }
-        guard sqlite3_exec(pointer, "CREATE TABLE IF NOT EXISTS state (id TEXT PRIMARY KEY, body BLOB NOT NULL)", nil, nil, nil) == SQLITE_OK else {
+        guard sqlite3_exec(pointer, """
+            PRAGMA journal_mode = WAL;
+            PRAGMA synchronous = FULL;
+            CREATE TABLE IF NOT EXISTS state (id TEXT PRIMARY KEY, body BLOB NOT NULL);
+            """, nil, nil, nil) == SQLITE_OK else {
             sqlite3_close(pointer)
             throw PartRunError.storage
         }
         db = pointer
     }
 
-    deinit { sqlite3_close(db) }
-
-    func load(_ key: String) throws -> OfflineState {
-        let statement = try prepare("SELECT body FROM state WHERE id = ?", key: key)
-        defer { sqlite3_finalize(statement) }
-        let result = sqlite3_step(statement)
-        if result == SQLITE_DONE { return OfflineState() }
-        guard result == SQLITE_ROW, let bytes = sqlite3_column_blob(statement, 0) else {
-            throw PartRunError.storage
-        }
-        let data = Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, 0)))
-        return try JSONDecoder().decode(OfflineState.self, from: data)
+    deinit {
+        let pointer = db
+        queue.sync { sqlite3_close(pointer) }
     }
 
+    func load(_ key: String) throws -> OfflineState {
+        try queue.sync {
+            let interval = PerfSignpost.begin("DatabaseLoad")
+            defer { PerfSignpost.end("DatabaseLoad", interval) }
+            let statement = try prepare("SELECT body FROM state WHERE id = ?", key: key)
+            defer { sqlite3_finalize(statement) }
+            let result = sqlite3_step(statement)
+            if result == SQLITE_DONE { return OfflineState() }
+            guard result == SQLITE_ROW, let bytes = sqlite3_column_blob(statement, 0) else {
+                throw PartRunError.storage
+            }
+            let data = Data(bytes: bytes, count: Int(sqlite3_column_bytes(statement, 0)))
+            return try JSONDecoder().decode(OfflineState.self, from: data)
+        }
+    }
+
+    /// Durable synchronous write for purchases and user edits (survives a force quit or power loss).
     func save(_ state: OfflineState, key: String) throws {
+        try queue.sync {
+            try writeSync(state, key: key)
+        }
+    }
+
+    /// Off-main-thread write for background sync snapshots and non-critical cache updates.
+    func saveInBackground(_ state: OfflineState, key: String) {
+        queue.async { [weak self] in
+            try? self?.writeSync(state, key: key)
+        }
+    }
+
+    private func writeSync(_ state: OfflineState, key: String) throws {
+        let interval = PerfSignpost.begin("DatabaseSave")
+        defer { PerfSignpost.end("DatabaseSave", interval) }
         let data = try JSONEncoder().encode(state)
         let statement = try prepare(
             "INSERT INTO state (id, body) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body", key: key
@@ -95,19 +144,23 @@ final class OfflineDatabase {
 
     /// Moves an account's cache to its new key unless that key already has one.
     func adopt(account: String, as key: String) throws {
-        let statement = try prepare("""
-            UPDATE OR IGNORE state SET id = ?1 WHERE rowid =
-            (SELECT rowid FROM state WHERE id <> ?1 AND substr(id, instr(id, '|') + 1) = ?2 LIMIT 1)
-            """, key: key)
-        defer { sqlite3_finalize(statement) }
-        guard sqlite3_bind_text(statement, 2, account, -1, transient) == SQLITE_OK,
-              sqlite3_step(statement) == SQLITE_DONE else { throw PartRunError.storage }
+        try queue.sync {
+            let statement = try prepare("""
+                UPDATE OR IGNORE state SET id = ?1 WHERE rowid =
+                (SELECT rowid FROM state WHERE id <> ?1 AND substr(id, instr(id, '|') + 1) = ?2 LIMIT 1)
+                """, key: key)
+            defer { sqlite3_finalize(statement) }
+            guard sqlite3_bind_text(statement, 2, account, -1, transient) == SQLITE_OK,
+                  sqlite3_step(statement) == SQLITE_DONE else { throw PartRunError.storage }
+        }
     }
 
     func clear(_ key: String) throws {
-        let statement = try prepare("DELETE FROM state WHERE id = ?", key: key)
-        defer { sqlite3_finalize(statement) }
-        guard sqlite3_step(statement) == SQLITE_DONE else { throw PartRunError.storage }
+        try queue.sync {
+            let statement = try prepare("DELETE FROM state WHERE id = ?", key: key)
+            defer { sqlite3_finalize(statement) }
+            guard sqlite3_step(statement) == SQLITE_DONE else { throw PartRunError.storage }
+        }
     }
 
     private func prepare(_ sql: String, key: String) throws -> OpaquePointer {

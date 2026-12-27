@@ -28,12 +28,26 @@ struct StoredModel: Identifiable, Equatable {
 
 extension AppModel {
     /// Older servers keep every model and can't delete one.
-    var takesStorage: Bool { state.workspace.features?.contains("storage") == true }
+    var takesStorage: Bool { features.contains("storage") }
+
+    /// The models this account's projects use.
+    var currentModels: Set<String> { Set(builds.compactMap(\.model?.sha256)) }
 
     /// Models the engineer deleted from this iPhone, and whether the server has heard. They download again only when opened.
-    private var droppedModels: [String: Bool] {
-        get { UserDefaults.standard.dictionary(forKey: "droppedModels") as? [String: Bool] ?? [:] }
-        set { UserDefaults.standard.set(newValue, forKey: "droppedModels") }
+    private func droppedModels(_ account: String) -> [String: Bool] {
+        UserDefaults.standard.dictionary(forKey: "droppedModels." + account) as? [String: Bool] ?? [:]
+    }
+
+    private func setDropped(_ sha: String, _ told: Bool?, account: String) {
+        var dropped = droppedModels(account)
+        dropped[sha] = told
+        UserDefaults.standard.set(dropped, forKey: "droppedModels." + account)
+    }
+
+    private func listModels() async {
+        guard let account = session?.accountID else { return }
+        let found = await ModelFiles.saved(account, current: currentModels)
+        if session?.accountID == account { savedModels = found }
     }
 
     var storedModels: [StoredModel] {
@@ -46,8 +60,9 @@ extension AppModel {
 
     /// Saves every model on this iPhone, and tells the server which ones are here. Only those may make room there.
     func keepModels() async {
-        savedModels = await ModelFiles.saved()
+        await listModels()
         guard takesStorage, !keepingModels, let session, let api = try? API(session.endpoint.absoluteString) else { return }
+        let account = session.accountID
         keepingModels = true
         defer { keepingModels = false }
         for build in builds {
@@ -57,17 +72,19 @@ extension AppModel {
             do {
                 if savedModels[sha] != nil {
                     if item.kept != true { try await api.keep(model: sha, project: build.projectID, true, token: session.token) }
-                } else if let told = droppedModels[sha] {
+                } else if let told = droppedModels(account)[sha] {
                     if !told {
                         try await api.keep(model: sha, project: build.projectID, false, token: session.token)
-                        droppedModels[sha] = true
+                        setDropped(sha, true, account: account)
                     }
                 } else if item.stored == true {
                     let data = try await api.model(project: build.projectID, token: session.token, quietly: true)
                     // Replaced since the last sync. The next one brings the new hash.
                     guard ModelFiles.matches(data, sha) else { continue }
-                    try await ModelFiles.save(data, as: sha, keeping: Set(builds.compactMap(\.model?.sha256)))
-                    savedModels = await ModelFiles.saved()
+                    // Signed out while it downloaded: saving would clean up against an empty list.
+                    guard self.session?.token == session.token else { return }
+                    try await ModelFiles.save(data, as: sha, account: account, keeping: currentModels)
+                    await listModels()
                     try await api.keep(model: sha, project: build.projectID, true, token: session.token)
                 }
             } catch is URLError {
@@ -81,12 +98,12 @@ extension AppModel {
 
     /// Opening a deleted model brings it back.
     func modelOpened(_ sha: String) {
-        droppedModels[sha] = nil
+        if let session { setDropped(sha, nil, account: session.accountID) }
         Task { await keepModels() }
     }
 
     func loadStorage() async -> LocalizedStringResource? {
-        savedModels = await ModelFiles.saved()
+        await listModels()
         guard let session, let api = try? API(session.endpoint.absoluteString) else { return "error.session" }
         do {
             storage = try await api.storage(token: session.token)
@@ -110,9 +127,10 @@ extension AppModel {
     }
 
     func deleteFromPhone(_ shas: [String]) async {
-        for sha in shas { droppedModels[sha] = false }
+        guard let account = session?.accountID else { return }
+        for sha in shas { setDropped(sha, false, account: account) }
         if let loadedModel, shas.contains(loadedModel.sha) { self.loadedModel = nil }
-        await ModelFiles.delete(shas)
+        await ModelFiles.delete(shas, account: account)
         // Tells the server, so it no longer counts on the copy that was here.
         await keepModels()
     }
