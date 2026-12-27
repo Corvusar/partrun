@@ -17,6 +17,8 @@ enum Palette {
     static let modelBought = Color("ModelBought")
     static let modelReference = Color("ModelReference")
     static let modelWaiting = Color("ModelWaiting")
+    /// The action color is pale in dark mode and looks white on a lit solid.
+    static let modelFocus = Color("ModelFocus")
 }
 
 enum Space {
