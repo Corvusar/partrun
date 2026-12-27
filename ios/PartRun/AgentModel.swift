@@ -59,8 +59,6 @@ enum PhotoStore {
     }
 
     static func save(_ image: UIImage) -> String? {
-        let interval = PerfSignpost.begin("PhotoSave")
-        defer { PerfSignpost.end("PhotoSave", interval) }
         guard let directory, let data = jpeg(image) else { return nil }
         let name = UUID().uuidString + ".jpg"
         do {

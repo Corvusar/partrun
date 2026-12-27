@@ -1,24 +1,6 @@
 import Foundation
-#if DEBUG
-import OSLog
-#endif
 import Security
 import SQLite3
-
-/// TEMPORARY BENCHMARK HARNESS — remove after empirical A/B report.
-/// No telemetry or signposts exist in Release builds.
-enum PerfSignpost {
-    #if DEBUG
-    private static let signposter = OSSignposter(subsystem: "com.corvusar.partrun", category: "Performance")
-    typealias Token = OSSignpostIntervalState
-    static func begin(_ name: StaticString) -> Token { signposter.beginInterval(name) }
-    static func end(_ name: StaticString, _ token: Token) { signposter.endInterval(name, token) }
-    #else
-    typealias Token = Void
-    @inline(__always) static func begin(_ name: StaticString) -> Token { () }
-    @inline(__always) static func end(_ name: StaticString, _ token: Token) {}
-    #endif
-}
 
 enum SessionVault {
     private static var query: [String: Any] {
@@ -100,8 +82,6 @@ final class OfflineDatabase: @unchecked Sendable {
 
     func load(_ key: String) throws -> OfflineState {
         try queue.sync {
-            let interval = PerfSignpost.begin("DatabaseLoad")
-            defer { PerfSignpost.end("DatabaseLoad", interval) }
             let statement = try prepare("SELECT body FROM state WHERE id = ?", key: key)
             defer { sqlite3_finalize(statement) }
             let result = sqlite3_step(statement)
@@ -129,8 +109,6 @@ final class OfflineDatabase: @unchecked Sendable {
     }
 
     private func writeSync(_ state: OfflineState, key: String) throws {
-        let interval = PerfSignpost.begin("DatabaseSave")
-        defer { PerfSignpost.end("DatabaseSave", interval) }
         let data = try JSONEncoder().encode(state)
         let statement = try prepare(
             "INSERT INTO state (id, body) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body", key: key
