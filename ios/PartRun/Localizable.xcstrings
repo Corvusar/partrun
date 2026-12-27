@@ -7244,7 +7244,18 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone or network made its new accounts for today. Try again tomorrow, or use your recovery key."
+            "value": "This iPhone made its new accounts for today. Try again tomorrow, or use your recovery key."
+          }
+        }
+      }
+    },
+    "error.signupsFull": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server took all the new accounts it can today. Try again tomorrow."
           }
         }
       }
