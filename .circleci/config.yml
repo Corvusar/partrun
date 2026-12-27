@@ -23,10 +23,10 @@ jobs:
       - checkout
       - run: git rev-parse --show-object-format HEAD
 
-  # iPhone 17 on iOS 27.0, for bugs seen only there. The test step always succeeds, so the results are saved.
+  # iPhone 17 on iOS 27.3. The test step always succeeds, so the results are saved.
   ios-27:
     macos:
-      xcode: 27.0.0
+      xcode: 27.3.0
     resource_class: m4pro.medium
     environment:
       DATABASE_URL: postgresql://localhost/partrun_test_ui
@@ -58,7 +58,7 @@ jobs:
           no_output_timeout: 12m
           command: |
             curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://localhost:18771/health
-            id=$(xcrun simctl create PartRun "iPhone 17" com.apple.CoreSimulator.SimRuntime.iOS-27-0)
+            id=$(xcrun simctl create PartRun "iPhone 17" com.apple.CoreSimulator.SimRuntime.iOS-27-3)
             echo "export SIMULATOR=$id" >> "$BASH_ENV"
             tools/ios.sh build-tests "platform=iOS Simulator,id=$id" 2>&1 | tee out/build.log
       - run:
