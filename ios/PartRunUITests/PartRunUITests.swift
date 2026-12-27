@@ -1075,16 +1075,6 @@ final class PartRunUITests: XCTestCase {
             "steps": []]])
         try await fixture.upload("cart", to: cart)
         signIn(key)
-        func openStorage() {
-            tab("Settings").tap()
-            // Settings stays where it was left.
-            if app.navigationBars["Storage"].waitForExistence(timeout: 2) { return }
-            let row = app.buttons["Storage"].firstMatch
-            _ = row.waitForExistence(timeout: 10)
-            for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
-            row.tap()
-            XCTAssertTrue(app.navigationBars["Storage"].waitForExistence(timeout: 5))
-        }
         func row(_ start: String) -> XCUIElement {
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", start)).firstMatch
         }
@@ -1107,6 +1097,47 @@ final class PartRunUITests: XCTestCase {
         tapFront("Delete from this iPhone")
         XCTAssertTrue(app.buttons["Options for Cart"].waitForNonExistence(timeout: 10))
         capture("storage-empty")
+    }
+
+    /// Saving one account's model leaves the only copy of another's alone.
+    @MainActor
+    func testModelsOfTwoAccounts() async throws {
+        func account(_ project: String, padding: Int) async throws -> (Fixture, String) {
+            let fixture = try Fixture(app: app)
+            let key = try await fixture.account()
+            let id = UUID().uuidString
+            try await fixture.command("project", ["name": project], id: id)
+            let deck = UUID().uuidString.lowercased()
+            try await fixture.command("addLine", ["projectID": id, "quantity": "1", "part": [
+                "name": "Deck", "code": "Cart-Deck", "category": "printed"]], id: deck)
+            try await fixture.command("setBuildPlan", ["projectID": id, "baseRevision": 0, "plan": [
+                "plates": [["id": "body", "name": "Body", "material": "PETG", "items": [["partID": deck, "quantity": 1]]]],
+                "steps": []]])
+            try await fixture.upload("cart", to: id, padding: padding)
+            return (fixture, key)
+        }
+        func waitUntilKept(_ fixture: Fixture) async throws {
+            try await eventually(within: 30) {
+                let models = try await fixture.get("storage")["models"] as? [[String: Any]]
+                return models?.first?["kept"] as? Bool == true
+            }
+        }
+        let (first, firstKey) = try await account("Cart", padding: 0)
+        let (second, secondKey) = try await account("Trolley", padding: 4)
+        signIn(firstKey)
+        try await waitUntilKept(first)
+        signOut()
+        signIn(secondKey)
+        try await waitUntilKept(second)
+        signOut()
+        // Nothing can bring the first account's model back now.
+        try await first.dropModels()
+        signIn(firstKey)
+        openStorage()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Only on this iPhone"))
+            .firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Options for Cart"].exists)
+        capture("storage-two-accounts")
     }
 
     /// The made-up cart in cart.prm: opened from its project, by name, by touch and from a step.
@@ -1392,6 +1423,17 @@ final class PartRunUITests: XCTestCase {
             .last { $0.isHittable }?.tap()
     }
 
+    private func openStorage() {
+        tab("Settings").tap()
+        // Settings stays where it was left.
+        if app.navigationBars["Storage"].waitForExistence(timeout: 2) { return }
+        let row = app.buttons["Storage"].firstMatch
+        _ = row.waitForExistence(timeout: 10)
+        for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(app.navigationBars["Storage"].waitForExistence(timeout: 5))
+    }
+
     private func signIn(_ key: String) {
         if !app.buttons["I have a recovery key"].waitForExistence(timeout: 5) { signOut() }
         recover(key: key)
@@ -1524,14 +1566,20 @@ private final class Fixture {
         return parts.first { $0["id"] as? String == part }?["requirements"] as? [[String: Any]] ?? []
     }
 
-    /// Uploads a model from the test bundle.
-    func upload(_ name: String, to project: String) async throws {
+    /// Drops the server's copy of every model.
+    func dropModels() async throws {
+        let (status, _) = try await call("DELETE", "storage/models", nil, token: token ?? "")
+        XCTAssertEqual(status, 204)
+    }
+
+    /// Uploads a model from the test bundle. `padding` bytes at the end change its hash and nothing else.
+    func upload(_ name: String, to project: String, padding: Int = 0) async throws {
         let file = try XCTUnwrap(Bundle(for: Fixture.self).url(forResource: name, withExtension: "prm"))
         var request = URLRequest(url: base.appending(path: "v1/projects/\(project.lowercased())/model"))
         request.httpMethod = "PUT"
         request.setValue("Bearer " + (token ?? ""), forHTTPHeaderField: "Authorization")
         request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-        let (_, response) = try await URLSession.shared.upload(for: request, from: Data(contentsOf: file))
+        let (_, response) = try await URLSession.shared.upload(for: request, from: Data(contentsOf: file) + Data(count: padding))
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
     }
 

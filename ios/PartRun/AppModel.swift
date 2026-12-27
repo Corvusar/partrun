@@ -567,6 +567,7 @@ final class AppModel {
             reminders?.disarm()
             self.session = nil
             storage = nil
+            savedModels = [:]
             state = OfflineState()
             connected = false
             error = nil
