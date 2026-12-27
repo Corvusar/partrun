@@ -23,7 +23,89 @@ jobs:
       - checkout
       - run: git rev-parse --show-object-format HEAD
 
+  # iPhone 17 on iOS 27.0, for bugs seen only there. The test step always succeeds, so the results are saved.
+  ios-27:
+    macos:
+      xcode: 27.0.0
+    resource_class: m4pro.medium
+    environment:
+      DATABASE_URL: postgresql://localhost/partrun_test_ui
+      PARTRUN_SAMPLE_DATA: "1"
+      PARTRUN_ACCOUNTS_PER_DEVICE: "1000"
+      PARTRUN_ACCOUNTS_PER_ADDRESS: "1000"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - checkout
+      - run:
+          name: Tools and disposable server
+          no_output_timeout: 6m
+          command: |
+            mkdir -p out
+            brew install -q xcodegen postgresql@17
+            export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
+            initdb -D /tmp/pg --auth=trust >/dev/null
+            pg_ctl -D /tmp/pg -l /tmp/pg.log -w start
+            createdb partrun_test_ui
+            python3 -m venv /tmp/venv
+            /tmp/venv/bin/pip install -q -r server/requirements.txt
+      - run:
+          name: Server
+          background: true
+          command: cd server && /tmp/venv/bin/python -m uvicorn main:app --port 18771 > /tmp/server.log 2>&1
+      - run:
+          name: Build the tests
+          no_output_timeout: 12m
+          command: |
+            curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://localhost:18771/health
+            id=$(xcrun simctl create PartRun "iPhone 17" com.apple.CoreSimulator.SimRuntime.iOS-27-0)
+            echo "export SIMULATOR=$id" >> "$BASH_ENV"
+            tools/ios.sh build-tests "platform=iOS Simulator,id=$id" 2>&1 | tee out/build.log
+      - run:
+          name: Simulator
+          no_output_timeout: 8m
+          command: |
+            xcrun simctl bootstatus "$SIMULATOR" -b
+            for _ in $(seq 20); do
+              load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+              echo "$(date +%T) load $load" | tee -a out/load.log
+              [ "$load" -ge 10 ] || break
+              sleep 12
+            done
+      - run:
+          name: Tests
+          no_output_timeout: 6m
+          command: |
+            export CI=true TEST_RUNNER_PARTRUN_SERVER=http://localhost:18771 TEST_RUNNER_PARTRUN_ROUNDS=12
+            T=PartRunUITests/PartRunUITests
+            limits="-test-timeouts-enabled YES -maximum-test-execution-time-allowance 420"
+            set +e
+            tools/ios.sh test "platform=iOS Simulator,id=$SIMULATOR" -only-testing:$T/testModelRepeats \
+              -only-testing:$T/testBuildModel -only-testing:$T/testKeyTyping $limits > out/light.log 2>&1
+            xcrun simctl ui "$SIMULATOR" appearance dark
+            TEST_RUNNER_PARTRUN_DARK=1 tools/ios.sh test "platform=iOS Simulator,id=$SIMULATOR" \
+              -only-testing:$T/testModelRepeats $limits > out/dark.log 2>&1
+            grep -hE "Test Case.*(passed|failed)|REPEAT|KEYPROBE|error:" out/light.log out/dark.log | cut -c1-300
+            exit 0
+      - run:
+          name: Screenshots
+          when: always
+          command: |
+            for result in .build/ios/test.*/PartRun.xcresult; do
+              [ -d "$result" ] || continue
+              xcrun xcresulttool export attachments --path "$result" --output-path "out/shots/$(basename "$(dirname "$result")")" || true
+            done
+            find out/shots -name '*.png' -exec sips -Z 1000 {} \; >/dev/null 2>&1 || true
+            tail -500 /tmp/server.log > out/server.log || true
+            zip -qr results.zip out
+      - store_artifacts:
+          path: results.zip
+
 workflows:
+  ios-27:
+    when:
+      equal: [ios-27, << pipeline.parameters.run >>]
+    jobs: [ios-27]
   probe:
     when:
       equal: [probe, << pipeline.parameters.run >>]

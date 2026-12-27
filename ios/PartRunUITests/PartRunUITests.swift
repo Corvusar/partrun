@@ -1177,6 +1177,73 @@ final class PartRunUITests: XCTestCase {
         capture("storage-two-accounts")
     }
 
+    /// Test branch only: opens the parts list and chooses a part again and again, and reports instead of stopping.
+    @MainActor
+    func testModelRepeats() async throws {
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+        let cart = UUID().uuidString
+        try await fixture.command("project", ["name": "Cart"], id: cart)
+        var ids: [String: String] = [:]
+        for (code, name, count) in [("Cart-Deck", "Deck", 1), ("Cart-Cover", "Cover", 1), ("Cart-Wheel", "Wheel", 4),
+                                    ("Cart-Bracket", "Bracket", 2)] {
+            let id = UUID().uuidString.lowercased()
+            ids[name] = id
+            try await fixture.command("addLine", ["projectID": cart, "quantity": String(count),
+                                                  "part": ["name": name, "code": code, "category": "printed"]], id: id)
+        }
+        let deck = try XCTUnwrap(ids["Deck"]), wheel = try XCTUnwrap(ids["Wheel"]), cover = try XCTUnwrap(ids["Cover"])
+        try await fixture.command("setBuildPlan", ["projectID": cart, "baseRevision": 0, "plan": [
+            "plates": [["id": "wheels", "name": "Wheels", "material": "TPU 95A", "items": [["partID": wheel, "quantity": 4]]],
+                       ["id": "body", "name": "Body", "material": "PETG",
+                        "items": [["partID": deck, "quantity": 1], ["partID": cover, "quantity": 1]]]],
+            "steps": [["id": "roll", "phase": "Drive", "title": "Fit the wheels", "detail": "Push each one on until it clicks.",
+                       "parts": [wheel], "view": "exploded"],
+                      ["id": "close", "phase": "Body", "title": "Close the cover", "parts": [cover]]]]])
+        let line = try await fixture.lines(deck).first?["lineID"] as? String
+        try await fixture.command("receive", ["partID": deck, "lineID": try XCTUnwrap(line), "quantity": "1"])
+        try await fixture.upload("cart", to: cart)
+        signIn(key)
+        open("Cart", page: "Model")
+        let canvas = app.descendants(matching: .any)["modelCanvas"].firstMatch
+        XCTAssertTrue(canvas.waitForExistence(timeout: 30))
+        let rounds = Int(ProcessInfo.processInfo.environment["PARTRUN_ROUNDS"] ?? "") ?? 12
+        let mode = ProcessInfo.processInfo.environment["PARTRUN_DARK"] == "1" ? "dark" : "light"
+        var lines: [String] = [], missed = 0
+        capture("\(mode)-before")
+        for round in 1...rounds {
+            // Alternates a part and a longer pause, as a hand would.
+            let name = round % 2 == 0 ? "Wheel" : "Cover"
+            app.buttons["modelParts"].tap()
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ", Cart-")).firstMatch
+            guard row.waitForExistence(timeout: 4) else {
+                missed += 1
+                lines.append("REPEAT \(mode) \(round): list did not open")
+                print(lines.last!)
+                capture("\(mode)-\(round)-not-opened")
+                continue
+            }
+            row.tap()
+            let chosen = app.buttons["modelClear"].waitForExistence(timeout: 4)
+            try await Task.sleep(for: .seconds(1.5))
+            capture("\(mode)-\(round)-\(name)")
+            lines.append("REPEAT \(mode) \(round): list opened, \(name) \(chosen ? "chosen" : "NOT chosen")")
+            print(lines.last!)
+            if chosen { app.buttons["modelClear"].tap() }
+            if round % 3 == 0 {
+                try await Task.sleep(for: .seconds(1))
+                capture("\(mode)-\(round)-cleared")
+            }
+        }
+        lines.append("REPEAT \(mode) total: \(missed) of \(rounds) taps did not open the list")
+        print(lines.last!)
+        let report = XCTAttachment(string: lines.joined(separator: "\n"))
+        report.name = "model-repeats-" + mode
+        report.lifetime = .keepAlways
+        add(report)
+        signOut()
+    }
+
     /// The made-up cart in cart.prm: opened from its project, by name, by touch and from a step.
     @MainActor
     func testBuildModel() async throws {
