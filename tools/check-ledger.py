@@ -22,8 +22,6 @@ import main
 from ledger import TABLES
 
 os.environ["PARTRUN_SAMPLE_DATA"] = "1"
-# The suites create many accounts from one address. check_limits sets the real limits back.
-os.environ["PARTRUN_ACCOUNTS_PER_ADDRESS"] = "1000"
 
 spec = importlib.util.spec_from_file_location("compat", root / "tools/check-api.py")
 compat = importlib.util.module_from_spec(spec)
@@ -32,7 +30,7 @@ spec.loader.exec_module(compat)
 
 def check_empty(origin):
     os.environ["PARTRUN_SAMPLE_DATA"] = "0"
-    request = Request(origin + "/v1/accounts", data=b"", method="POST")
+    request = Request(origin + "/v1/accounts", data=b"", method="POST", headers={"X-PartRun-Device": str(uuid4())})
     with urlopen(request, timeout=10) as response:
         token = json.load(response)["token"]
     os.environ["PARTRUN_SAMPLE_DATA"] = "1"
@@ -55,24 +53,26 @@ def check_limits(origin):
 
     def create(device=None):
         main.windows.clear()
-        return call("accounts", **({"X_PartRun_Device": device} if device else {}))
+        return call("accounts", X_PartRun_Device=device or str(uuid4()))
     phone = str(uuid4())
     # Six at once: still only two.
     with ThreadPoolExecutor(6) as pool:
         results = sorted(status for status, _ in pool.map(lambda _: create(phone), range(6)))
     assert results == [201, 201, 429, 429, 429, 429], results
-    assert create(phone) == (429, {"detail": "too_many_accounts"}) and create(str(uuid4()))[0] == 201
+    assert create(phone) == (429, {"detail": "too_many_accounts"}) and create()[0] == 201
     with main.database() as db:
-        stored = db.execute("SELECT device FROM signups WHERE device IS NOT NULL").fetchall()
+        stored = db.execute("SELECT device FROM signups").fetchall()
         assert phone.encode() not in b"".join(bytes(r["device"]) for r in stored)
         db.execute("UPDATE signups SET created_at = now() - interval '25 hours'")
     assert create(phone)[0] == 201
     with main.database() as db:
         assert db.execute("SELECT count(*) AS n FROM signups").fetchone()["n"] == 1
-    # Made-up devices still share an address.
-    os.environ["PARTRUN_ACCOUNTS_PER_ADDRESS"] = "3"
-    assert [create(str(uuid4()))[0] for _ in range(3)] == [201, 201, 429] and create()[0] == 429
-    os.environ["PARTRUN_ACCOUNTS_PER_ADDRESS"] = "1000"
+    # Many phones behind one address are fine. Made-up devices still share the server's limit.
+    assert [create()[0] for _ in range(25)] == [201] * 25
+    os.environ["PARTRUN_ACCOUNTS_PER_DAY"] = "28"
+    assert [create()[0] for _ in range(2)] == [201, 201] and create() == (429, {"detail": "signups_full"})
+    del os.environ["PARTRUN_ACCOUNTS_PER_DAY"]
+    assert call("accounts") == (400, {"detail": "device_required"})
     os.environ["PARTRUN_SIGNUP"] = "closed"
     assert create() == (403, {"detail": "signup_closed"})
     del os.environ["PARTRUN_SIGNUP"]

@@ -28,6 +28,7 @@ final class PartRunUITests: XCTestCase {
         var token: String?
         func send(_ path: String, _ body: [String: Any]? = nil) async throws -> [String: Any] {
             var request = URLRequest(url: base.appending(path: "v1/" + path))
+            request.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
             if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
             if let body {
                 request.httpMethod = "POST"
@@ -193,6 +194,7 @@ final class PartRunUITests: XCTestCase {
         let base = try XCTUnwrap(URL(string: try XCTUnwrap(app.launchEnvironment["PARTRUN_SERVER"])))
         var req = URLRequest(url: base.appending(path: "v1/accounts"))
         req.httpMethod = "POST"
+        req.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
         let (body, _) = try await URLSession.shared.data(for: req)
         let login = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
         let key = try XCTUnwrap(login["recoveryKey"])
@@ -1631,6 +1633,7 @@ private final class Fixture {
 
     private func send(_ path: String, _ body: [String: Any]?) async throws -> [String: Any] {
         var request = URLRequest(url: base.appending(path: "v1/" + path))
+        request.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
         if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
         if let body {
             request.httpMethod = "POST"

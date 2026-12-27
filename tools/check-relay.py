@@ -112,7 +112,8 @@ def run(origin, home):
 
     def http(method, path, body=None, token=None, status=200):
         request = Request(f"{origin}/v1/{path}", method=method, data=None if body is None else json.dumps(body).encode(),
-                          headers={"Content-Type": "application/json", "Authorization": f"Bearer {token or ''}"})
+                          headers={"Content-Type": "application/json", "Authorization": f"Bearer {token or ''}",
+                                   "X-PartRun-Device": str(uuid4())})
         try:
             response = urlopen(request, timeout=40)
         except HTTPError as error:
