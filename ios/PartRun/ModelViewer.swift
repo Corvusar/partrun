@@ -157,12 +157,12 @@ private struct ModelScreen: View {
                             .font(.footnote.weight(.medium))
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, Space.row)
-                            .padding(.vertical, 10)
+                            .padding(.vertical, 6)
+                            .glassPill(interactive: false)
                             .frame(minHeight: Space.touch)
-                            .contentShape(.capsule)
+                            .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .glassPill(interactive: true)
                     .accessibilityHint(Text("model.focusWaiting"))
                 }
                 Picker("model.view", selection: $view) {
