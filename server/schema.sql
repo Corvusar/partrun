@@ -406,12 +406,12 @@ CREATE TABLE IF NOT EXISTS model_bundles (
 -- A dropped copy leaves gz empty and the row in place, so the phone still knows which model it has.
 ALTER TABLE model_bundles ADD COLUMN IF NOT EXISTS kept_at timestamptz;
 
--- New accounts of the last day, by hashed device and network address. Older rows are deleted.
+-- New accounts of the last day, by hashed device. Older rows are deleted.
 CREATE TABLE IF NOT EXISTS signups (
     device bytea,
-    address bytea NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE signups DROP COLUMN IF EXISTS address;
 CREATE INDEX IF NOT EXISTS signups_created ON signups (created_at);
 
 -- How much an account has written today, so nobody can fill the disk with records.
