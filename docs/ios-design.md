@@ -168,7 +168,7 @@ For the model viewer, reviewed Apple’s [Gestures](https://developer.apple.com/
 - **Three ways to look.** Assembled, Exploded and Inside, in a second segmented control within thumb reach. A step opens in the view its plan names.
 - **Familiar gestures, never the only way.** One finger turns, two fingers move, a pinch zooms, a tap picks a part. Each has another route: the Parts list finds a part by name, Reset puts the camera back, and turning, tilting and zooming are VoiceOver actions.
 - **Translucent means not printed yet.** The page says so in words, with the count. Copies fill in as they’re printed. Bought parts are always solid, because only printing is tracked piece by piece here.
-- **Pointing out doesn’t take over.** The parts in question turn blue and the rest fades. In dark mode it is a stronger blue (`#4D7CFF`) than the action color, which looks white on a lit solid. A tap never moves the camera. Choosing from the list, a step or a plate does, because the part may be out of view.
+- **Pointing out doesn’t take over.** The parts in question turn the action color and the rest fades. A tap never moves the camera. Choosing from the list, a step or a plate does, because the part may be out of view.
 - **Follow the assembly without leaving the model.** Show in 3D on a step opens a card with the step, its detail, previous and next, and Mark done.
 - **Motion is short and optional.** Moves take under half a second, a touch interrupts them, and Reduce Motion turns them off.
 - **Offline after the first look.** A model is downloaded once, checked against its SHA-256 and kept, then removed when no project uses it.
@@ -297,3 +297,12 @@ Asked for by the owner. Reviewed Apple’s [Searching](https://developer.apple.c
 - **An empty result explains itself.** When the only matches are parts nobody has, the page says so and offers to include them, instead of “No results”.
 
 Still to check on a phone: the filter menu, both empty states, and large text.
+
+### Field purchase and agent review · 27 December 2026
+
+Reviewed Apple’s [Entering data](https://developer.apple.com/design/human-interface-guidelines/entering-data), [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback), [Undo and redo](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo), [Searching](https://developer.apple.com/design/human-interface-guidelines/searching), [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Typography](https://developer.apple.com/design/human-interface-guidelines/typography), [Motion](https://developer.apple.com/design/human-interface-guidelines/motion) and [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility).
+
+- Keep a filtered project visible through detail, counter and purchase. Offer only quantities that can be recorded, using offline balances. Keep the immediate Undo action available at each purchase origin and show its remaining window. Surface stop failures where the action happens.
+- Teach the ring before the first row. Show sync interruptions alongside pending counts. Tailor empty actions to the active scope and distinguish searches. Allow first-project creation and adding a part from an empty filtered Run using the same sheets as Projects, so shoppers can fill the gap without losing their filter. Keep the entire counter code readable, adapt controls to large text, announce disclosure state and respect reduced motion.
+- Show photo preparation and draft length before sending. Allow cancellation without attaching a late result.
+- Validate on iPhone with two projects sharing a part, a four-digit order, offline replay, a refused edit, camera and slow Photos downloads, VoiceOver, maximum text, Increase Contrast, Reduce Transparency and Reduce Motion. Check counter readability in daylight and bottom bars with the keyboard.

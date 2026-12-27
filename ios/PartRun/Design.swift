@@ -17,11 +17,25 @@ enum Palette {
     static let modelBought = Color("ModelBought")
     static let modelReference = Color("ModelReference")
     static let modelWaiting = Color("ModelWaiting")
-    /// The action color is pale in dark mode and looks white on a lit solid.
-    static let modelFocus = Color("ModelFocus")
+}
+
+enum FieldType {
+    static let counterCode = Font.system(size: 88, weight: .heavy, design: .rounded)
+    static let mediumCode = Font.system(size: 54, weight: .heavy, design: .rounded)
+    static let counterQuantity = Font.system(size: 64, weight: .bold, design: .rounded)
+    static let wrappedCode = Font.system(.largeTitle, design: .rounded, weight: .heavy)
+}
+
+enum Motion {
+    static let disclosure: TimeInterval = 0.25
+    static let progress: TimeInterval = 0.32
 }
 
 enum Space {
+    static let compact: CGFloat = 8
+    static let inset: CGFloat = 16
+    static let primaryHeight: CGFloat = 52
+    static let stepper: CGFloat = 64
     static let tight: CGFloat = 4
     static let row: CGFloat = 12
     static let page: CGFloat = 24
@@ -42,7 +56,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(Palette.onAction)
             .padding(.horizontal, Space.row)
             .padding(.vertical, Space.row)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: Space.primaryHeight)
             .background(Palette.action, in: .capsule)
             .scaleEffect(!reduceMotion && configuration.isPressed ? 0.97 : 1)
             .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
@@ -61,7 +75,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(Palette.action)
             .padding(.horizontal, Space.row)
             .padding(.vertical, Space.row)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: Space.primaryHeight)
             .background(Palette.actionSoft, in: .capsule)
             .scaleEffect(!reduceMotion && configuration.isPressed ? 0.97 : 1)
             .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
@@ -137,62 +151,6 @@ extension ButtonStyle where Self == SecondaryButtonStyle {
     static var secondary: SecondaryButtonStyle { .init() }
 }
 
-/// The quantity left to buy, ringed by how much of the requirement is already bought.
-struct QuantityRing: View {
-    let remaining: Int
-    let progress: Double
-    @ScaledMetric private var diameter: CGFloat
-    private let font: Font
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    init(remaining: Int, progress: Double, large: Bool = false) {
-        self.remaining = remaining
-        self.progress = progress
-        _diameter = ScaledMetric(wrappedValue: large ? 120 : 52, relativeTo: large ? .largeTitle : .title3)
-        font = large ? .system(.largeTitle, design: .rounded, weight: .bold)
-            : .system(.title3, design: .rounded, weight: .bold)
-    }
-
-    private var covered: Bool { remaining == 0 }
-    private var lineWidth: CGFloat { max(3, diameter / 16) }
-
-    var body: some View {
-        ZStack {
-            Circle().fill(covered ? Palette.doneSoft : Palette.actionSoft)
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(covered ? Palette.done : Palette.action,
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .padding(lineWidth / 2)
-            if covered {
-                Image(systemName: "checkmark")
-                    .font(font)
-                    .foregroundStyle(Palette.done)
-                    .symbolEffect(.bounce, value: covered)
-                    .transition(.scale.combined(with: .opacity))
-            } else {
-                Text(remaining, format: .number)
-                    .font(font)
-                    .monospacedDigit()
-                    .contentTransition(.numericText(countsDown: true))
-                    .foregroundStyle(Palette.action)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(.horizontal, lineWidth * 2)
-            }
-        }
-        .frame(width: diameter, height: diameter)
-        .phaseAnimator([1.0, 1.12, 1.0], trigger: covered) { content, scale in
-            content.scaleEffect(covered && !reduceMotion ? scale : 1)
-        } animation: { _ in
-            .spring(duration: 0.28, bounce: 0.45)
-        }
-        .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: remaining)
-        .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: progress)
-    }
-}
-
 /// Smooth animated horizontal progress bar that shifts from cobalt to emerald at 100%.
 struct ProgressCapsule: View {
     let completed: Int
@@ -261,8 +219,8 @@ struct CopyCodeButton: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(copied ? Palette.done : Palette.action)
                 .contentTransition(.symbolEffect(.replace))
-                .padding(.horizontal, 12)
-                .frame(minHeight: 36)
+                .padding(.horizontal, Space.row)
+                .frame(minHeight: Space.touch)
                 .background(copied ? Palette.doneSoft : Palette.actionSoft, in: .capsule)
         }
         .buttonStyle(.plain)

@@ -94,7 +94,6 @@ struct ExpeditionView: View {
                 } actions: {
                     Button("shop.new") { creating = true }
                         .buttonStyle(.primary)
-                        .fixedSize(horizontal: true, vertical: false)
                         .disabled(!model.canPlan)
                 }
             }
@@ -270,6 +269,7 @@ struct StopView: View {
                     .listRowBackground(Color.clear)
                 }
                 if let failure { ErrorLabel(message: failure).listRowBackground(Color.clear) }
+                if let error = model.error { ErrorLabel(message: error) }
                 if !leg.toBuy.isEmpty {
                     Section(titled: "stop.toBuy.title") {
                         ForEach(leg.toBuy) { RunRow(status: $0, model: model, recording: $recording) }
@@ -314,6 +314,7 @@ struct StopView: View {
                     Button("stop.visited") { toggleVisited() }.buttonStyle(.secondary).disabled(!model.canPlan)
                 }
             }
+            .safeAreaInset(edge: .bottom) { UndoBar(model: model) }
             .sheet(item: $recording) { PurchaseSheet(model: model, status: $0) }
             .sheet(isPresented: $assigning) { AssignPartsSheet(model: model, shopID: shopID) }
             .sheet(item: $editing) { ShopEditor(model: model, shop: $0) }
@@ -334,7 +335,7 @@ struct StopView: View {
 }
 
 /// Chooses what to get at one stop. A part bought here leaves any other stop.
-private struct AssignPartsSheet: View {
+struct AssignPartsSheet: View {
     let model: AppModel
     let shopID: UUID
     @Environment(\.dismiss) private var dismiss

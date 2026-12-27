@@ -1,8 +1,8 @@
-# On this branch only, and started by hand: empirical A/B benchmarks + iPhone tests on iOS 27.3.
+# On this branch only, and started by hand: iPhone tests on iOS 27.3.
 # The minutes are the owner's own free ones.
 workflows:
   iphone-17: &tests
-    name: iPhone 17 on iOS 27.3 (A/B benchmark)
+    name: iPhone 17 on iOS 27.3
     instance_type: mac_mini_m2
     max_build_duration: 120
     environment: &environment
@@ -43,51 +43,20 @@ workflows:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:18771/health
           nohup /tmp/venv/bin/python -m uvicorn --app-dir ../tools slow_server:app --port 18772 > /tmp/slow.log 2>&1 &
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:18772/health
-      - name: Build baseline and candidate tests
+      - name: Build iPhone 17 and check models
         script: |
           set -euo pipefail
-          {
-            echo "=== ENVIRONMENT ==="
-            sw_vers
-            xcodebuild -version
-            sysctl -n machdep.cpu.brand_string hw.memsize
-            xcrun simctl list runtimes
-          } | tee -a out/results.txt
-
-          runtime=$(python3 codemagic-tests.py --print-runtime)
-          echo "SELECTED_RUNTIME=$runtime" | tee out/runtime.env
-          echo "Selected runtime: $runtime" | tee -a out/results.txt
-
-          tools/ios.sh check-models | tee -a out/results.txt
-
-          id=$(xcrun simctl create "PartRun build" "iPhone 17" "$runtime")
-          trap 'xcrun simctl delete "$id" >/dev/null 2>&1 || true' EXIT
-
-          echo "Candidate HEAD: $(git rev-parse --short HEAD)" | tee -a out/results.txt
-          xcodegen generate --spec ios/project.yml --project ios
-          xcodebuild -quiet -project ios/PartRun.xcodeproj -scheme PartRun \
-            -destination "platform=iOS Simulator,id=$id" \
-            -derivedDataPath .build/ios/DerivedData-candidate \
-            -clonedSourcePackagesDirPath .build/ios/SourcePackages \
-            build-for-testing CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/build-candidate.log
-
-          git fetch --no-tags --depth 1 origin +refs/heads/main:refs/remotes/origin/main
-          echo "Baseline main: $(git rev-parse --short origin/main)" | tee -a out/results.txt
-          rm -rf /tmp/partrun-baseline
-          git worktree add --detach /tmp/partrun-baseline origin/main
-          cp ios/PartRunUITests/PartRunUITests.swift /tmp/partrun-baseline/ios/PartRunUITests/PartRunUITests.swift
-          xcodegen generate --spec /tmp/partrun-baseline/ios/project.yml --project /tmp/partrun-baseline/ios
-          xcodebuild -quiet -project /tmp/partrun-baseline/ios/PartRun.xcodeproj -scheme PartRun \
-            -destination "platform=iOS Simulator,id=$id" \
-            -derivedDataPath .build/ios/DerivedData-baseline \
-            -clonedSourcePackagesDirPath .build/ios/SourcePackages \
-            build-for-testing CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/build-baseline.log
-          git worktree remove --force /tmp/partrun-baseline
-      - name: Benchmarks
-        # Always succeeds, so the results are saved. out/results.txt says what passed and prints metrics.
+          xcodebuild -version | tee out/results.txt
+          tools/ios.sh check-models 2>&1 | tee -a out/results.txt
+          id=$(xcrun simctl create "PartRun" "$DEVICE" com.apple.CoreSimulator.SimRuntime.iOS-27-3)
+          echo "$id" > out/device-id
+          tools/ios.sh build-tests "platform=iOS Simulator,id=$id" 2>&1 | tee out/build.log
+      - name: UI tests and screenshots
         script: python3 codemagic-tests.py
     artifacts:
       - results.zip
+      - out/build.log
+      - out/results.txt
   iphone-17-pro-max:
     <<: *tests
     name: iPhone 17 Pro Max on iOS 27.3

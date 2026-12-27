@@ -254,7 +254,7 @@ final class ModelStage {
                 printed: material(Palette.modelPrinted),
                 bought: material(Palette.modelBought, metallic: 0.4),
                 reference: material(Palette.modelReference),
-                focus: material(Palette.modelFocus),
+                focus: material(Palette.action),
                 waiting: material(Palette.modelWaiting, opacity: 0.35),
                 faded: material(Palette.modelWaiting, opacity: 0.12)
             )

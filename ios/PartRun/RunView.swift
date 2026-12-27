@@ -1,56 +1,16 @@
 import SwiftUI
 
-struct WorkspaceView: View {
-    private enum Screen { case run, projects, inventory, agent, settings }
-
-    let model: AppModel
-    @State private var screen = Screen.run
-    /// A project page to show, asked for from another tab.
-    @State private var opening: ProjectLink?
-
-    var body: some View {
-        tabs
-            .task { await model.sync() }
-            .onChange(of: model.openStop) { _, shop in if shop != nil { screen = .run } }
-    }
-
-    @ViewBuilder private var tabs: some View {
-        let content = TabView(selection: $screen) {
-            Tab("run.title", systemImage: "checklist", value: Screen.run) {
-                RunView(model: model, openProjects: { screen = .projects }, openPrint: openPrint)
-            }
-            Tab("projects.title", systemImage: "folder", value: Screen.projects) {
-                ProjectsView(model: model, opening: $opening)
-            }
-            Tab("inventory.title", systemImage: "shippingbox", value: Screen.inventory) { InventoryView(model: model) }
-            Tab("agent.title", systemImage: "bubble.left.and.text.bubble.right", value: Screen.agent) {
-                AgentView(model: model)
-            }
-            .badge(model.waitingOnEngineer)
-            Tab("settings.title", systemImage: "gearshape", value: Screen.settings) { SettingsView(model: model) }
-        }
-        if #available(iOS 26, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            content
-        }
-    }
-
-    /// The Print page of the project Run shows, or of the only one with something to print. Otherwise the list, to pick one.
-    private func openPrint(_ name: String?) {
-        let waiting = model.projects.filter { $0.unprinted > 0 }
-        let project = waiting.first { $0.name == name } ?? (waiting.count == 1 ? waiting[0] : nil)
-        opening = project.map { ProjectLink(id: $0.id, page: .print) }
-        screen = .projects
-    }
-}
-
 struct RunView: View {
     let model: AppModel
     let openProjects: () -> Void
     var openPrint: (String?) -> Void = { _ in }
+    @State private var creatingProject = false
+    @State private var addingPart: Project?
+    @State private var assigning: Itinerary.Leg?
     @State private var recording: PartStatus?
     @State private var showing: PartStatus?
+    @State private var stopFailure: LocalizedStringResource?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scope = RunScope.all
     @State private var query = ""
     @State private var showCovered = true
@@ -62,40 +22,41 @@ struct RunView: View {
         let search = query.trimmingCharacters(in: .whitespaces)
         let source = search.isEmpty ? model.parts : model.parts.filter { $0.matches(search) }
         let list = scope.list(source, itinerary: itinerary)
+        let showsStop = search.isEmpty && scope == .all && itinerary.next != nil
         NavigationStack(path: $path) {
             List {
-                if search.isEmpty {
+                if search.isEmpty, !list.isEmpty || showsStop {
                     RunSummary(list: list, project: scope.title(itinerary), model: model)
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                     if scope == .all, let next = itinerary.next {
                         if next.toBuy.isEmpty, !next.covered.isEmpty {
                             StopCompleteCard(leg: next, nextLeg: itinerary.legs.first { $0.id != next.id && !$0.stop.visited }) {
-                                _ = model.plan(model.runStops.map { stop in
+                                stopFailure = model.plan(model.runStops.map { stop in
                                     var stop = stop
                                     if stop.shopID == next.shop.id { stop.visited = true }
                                     return stop
                                 })
                             }
+                            .disabled(!model.canPlan)
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
+                            if let stopFailure { ErrorLabel(message: stopFailure) }
                         } else {
                             NextStopSection(leg: next)
                         }
                     }
                 }
-                if let error = model.error {
+                if list.isEmpty, showsStop {
+                    empty(list, search: search).listRowBackground(Color.clear)
+                }
+                if !list.isEmpty || showsStop, let error = model.error {
                     ErrorLabel(message: error)
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
                 if !list.toBuy.isEmpty {
-                    Section {
-                        ForEach(list.toBuy) { status in
-                            RunRow(status: status, model: model, recording: $recording, showing: $showing, project: scope.project)
-                        }
-                    }
-                    if list.bought == 0, !seenRunHint, search.isEmpty {
+                    if !seenRunHint, search.isEmpty {
                         HStack(alignment: .firstTextBaseline, spacing: Space.row) {
                             Text("run.hint")
                                 .font(.footnote)
@@ -108,12 +69,17 @@ struct RunView: View {
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                     }
+                    Section {
+                        ForEach(list.toBuy) { status in
+                            RunRow(status: status, model: model, recording: $recording, showing: $showing)
+                        }
+                    }
                 }
                 if !list.covered.isEmpty {
                     Section {
                         if showCovered || list.toBuy.isEmpty {
                             ForEach(list.covered) { status in
-                                RunRow(status: status, model: model, recording: $recording, showing: $showing, project: scope.project)
+                                RunRow(status: status, model: model, recording: $recording, showing: $showing)
                             }
                         }
                     } header: {
@@ -124,7 +90,7 @@ struct RunView: View {
                             Spacer()
                             if !list.toBuy.isEmpty {
                                 Button {
-                                    withAnimation(.snappy(duration: 0.25)) { showCovered.toggle() }
+                                    withAnimation(reduceMotion ? nil : .snappy(duration: Motion.disclosure)) { showCovered.toggle() }
                                 } label: {
                                     Image(systemName: showCovered ? "chevron.down" : "chevron.right")
                                         .font(.caption.weight(.semibold))
@@ -133,6 +99,7 @@ struct RunView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(Text("run.covered.toggle"))
+                                .accessibilityValue(showCovered ? Text("run.expanded") : Text("run.collapsed"))
                             }
                         }
                         .foregroundStyle(Palette.secondary)
@@ -142,36 +109,24 @@ struct RunView: View {
             .listStyle(.insetGrouped)
             .screenBackground()
             .overlay {
-                if !search.isEmpty, list.isEmpty {
-                    ContentUnavailableView.search(text: search)
-                } else if list.isEmpty, model.syncedAt == nil {
-                    ContentUnavailableView("run.waiting", systemImage: "arrow.clockwise",
-                                           description: Text("run.waiting.detail"))
-                } else if list.isEmpty, list.unprinted > 0 {
-                    ContentUnavailableView {
-                        Label("run.printOnly", systemImage: "printer")
-                    } description: {
-                        Text("run.unprinted \(list.unprinted)")
-                    } actions: {
-                        Button("run.openPrint") { openPrint(scope.project) }
-                            .buttonStyle(.primary)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                } else if list.isEmpty {
-                    ContentUnavailableView {
-                        Label("run.empty", systemImage: "checklist")
-                    } description: {
-                        Text("run.empty.detail")
-                    } actions: {
-                        Button("run.empty.action", action: openProjects)
-                            .buttonStyle(.primary)
-                            .fixedSize(horizontal: true, vertical: false)
+                if list.isEmpty, !showsStop {
+                    VStack {
+                        if model.syncedAt != nil, let error = model.error {
+                            ErrorLabel(message: error).padding(.horizontal, Space.page)
+                        }
+                        empty(list, search: search)
                     }
                 }
             }
+            .sheet(isPresented: $creatingProject) { NewProjectSheet(model: model) }
+            .sheet(item: $addingPart) { BOMEditor(model: model, project: $0) }
+            .sheet(item: $assigning) { AssignPartsSheet(model: model, shopID: $0.id) }
             .navigationTitle("run.title")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Part.ID.self) { PartDetail(partID: $0, model: model) }
+            .navigationDestination(for: RunPartRoute.self) {
+                PartDetail(partID: $0.id, model: model, project: $0.project)
+            }
             .navigationDestination(for: ExpeditionRoute.self) { route in
                 switch route {
                 case .expedition: ExpeditionView(model: model)
@@ -194,9 +149,10 @@ struct RunView: View {
             .searchable(text: $query, prompt: "run.search")
             .refreshable { await model.sync() }
             .sheet(item: $recording) { PurchaseSheet(model: model, status: $0) }
-            .fullScreenCover(item: $showing) { CounterCard(part: $0.part, quantity: $0.remaining) }
+            .fullScreenCover(item: $showing) { CounterCard(part: $0.part, quantity: $0.remaining, project: $0.project) }
             .safeAreaInset(edge: .bottom) { UndoBar(model: model) }
         }
+        .onChange(of: itinerary.next?.id) { stopFailure = nil }
         .onChange(of: model.undoable) { _, new in
             if new != nil { seenRunHint = true }
         }
@@ -214,67 +170,61 @@ struct RunView: View {
             if case .stop(let shop) = scope, !shops.contains(shop) { scope = .all }
         }
     }
-}
 
-/// Everything, one project, or one stop of the run.
-enum RunScope: Hashable {
-    case all, project(String), stop(UUID)
-
-    func list(_ parts: [PartStatus], itinerary: Itinerary) -> RunList {
-        switch self {
-        case .all: return RunList(parts, project: nil)
-        case .project(let name): return RunList(parts, project: name)
-        case .stop(let shop):
-            let here = Set(itinerary.leg(shop)?.stop.partIDs ?? [])
-            return RunList(parts.filter { here.contains($0.id) }, project: nil)
-        }
-    }
-
-    var project: String? {
-        if case .project(let name) = self { name } else { nil }
-    }
-
-    func title(_ itinerary: Itinerary) -> String? {
-        switch self {
-        case .all: return nil
-        case .project(let name): return name
-        case .stop(let shop): return itinerary.leg(shop)?.shop.name
-        }
-    }
-}
-
-private struct ScopeFilter: View {
-    let projects: [String]
-    let stops: [Itinerary.Leg]
-    @Binding var selection: RunScope
-
-    var body: some View {
-        Menu {
-            Picker("run.scope", selection: $selection) {
-                Text("run.scope.all").tag(RunScope.all)
-                if !stops.isEmpty {
-                    Section("run.scope.stops") {
-                        ForEach(stops) { Text($0.shop.name).tag(RunScope.stop($0.shop.id)) }
-                    }
-                }
-                if !projects.isEmpty {
-                    Section("run.scope.projects") {
-                        ForEach(projects, id: \.self) { Text($0).tag(RunScope.project($0)) }
-                    }
+    @ViewBuilder private func empty(_ list: RunList, search: String) -> some View {
+        if !search.isEmpty {
+            ContentUnavailableView {
+                Label("run.noMatches \(search)", systemImage: "magnifyingglass")
+            } actions: {
+                Button("run.clearSearch") { query = "" }.buttonStyle(.secondary)
+            }
+        } else if model.syncedAt == nil {
+            ContentUnavailableView {
+                Label("run.waiting", systemImage: "arrow.clockwise")
+            } description: {
+                if model.pauseSync { Text("sync.paused") }
+                else { Text(model.error ?? "run.waiting.detail") }
+            } actions: {
+                Button("sync.now") { Task { await model.sync() } }
+                    .buttonStyle(.primary).disabled(model.syncing || model.pauseSync)
+            }
+        } else if case .stop(let id) = scope, let leg = model.itinerary.leg(id) {
+            ContentUnavailableView {
+                Label("run.emptyStop \(leg.shop.name)", systemImage: "mappin")
+            } description: {
+                Text("stop.assign.hint")
+            } actions: {
+                Button("stop.assign") { assigning = leg }.buttonStyle(.primary).disabled(!model.canPlan)
+            }
+        } else if list.unprinted > 0 {
+            ContentUnavailableView {
+                Label("run.printOnly", systemImage: "printer")
+            } description: {
+                Text("run.unprinted \(list.unprinted)")
+            } actions: {
+                Button("run.openPrint") { openPrint(scope.project) }.buttonStyle(.primary)
+            }
+        } else if let name = scope.project, let project = model.projects.first(where: { $0.name == name }) {
+            ContentUnavailableView {
+                Label("run.emptyProject \(name)", systemImage: "folder")
+            } actions: {
+                Button("bom.add") { addingPart = project }
+                    .buttonStyle(.primary)
+                    .disabled(project.projectID == nil || model.pendingEdits.first?.rejected == true)
+            }
+        } else {
+            ContentUnavailableView {
+                Label("run.empty", systemImage: "checklist")
+            } description: {
+                Text(model.projects.isEmpty ? LocalizedStringKey("run.empty.detail") : "run.empty.existing")
+            } actions: {
+                if model.projects.isEmpty, model.state.workspace.projects != nil {
+                    Button("bom.newProject") { creatingProject = true }
+                        .buttonStyle(.primary).disabled(model.pendingEdits.first?.rejected == true)
+                } else {
+                    Button("run.empty.action", action: openProjects).buttonStyle(.primary)
                 }
             }
-        } label: {
-            Label("run.scope", systemImage: selection == .all
-                  ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-        }
-        .accessibilityValue(selection == .all ? Text("run.scope.all") : Text(verbatim: label))
-    }
-
-    private var label: String {
-        switch selection {
-        case .all: ""
-        case .project(let name): name
-        case .stop(let shop): stops.first { $0.shop.id == shop }?.shop.name ?? ""
         }
     }
 }
@@ -284,6 +234,8 @@ private struct RunSummary: View {
     let project: String?
     let model: AppModel
     @State private var showSync = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var allDone: Bool { !list.isEmpty && list.toBuy.isEmpty }
 
@@ -298,7 +250,7 @@ private struct RunSummary: View {
                                 Image(systemName: "checkmark.circle.fill")
                                     .font(.title)
                                     .foregroundStyle(Palette.done)
-                                    .symbolEffect(.bounce, value: allDone)
+                                    .symbolEffect(.bounce, value: allDone && !reduceMotion)
                                     .accessibilityHidden(true)
                             }
                             // The headline carries this screen, so the bar title stays small.
@@ -315,7 +267,10 @@ private struct RunSummary: View {
                 VStack(alignment: .leading, spacing: 6) {
                     ProgressCapsule(completed: list.bought, total: max(1, list.needed))
                         .accessibilityHidden(true)
-                    HStack(alignment: .firstTextBaseline, spacing: Space.row) {
+                    let layout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.tight))
+                        : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.row))
+                    layout {
                         Text("run.pieces \(list.bought) \(list.needed)")
                             .font(.subheadline)
                             .monospacedDigit()
@@ -335,76 +290,6 @@ private struct RunSummary: View {
         }
         .padding(.vertical, Space.tight)
         .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
-    }
-}
-
-/// Compact sync status pill on Run. Quiet when current; prominent when offline, paused or pending.
-private struct SyncPill: View {
-    let model: AppModel
-    @Binding var showDetails: Bool
-
-    private var needsAttention: Bool {
-        model.unsentCount > 0 || model.syncStatus == .offline || model.syncStatus == .paused
-    }
-
-    private var statusAccessibilityValue: LocalizedStringResource {
-        if model.unsentCount > 0 { return "sync.pending \(model.unsentCount)" }
-        switch model.syncStatus {
-        case .paused: return "sync.paused"
-        case .offline: return "sync.offline"
-        case .syncing: return "sync.syncing"
-        case .current: return "run.sync.current"
-        }
-    }
-
-    var body: some View {
-        Button { showDetails.toggle() } label: {
-            Group {
-                if model.unsentCount > 0 {
-                    Label("sync.pending \(model.unsentCount)", systemImage: "iphone")
-                        .foregroundStyle(Palette.attention)
-                } else {
-                    switch model.syncStatus {
-                    case .paused:
-                        Label("sync.paused", systemImage: "pause.circle")
-                            .foregroundStyle(Palette.secondary)
-                    case .offline:
-                        Label("sync.offline", systemImage: "wifi.slash")
-                            .foregroundStyle(Palette.attention)
-                    case .syncing:
-                        Label("sync.syncing", systemImage: "arrow.triangle.2.circlepath")
-                            .foregroundStyle(Palette.action)
-                    case .current:
-                        Image(systemName: "checkmark.icloud")
-                            .foregroundStyle(Palette.secondary)
-                    }
-                }
-            }
-            .labelStyle(.inline)
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, needsAttention ? 10 : 8)
-            .padding(.vertical, 4)
-            .background(needsAttention ? Palette.surface : Color.clear, in: .capsule)
-        }
-        .buttonStyle(.plain)
-        .frame(minWidth: Space.touch, minHeight: Space.touch)
-        .contentShape(.rect)
-        .accessibilityLabel(Text("run.sync.details"))
-        .accessibilityValue(Text(statusAccessibilityValue))
-        .popover(isPresented: $showDetails) {
-            VStack(alignment: .leading, spacing: Space.row) {
-                SyncLine(status: model.syncStatus, syncedAt: model.syncedAt, pending: model.unsentCount)
-                Button("sync.now") {
-                    showDetails = false
-                    Task { await model.sync() }
-                }
-                .buttonStyle(.secondary)
-                .disabled(model.pauseSync || model.syncing)
-            }
-            .frame(minWidth: 220, alignment: .leading)
-            .padding(Space.row)
-            .presentationCompactAdaptation(.popover)
-        }
     }
 }
 
@@ -432,161 +317,6 @@ private struct StopCompleteCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.doneSoft, in: .rect(cornerRadius: Space.corner))
         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
-    }
-}
-
-/// Quiet when everything is current, explicit when a purchase exists only on this iPhone.
-struct SyncLine: View {
-    let status: AppModel.SyncStatus
-    let syncedAt: Date?
-    let pending: Int
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.tight) {
-            if pending > 0 {
-                Label("sync.pending \(pending)", systemImage: "iphone")
-                    .foregroundStyle(Palette.attention)
-            }
-            switch status {
-            case .paused: Label("sync.paused", systemImage: "pause.circle")
-            case .offline: Label("sync.offline", systemImage: "wifi.slash")
-            case .syncing: Label("sync.syncing", systemImage: "arrow.triangle.2.circlepath")
-            case .current: EmptyView()
-            }
-            if let syncedAt, status != .syncing {
-                // Yesterday's list must not look like this morning's.
-                if Calendar.current.isDateInToday(syncedAt) {
-                    Text("sync.updated \(syncedAt, format: .dateTime.hour().minute())")
-                } else {
-                    Text("sync.updated \(syncedAt, format: .dateTime.day().month().hour().minute())")
-                }
-            }
-        }
-        .labelStyle(.inline)
-        .font(.footnote)
-        .foregroundStyle(Palette.secondary)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct RunRow: View {
-    let status: PartStatus
-    let model: AppModel
-    @Binding var recording: PartStatus?
-    var showing: Binding<PartStatus?>? = nil
-    /// Set when Run shows one project, so stock offers are about that project's line.
-    var project: String? = nil
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.row))
-            : AnyLayout(HStackLayout(spacing: 14))
-        layout {
-            Button { recording = status } label: {
-                QuantityRing(remaining: status.remaining, progress: status.progress)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(Text("purchase.record.part \(status.part.code)"))
-            .accessibilityValue(Text("run.remaining \(status.remaining)"))
-            .accessibilityIdentifier("record.\(status.id)")
-            VStack(alignment: .leading, spacing: Space.tight) {
-                NavigationLink(value: status.id) {
-                    VStack(alignment: .leading, spacing: Space.tight) {
-                        PartLabel(code: status.part.code, name: status.part.name, detail: status.projects)
-                        if status.part.needsReview == true {
-                            Label("parts.review", systemImage: "exclamationmark.triangle")
-                                .labelStyle(.inline)
-                                .font(.footnote).foregroundStyle(Palette.attention)
-                        }
-                    }
-                }
-                if let offer = status.stockOffer(project: project) {
-                    StockLine(status: status, offer: offer, model: model)
-                }
-            }
-        }
-        .padding(.vertical, 4)
-        .listRowBackground(Palette.surface)
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-            if status.remaining > 0 {
-                Button {
-                    model.record(part: status.part, quantity: min(status.remaining, Purchase.quantities.upperBound),
-                                 lineIDs: status.purchaseLineIDs)
-                } label: {
-                    Label("run.gotAll \(status.remaining)", systemImage: "checkmark")
-                }
-                .tint(Palette.done)
-            }
-        }
-        .contextMenu {
-            if status.remaining > 0 {
-                Button {
-                    model.record(part: status.part, quantity: min(status.remaining, Purchase.quantities.upperBound),
-                                 lineIDs: status.purchaseLineIDs)
-                } label: {
-                    Label("run.gotAll \(status.remaining)", systemImage: "checkmark.circle")
-                }
-                if status.remaining > 1 {
-                    Button {
-                        model.record(part: status.part, quantity: 1, lineIDs: status.purchaseLineIDs)
-                    } label: {
-                        Label("run.gotOne", systemImage: "plus.circle")
-                    }
-                }
-            }
-            if let showing {
-                Button { showing.wrappedValue = status } label: {
-                    Label("counter.show", systemImage: "rectangle.portrait.on.rectangle.portrait")
-                }
-            }
-            Button { UIPasteboard.general.string = status.part.code } label: {
-                Label("run.copyCode", systemImage: "doc.on.doc")
-            }
-        }
-    }
-}
-
-private struct UndoBar: View {
-    let model: AppModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack {
-            if let purchase = model.undoable, let part = model.part(purchase.partID)?.part {
-                HStack(spacing: Space.row) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(Palette.done)
-                        .accessibilityHidden(true)
-                    Text("undo.recorded \(purchase.quantity) \(part.code)")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Palette.text)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("undo.action") { model.undo(purchase.id) }
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Palette.action)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: Space.touch)
-                        .background(Palette.actionSoft, in: .capsule)
-                }
-                .padding(.leading, 16)
-                .padding(.trailing, 8)
-                .padding(.vertical, 6)
-                .glassPill(interactive: false)
-                .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
-                .padding(.horizontal, Space.page)
-                .padding(.bottom, Space.row)
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(reduceMotion ? nil : .snappy, value: model.undoable)
-        .sensoryFeedback(.success, trigger: model.undoable) { _, new in new != nil }
-        .onChange(of: model.undoable) { _, purchase in
-            guard let purchase, let code = model.part(purchase.partID)?.part.code else { return }
-            AccessibilityNotification.Announcement(
-                String(localized: "undo.recorded \(purchase.quantity) \(code)")
-            ).post()
-        }
     }
 }
 

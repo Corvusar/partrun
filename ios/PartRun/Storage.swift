@@ -95,7 +95,7 @@ final class OfflineDatabase: @unchecked Sendable {
 
     deinit {
         let pointer = db
-        queue.sync { sqlite3_close(pointer) }
+        _ = queue.sync { sqlite3_close(pointer) }
     }
 
     func load(_ key: String) throws -> OfflineState {

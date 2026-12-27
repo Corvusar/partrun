@@ -103,7 +103,6 @@ struct InventoryView: View {
             } actions: {
                 Button("inventory.missing") { filter.missing = true }
                     .buttonStyle(.secondary)
-                    .fixedSize(horizontal: true, vertical: false)
             }
         } else if !search.isEmpty {
             ContentUnavailableView.search(text: search)
@@ -113,7 +112,6 @@ struct InventoryView: View {
             } actions: {
                 Button("inventory.showAll") { filter = InventoryFilter() }
                     .buttonStyle(.primary)
-                    .fixedSize(horizontal: true, vertical: false)
             }
         }
     }
@@ -318,7 +316,7 @@ private struct InventoryRow: View {
                     .labelStyle(.inline)
                     .font(.caption)
                     .foregroundStyle(Palette.secondary)
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             }
         }
         .padding(.vertical, Space.tight)

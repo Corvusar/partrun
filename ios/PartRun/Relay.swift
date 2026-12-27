@@ -251,7 +251,32 @@ struct Exchange: Identifiable, Equatable {
     }
 }
 
+/// Only the latest selection may finish, including after an explicit cancellation.
+struct AttachmentLoad {
+    private(set) var current: UUID?
+
+    mutating func begin() -> UUID {
+        let id = UUID()
+        current = id
+        return id
+    }
+
+    mutating func cancel() { current = nil }
+
+    mutating func finish(_ id: UUID) -> Bool {
+        guard current == id else { return false }
+        current = nil
+        return true
+    }
+}
+
 enum Conversation {
+    static let draftLimit = 3800
+
+    static func canSend(_ text: String, loading: Bool) -> Bool {
+        !loading && !text.isEmpty && text.count <= draftLimit
+    }
+
     static func date(_ value: String?) -> Date? {
         guard let value else { return nil }
         return (try? Date(value, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))

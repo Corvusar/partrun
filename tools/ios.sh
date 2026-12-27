@@ -148,6 +148,9 @@ if failed or not passed or summary.get("result") != "Passed":
         fi
         [[ "$(lipo -archs "$app/PartRun")" == arm64 ]] || fail "Expected an arm64 device binary."
         [[ ! -e "$app/embedded.mobileprovision" ]] || fail "Expected an unsigned app bundle."
+        if [[ -n "$(find "$app" \( -name '*.xctest' -o -name 'XCTest*.framework' -o -name 'cart.prm' \) -print -quit)" ]]; then
+            fail "Test bundle, XCTest framework or UI test fixture found in the app."
+        fi
         ditto -c -k --keepParent "$scratch/Payload" "$scratch/PartRun.ipa"
         mv -f "$scratch/PartRun.ipa" "$cache/PartRun.ipa"
         shasum -a 256 "$cache/PartRun.ipa"

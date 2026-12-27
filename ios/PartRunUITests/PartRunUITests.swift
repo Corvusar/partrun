@@ -40,7 +40,16 @@ final class PartRunUITests: XCTestCase {
         }
         let login = try await send("accounts", [:])
         token = try XCTUnwrap(login["token"] as? String)
+        // A completed stop cannot advance while the ledger is blocked by a refused edit.
+        let shop = UUID().uuidString
+        _ = try await send("commands", ["type": "saveShop", "id": UUID().uuidString, "shopID": shop,
+                                      "name": "Test shop", "address": "Example Street"])
+        _ = try await send("commands", ["type": "planRun", "id": UUID().uuidString,
+                                      "stops": [["shopID": shop, "partIDs": ["connector"]]]])
+        _ = try await send("commands", ["type": "receive", "id": UUID().uuidString,
+                                      "partID": "connector", "quantity": "4"])
         let initial = try await send("snapshot")
+        let expectedCursor = try XCTUnwrap(initial["cursor"] as? Int) + 2
         let lines = try XCTUnwrap(initial["demand"] as? [[String: Any]])
         let line = try XCTUnwrap(lines.first { $0["quantity"] as? String == "1" }?["id"] as? String)
         if !app.buttons["I have a recovery key"].waitForExistence(timeout: 5) { signOut() }
@@ -61,15 +70,21 @@ final class PartRunUITests: XCTestCase {
         tab("Projects").tap()
         let reapply = app.buttons["Apply my edit to this revision"].firstMatch
         XCTAssertTrue(reapply.waitForExistence(timeout: 15))
+        tab("Run").tap()
+        let visit = app.buttons["Mark Visited"]
+        XCTAssertTrue(visit.waitForExistence(timeout: 5))
+        XCTAssertFalse(visit.isEnabled)
+        expect(app.buttons["Sync status"], "1 needs review")
+        tab("Projects").tap()
         reapply.tap()
         XCTAssertTrue(app.buttons["Edit · Revision 3"].firstMatch.waitForExistence(timeout: 15))
         // Local revision 3 is optimistic. Check that the service actually committed it.
         var final = try await send("snapshot")
-        for _ in 0..<20 where final["cursor"] as? Int != 2 {
+        for _ in 0..<20 where final["cursor"] as? Int != expectedCursor {
             try await Task.sleep(for: .milliseconds(500))
             final = try await send("snapshot")
         }
-        XCTAssertEqual(final["cursor"] as? Int, 2)
+        XCTAssertEqual(final["cursor"] as? Int, expectedCursor)
         let saved = try XCTUnwrap(final["demand"] as? [[String: Any]])
         XCTAssertTrue(saved.contains { $0["id"] as? String == line && $0["quantity"] as? String == "8" })
         signOut()
@@ -295,6 +310,7 @@ final class PartRunUITests: XCTestCase {
         expect(record, "2 to buy")
         // Let the undo window close, so only the pause is holding the purchase.
         XCTAssertTrue(undo.waitForNonExistence(timeout: 12))
+        expect(app.buttons["Sync status"], "Paused · 1 waiting")
         capture("6-offline")
 
         app.staticTexts["608-2RS"].firstMatch.tap()
@@ -491,6 +507,93 @@ final class PartRunUITests: XCTestCase {
         wait(for: [matches], timeout: 15)
     }
 
+    @MainActor
+    func testEmptyRunScopes() async throws {
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+        let shop = UUID().uuidString
+        try await fixture.command("project", ["name": "Empty project"])
+        try await fixture.command("saveShop", ["shopID": shop, "name": "Empty stop", "address": "Example Street"])
+        try await fixture.command("planRun", ["stops": [["shopID": shop, "partIDs": [String]()]]])
+        signIn(key)
+        let filter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show'")).firstMatch
+        filter.tap()
+        app.buttons["Empty stop"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["No parts assigned to Empty stop"].waitForExistence(timeout: 5))
+        app.buttons["Choose Parts"].tap()
+        XCTAssertTrue(app.navigationBars["Choose Parts"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].firstMatch.tap()
+        filter.tap()
+        app.buttons["Empty project"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Nothing to buy for Empty project"].waitForExistence(timeout: 5))
+        app.buttons["Add part"].tap()
+        XCTAssertTrue(app.navigationBars["Add part"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].firstMatch.tap()
+    }
+
+    @MainActor
+    func testScopedPurchaseAndCounter() async throws {
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+        let rig = UUID().uuidString
+        try await fixture.command("project", ["name": "Rig"], id: rig)
+        try await fixture.command("addLine", ["projectID": rig, "partID": "bearing", "quantity": "2"])
+        signIn(key)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show'")).firstMatch.tap()
+        app.buttons["Rig"].firstMatch.tap()
+        let record = app.buttons["record.bearing"]
+        expect(record, "2 to buy")
+        record.tap()
+        let quantity = app.textFields["purchase.quantity"]
+        expect(quantity, "2")
+        app.buttons["Cancel"].firstMatch.tap()
+        app.staticTexts["608-2RS"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Show at counter"].waitForExistence(timeout: 5))
+        app.buttons["Show at counter"].tap()
+        XCTAssertTrue(app.staticTexts["× 2"].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        app.buttons["Record purchase"].tap()
+        expect(quantity, "2")
+        app.buttons["Save purchase"].tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5))
+        app.buttons["Undo"].tap()
+        app.buttons["Record purchase"].tap()
+        expect(quantity, "2")
+        app.buttons["Save purchase"].tap()
+        try await eventually(within: 20) {
+            let lines = try await fixture.lines("bearing")
+            return lines.contains { $0["project"] as? String == "Rig" && $0["toBuy"] as? Int == 0 }
+                && lines.compactMap { $0["toBuy"] as? Int }.reduce(0, +) == 4
+        }
+    }
+
+    @MainActor
+    func testLargeOrderAndLongCode() async throws {
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+        let rig = UUID().uuidString, id = UUID().uuidString.lowercased()
+        let code = "GRM188R71H104KA93D"
+        try await fixture.command("project", ["name": "Bulk"], id: rig)
+        try await fixture.command("addLine", ["projectID": rig, "quantity": "1500",
+                                             "part": ["code": code, "name": "Capacitor", "category": "electronic"]], id: id)
+        signIn(key)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show'")).firstMatch.tap()
+        app.buttons["Bulk"].firstMatch.tap()
+        let record = app.buttons["record." + id]
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
+        record.swipeRight(velocity: .slow)
+        if app.buttons["Record purchase"].waitForExistence(timeout: 2) { app.buttons["Record purchase"].tap() }
+        expect(app.textFields["purchase.quantity"], "999")
+        XCTAssertFalse(app.buttons["All 999"].exists)
+        app.buttons["Cancel"].firstMatch.tap()
+        app.staticTexts[code].firstMatch.tap()
+        app.buttons["Show at counter"].tap()
+        let number = app.staticTexts[code].firstMatch
+        XCTAssertTrue(number.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.frame.contains(number.frame))
+        capture("counter-long-code")
+    }
+
     /// Shops and a run seeded through the API: the next stop leads Run and advances after a visit.
     @MainActor
     func testExpeditionNextStop() async throws {
@@ -506,6 +609,13 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Next stop · 1"].waitForExistence(timeout: 10))
         app.staticTexts["Karaköy Rulman"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Stop 1"].waitForExistence(timeout: 5))
+        let stopRecord = app.buttons["record.bearing"]
+        XCTAssertTrue(stopRecord.waitForExistence(timeout: 5))
+        stopRecord.tap()
+        app.buttons["Save purchase"].tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5))
+        app.buttons["Undo"].tap()
+        expect(stopRecord, "4 to buy")
         app.buttons["Mark Visited"].firstMatch.tap()
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Next stop · 2"].waitForExistence(timeout: 10))
@@ -967,6 +1077,8 @@ final class PartRunUITests: XCTestCase {
         try look("part")
         app.buttons["Record purchase"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Save purchase"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["purchase.quantity"].isHittable)
+        XCTAssertTrue(app.buttons["Save purchase"].isHittable)
         try look("purchase")
         app.buttons["Cancel"].firstMatch.tap()
         open(app.buttons["editPrice"].firstMatch)
