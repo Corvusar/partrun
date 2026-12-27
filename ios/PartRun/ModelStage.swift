@@ -155,13 +155,7 @@ final class ModelStage {
     var moved = false
 
     private let eye = PerspectiveCamera()
-    /// Each transform survives changes of material, including an explosion in progress.
-    private let pieces: [Entity?]
-    private var lastLooks: [ModelParts.Look?]?
-    private var lastDark: Bool?
-    private var materialCache: (dark: Bool, printed: PhysicallyBasedMaterial, bought: PhysicallyBasedMaterial,
-                                reference: PhysicallyBasedMaterial, focus: PhysicallyBasedMaterial,
-                                waiting: PhysicallyBasedMaterial, faded: PhysicallyBasedMaterial)?
+    private let pieces: [ModelEntity?]
     /// The model's millimetres and Z up, in RealityKit's metres and Y up.
     private static let world = simd_quatf(angle: -.pi / 2, axis: [1, 0, 0])
 
@@ -170,8 +164,8 @@ final class ModelStage {
         let bundle = loaded.bundle, model = Entity()
         model.transform = Transform(scale: .init(repeating: 0.001), rotation: Self.world)
         pieces = bundle.pieces.map { piece in
-            guard loaded.shapes[LoadedModel.Shape(piece)] != nil else { return nil }
-            let entity = Entity()
+            guard let mesh = loaded.shapes[LoadedModel.Shape(piece)] else { return nil }
+            let entity = ModelEntity(mesh: mesh)
             entity.transform = Self.place(piece, exploded: false)
             model.addChild(entity)
             return entity
@@ -202,8 +196,6 @@ final class ModelStage {
 
     /// Points the scene's camera where `camera` says, without allocating a throwaway Entity per frame.
     func aim(duration: TimeInterval = 0) {
-        let interval = PerfSignpost.begin("ModelAim")
-        defer { PerfSignpost.end("ModelAim", interval) }
         let rx = Self.world.act(camera.right)
         let ry = Self.world.act(camera.up)
         let rz = Self.world.act(camera.back)
@@ -226,75 +218,43 @@ final class ModelStage {
     }
 
     func paint(_ looks: [ModelParts.Look?], dark: Bool) {
-        let interval = PerfSignpost.begin("ModelPaint")
-        defer { PerfSignpost.end("ModelPaint", interval) }
-        let schemeChanged = lastDark != dark
-        if !schemeChanged, let previous = lastLooks, previous == looks { return }
-        let palette: (dark: Bool, printed: PhysicallyBasedMaterial, bought: PhysicallyBasedMaterial,
-                      reference: PhysicallyBasedMaterial, focus: PhysicallyBasedMaterial,
-                      waiting: PhysicallyBasedMaterial, faded: PhysicallyBasedMaterial)
-        if let cached = materialCache, cached.dark == dark {
-            palette = cached
-        } else {
-            let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
-            func material(_ color: Color, metallic: Float = 0, opacity: Float? = nil) -> PhysicallyBasedMaterial {
-                var result = PhysicallyBasedMaterial()
-                result.baseColor = .init(tint: UIColor(color).resolvedColor(with: traits))
-                result.roughness = 0.6
-                result.metallic = .init(floatLiteral: metallic)
-                if let opacity {
-                    result.blending = .transparent(opacity: .init(floatLiteral: opacity))
-                    // Highlights ignore the opacity and would wash a faint piece out to white.
-                    result.specular = 0.0
-                    result.roughness = 1.0
-                }
-                return result
+        let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+        func material(_ color: Color, metallic: Float = 0, opacity: Float? = nil) -> PhysicallyBasedMaterial {
+            var result = PhysicallyBasedMaterial()
+            result.baseColor = .init(tint: UIColor(color).resolvedColor(with: traits))
+            result.roughness = 0.6
+            result.metallic = .init(floatLiteral: metallic)
+            if let opacity {
+                result.blending = .transparent(opacity: .init(floatLiteral: opacity))
+                // Highlights ignore the opacity and would wash a faint piece out to white.
+                result.specular = 0.0
+                result.roughness = 1.0
             }
-            palette = (
-                dark: dark,
-                printed: material(Palette.modelPrinted),
-                bought: material(Palette.modelBought, metallic: 0.4),
-                reference: material(Palette.modelReference),
-                focus: material(Palette.action),
-                waiting: material(Palette.modelWaiting, opacity: 0.35),
-                faded: material(Palette.modelWaiting, opacity: 0.12)
-            )
-            materialCache = palette
+            return result
         }
+        let printed = material(Palette.modelPrinted), bought = material(Palette.modelBought, metallic: 0.4)
+        let reference = material(Palette.modelReference), focus = material(Palette.action)
+        let waiting = material(Palette.modelWaiting, opacity: 0.35), faded = material(Palette.modelWaiting, opacity: 0.12)
         for (i, entity) in pieces.enumerated() {
             guard let entity else { continue }
-            if !schemeChanged, let previous = lastLooks, previous.indices.contains(i), previous[i] == looks[i] {
-                continue
-            }
-            // In the iOS 27.3 simulator, switching between translucent and opaque
-            // materials on live meshes left the entire assembly default white.
-            // Install a fully configured child, reusing the uploaded mesh.
-            entity.children.first?.removeFromParent()
-            guard let look = looks[i] else { continue }
-            let piece = loaded.bundle.pieces[i]
-            guard let mesh = loaded.shapes[LoadedModel.Shape(piece)] else { continue }
-            let material: PhysicallyBasedMaterial
-            switch look {
+            entity.isEnabled = looks[i] != nil
+            switch looks[i] {
             case .solid:
-                switch piece.kind {
-                case .printed: material = palette.printed
-                case .bought: material = palette.bought
-                case .reference: material = palette.reference
+                switch loaded.bundle.pieces[i].kind {
+                case .printed: entity.model?.materials = [printed]
+                case .bought: entity.model?.materials = [bought]
+                case .reference: entity.model?.materials = [reference]
                 }
-            case .waiting: material = palette.waiting
-            case .focus: material = palette.focus
-            case .faded: material = palette.faded
+            case .waiting: entity.model?.materials = [waiting]
+            case .focus: entity.model?.materials = [focus]
+            case .faded: entity.model?.materials = [faded]
+            case nil: break
             }
-            entity.addChild(ModelEntity(mesh: mesh, materials: [material]))
         }
-        lastLooks = looks
-        lastDark = dark
     }
 
     /// The piece under a point of the view. What's pointed out wins over the faint pieces in front of it.
     func piece(at point: CGPoint, looks: [ModelParts.Look?], exploded: Bool) -> Int? {
-        let interval = PerfSignpost.begin("ModelRaycast")
-        defer { PerfSignpost.end("ModelRaycast", interval) }
         guard size.width > 0, size.height > 0 else { return nil }
         let ray = camera.ray(x: Float(point.x / size.width) * 2 - 1, y: 1 - Float(point.y / size.height) * 2,
                              aspect: Float(size.width / size.height))

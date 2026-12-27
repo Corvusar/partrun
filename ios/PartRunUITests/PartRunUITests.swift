@@ -1369,8 +1369,10 @@ final class PartRunUITests: XCTestCase {
         let back = app.buttons["BackButton"].firstMatch
         (back.exists ? back : app.navigationBars.buttons.firstMatch).tap()
         XCTAssertTrue(app.buttons["modelClear"].waitForExistence(timeout: 5))
+        let returnedSamples = try modelColorSamples("model-returned")
         app.buttons["modelClear"].tap()
         XCTAssertTrue(app.buttons["modelClear"].waitForNonExistence(timeout: 5))
+        let clearedSamples = try modelColorSamples("model-cleared")
 
         // Turned, zoomed and put back, the middle of the view is still the cart.
         canvas.swipeLeft()
@@ -1399,7 +1401,8 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Step 2 of 2"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["modelNext"].isEnabled)
         // Collect every screenshot even when the first selection loses its material.
-        for (state, count) in [("part", partSamples), ("turned", turnedSamples),
+        for (state, count) in [("part", partSamples), ("returned", returnedSamples),
+                               ("cleared", clearedSamples), ("turned", turnedSamples),
                                ("touched", touchedSamples), ("step", stepSamples)] {
             XCTAssertGreaterThan(count, 40, "Cart lost its color in the \(state) view")
         }
