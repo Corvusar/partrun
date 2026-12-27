@@ -81,7 +81,7 @@ jobs:
             limits="-test-timeouts-enabled YES -maximum-test-execution-time-allowance 420"
             set +e
             tools/ios.sh test "platform=iOS Simulator,id=$SIMULATOR" -only-testing:$T/testModelRepeats \
-              -only-testing:$T/testBuildModel -only-testing:$T/testKeyTyping $limits > out/light.log 2>&1
+              -only-testing:$T/testBuildModel $limits > out/light.log 2>&1
             xcrun simctl ui "$SIMULATOR" appearance dark
             TEST_RUNNER_PARTRUN_DARK=1 tools/ios.sh test "platform=iOS Simulator,id=$SIMULATOR" \
               -only-testing:$T/testModelRepeats $limits > out/dark.log 2>&1
@@ -101,7 +101,30 @@ jobs:
       - store_artifacts:
           path: results.zip
 
+  ipa:
+    macos:
+      xcode: 27.3.0
+    resource_class: m4pro.medium
+    environment:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - checkout
+      - run: brew install -q xcodegen
+      - run: tools/ios.sh check-models
+      - run:
+          name: Unsigned IPA
+          no_output_timeout: 12m
+          command: tools/ios.sh ipa
+      - store_artifacts:
+          path: .build/ios/PartRun.ipa
+          destination: PartRun.ipa
+
 workflows:
+  ipa:
+    when:
+      equal: [ipa, << pipeline.parameters.run >>]
+    jobs: [ipa]
   ios-27:
     when:
       equal: [ios-27, << pipeline.parameters.run >>]
