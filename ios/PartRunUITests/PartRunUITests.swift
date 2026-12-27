@@ -13,6 +13,8 @@ final class PartRunUITests: XCTestCase {
         guard let url = URL(string: server), url.host == "localhost", url.port != nil else {
             throw XCTSkip("Use a disposable localhost fixture.")
         }
+        // A test that failed on its side leaves the simulator that way.
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchEnvironment["PARTRUN_SERVER"] = server
         // A previous run may have used a different loopback port.
@@ -393,7 +395,10 @@ final class PartRunUITests: XCTestCase {
         expect(app.buttons["record.bearing"], "0 to buy")
         XCTAssertTrue(app.buttons["Undo"].waitForNonExistence(timeout: 12))
         let new = try await fixture.replaceKey(old)
-        setPause(on: false)
+        // Syncing again signs this iPhone out at once, so the switch may be gone before it can be read.
+        tab("Settings").tap()
+        XCTAssertTrue(app.switches["Pause network sync"].waitForExistence(timeout: 5))
+        flip(app.switches["Pause network sync"])
         XCTAssertTrue(app.buttons["I have a recovery key"].waitForExistence(timeout: 20))
         XCTAssertTrue(element("This iPhone was signed out").exists)
         capture("key-replaced-elsewhere")
@@ -475,7 +480,10 @@ final class PartRunUITests: XCTestCase {
     private func fill(_ name: String, _ text: String) {
         let field = app.secureTextFields[name]
         field.tap()
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count) + text)
+        if (field.value as? String)?.contains("•") == true {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
+        }
+        field.typeText(text)
     }
 
     private func expect(_ element: XCUIElement, _ value: String) {
@@ -524,9 +532,13 @@ final class PartRunUITests: XCTestCase {
         try await fixture.command("addStock", ["quantity": "2", "part": ["name": "Hub", "code": "Mini-Hub",
                                                                          "category": "printed", "tags": ["wheel"]]])
         tab("Inventory").tap()
-        app.swipeDown()
         let bearing = row("608-2RS"), hub = row("Mini-Hub"), bolt = row("M5 × 25")
-        XCTAssertTrue(hub.waitForExistence(timeout: 10))
+        XCTAssertTrue(bearing.waitForExistence(timeout: 10))
+        for _ in 0..<3 where !hub.exists {
+            pullToRefresh()
+            _ = hub.waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(hub.exists)
         XCTAssertTrue(bearing.label.contains("7 on hand · 3 free"), bearing.label)
         XCTAssertTrue(bearing.label.contains("Robot V2 · has 3 of 3"), bearing.label)
         // Nobody has this one yet, so it takes asking for.
@@ -933,7 +945,9 @@ final class PartRunUITests: XCTestCase {
         }
         func open(_ element: XCUIElement) {
             _ = element.waitForExistence(timeout: 10)
-            for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp() }
+            // A row under the tab bar counts as hittable, but the bar takes the tap.
+            let bottom = app.frame.maxY - 110
+            for _ in 0..<6 where !(element.exists && element.isHittable && element.frame.midY < bottom) { app.swipeUp() }
             element.tap()
         }
         func back() {
@@ -1345,6 +1359,12 @@ final class PartRunUITests: XCTestCase {
 
     /// iPhone Duo puts the tabs in a bar down the side, which isn't a tab bar to XCTest.
     private func tab(_ name: String) -> XCUIElement {
+        // Scrolling down leaves only the current tab's button, which brings the others back.
+        let collapsed = app.buttons.matching(NSPredicate(format: "value == %@", "Collapsed")).firstMatch
+        if collapsed.exists {
+            collapsed.tap()
+            _ = collapsed.waitForNonExistence(timeout: 5)
+        }
         let bar = app.tabBars.buttons[name]
         return bar.exists ? bar : app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
@@ -1396,6 +1416,12 @@ final class PartRunUITests: XCTestCase {
         }
         XCTAssertEqual(pause.value as? String, on ? "1" : "0")
         capture("settings")
+    }
+
+    /// A swipe is too short to refresh a list.
+    private func pullToRefresh() {
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
     }
 
     /// In an iOS 26 form the switch is exposed as the entire row.
