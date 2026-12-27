@@ -102,7 +102,7 @@ struct InventoryView: View {
                 Text("inventory.empty.detail")
             } actions: {
                 Button("inventory.missing") { filter.missing = true }
-                    .buttonStyle(.secondary)
+                    .buttonStyle(.fittedSecondary)
             }
         } else if !search.isEmpty {
             ContentUnavailableView.search(text: search)
@@ -111,7 +111,7 @@ struct InventoryView: View {
                 Label("inventory.none", systemImage: "line.3.horizontal.decrease.circle")
             } actions: {
                 Button("inventory.showAll") { filter = InventoryFilter() }
-                    .buttonStyle(.primary)
+                    .buttonStyle(.fittedPrimary)
             }
         }
     }

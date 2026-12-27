@@ -14,6 +14,7 @@ struct RunView: View {
     @State private var scope = RunScope.all
     @State private var query = ""
     @State private var showCovered = true
+    @State private var showEmptySync = false
     @State private var path = NavigationPath()
     @AppStorage("seenRunHint") private var seenRunHint = false
 
@@ -111,6 +112,9 @@ struct RunView: View {
             .overlay {
                 if list.isEmpty, !showsStop {
                     VStack {
+                        SyncPill(model: model, showDetails: $showEmptySync)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            .padding(.horizontal, Space.page)
                         if model.syncedAt != nil, let error = model.error {
                             ErrorLabel(message: error).padding(.horizontal, Space.page)
                         }
@@ -176,7 +180,7 @@ struct RunView: View {
             ContentUnavailableView {
                 Label("run.noMatches \(search)", systemImage: "magnifyingglass")
             } actions: {
-                Button("run.clearSearch") { query = "" }.buttonStyle(.secondary)
+                Button("run.clearSearch") { query = "" }.buttonStyle(.fittedSecondary)
             }
         } else if model.syncedAt == nil {
             ContentUnavailableView {
@@ -186,7 +190,7 @@ struct RunView: View {
                 else { Text(model.error ?? "run.waiting.detail") }
             } actions: {
                 Button("sync.now") { Task { await model.sync() } }
-                    .buttonStyle(.primary).disabled(model.syncing || model.pauseSync)
+                    .buttonStyle(.fittedPrimary).disabled(model.syncing || model.pauseSync)
             }
         } else if case .stop(let id) = scope, let leg = model.itinerary.leg(id) {
             ContentUnavailableView {
@@ -194,7 +198,7 @@ struct RunView: View {
             } description: {
                 Text("stop.assign.hint")
             } actions: {
-                Button("stop.assign") { assigning = leg }.buttonStyle(.primary).disabled(!model.canPlan)
+                Button("stop.assign") { assigning = leg }.buttonStyle(.fittedPrimary).disabled(!model.canPlan)
             }
         } else if list.unprinted > 0 {
             ContentUnavailableView {
@@ -202,14 +206,14 @@ struct RunView: View {
             } description: {
                 Text("run.unprinted \(list.unprinted)")
             } actions: {
-                Button("run.openPrint") { openPrint(scope.project) }.buttonStyle(.primary)
+                Button("run.openPrint") { openPrint(scope.project) }.buttonStyle(.fittedPrimary)
             }
         } else if let name = scope.project, let project = model.projects.first(where: { $0.name == name }) {
             ContentUnavailableView {
                 Label("run.emptyProject \(name)", systemImage: "folder")
             } actions: {
                 Button("bom.add") { addingPart = project }
-                    .buttonStyle(.primary)
+                    .buttonStyle(.fittedPrimary)
                     .disabled(project.projectID == nil || model.pendingEdits.first?.rejected == true)
             }
         } else {
@@ -220,9 +224,9 @@ struct RunView: View {
             } actions: {
                 if model.projects.isEmpty, model.state.workspace.projects != nil {
                     Button("bom.newProject") { creatingProject = true }
-                        .buttonStyle(.primary).disabled(model.pendingEdits.first?.rejected == true)
+                        .buttonStyle(.fittedPrimary).disabled(model.pendingEdits.first?.rejected == true)
                 } else {
-                    Button("run.empty.action", action: openProjects).buttonStyle(.primary)
+                    Button("run.empty.action", action: openProjects).buttonStyle(.fittedPrimary)
                 }
             }
         }
