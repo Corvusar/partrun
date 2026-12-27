@@ -6938,7 +6938,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "PartRun is free software under the GNU Affero General Public License, version 3 or later. It comes with no warranty."
+            "value": "PartRun is free software under the GNU Affero General Public License, version 3 or later. The app and the free PartRun server come with no warranty."
           }
         }
       }
