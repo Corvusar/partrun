@@ -100,7 +100,7 @@ def check_limits(origin):
         db.execute("UPDATE daily_writes SET day = day - 1")
     assert call("commands", {**project, "id": str(uuid4()), "name": "Tomorrow"}, Authorization=f"Bearer {token}")[0] == 200
     main.DAILY_BYTES = kept
-    print("PASS limits: accounts per device and address, closed sign-up, IPv6 networks, full windows, daily writes")
+    print("PASS limits: accounts per device and server, closed sign-up, IPv6 networks, full windows, daily writes")
 
 
 def relay_polls():
@@ -151,7 +151,7 @@ def totals(tables):
 def run(origin, legacy, old_id):
     def request(path, body=None, status=200, token=None):
         req = Request(origin + "/v1/" + path, data=None if body is None else json.dumps(body).encode(),
-                      headers={"Content-Type": "application/json", "Authorization": f"Bearer {token or ''}"})
+                      headers={"Content-Type": "application/json", "X-PartRun-Device": str(uuid4()), "Authorization": f"Bearer {token or ''}"})
         try:
             response = urlopen(req, timeout=10)
         except HTTPError as error:
