@@ -4,6 +4,7 @@ import re
 import shutil
 import signal
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -25,6 +26,17 @@ PARTS = [
     ("dark", "iPhone 17", True, "testScreensInDark"),
 ]
 PARTS = sorted((part for part in PARTS if part[1] == os.environ["DEVICE"]), key=lambda part: 0 if part[0] == "field" else 1)
+
+TARGETED = os.getenv("FIELD_RETRY") == "1"
+if TARGETED:
+    started_at = float((OUT / "started").read_text())
+    END = started_at + 36 * 60
+    PARTS = [
+        ("regressions", "iPhone 17", False, "testEmptyRunScopes testScopedPurchaseAndCounter testLargeOrderAndLongCode "
+         "testBOMConflict testReplaceRecoveryKey testReplacedKeyWhenTheAnswerIsLost testBuildModel testUseStockAndInventory"),
+        ("screens", "iPhone 17", False, "testScreensInLight testScreensWithLargeText"),
+        ("dark", "iPhone 17", True, "testScreensInDark"),
+    ]
 
 
 def note(text):
@@ -63,7 +75,8 @@ def ready(device, dark):
     code = run(["xcrun", "simctl", "bootstatus", simulator, "-b"], 8)
     if dark:
         run(["xcrun", "simctl", "ui", simulator, "appearance", "dark"], 1)
-    while (load := os.getloadavg()[0]) >= 12 and time.time() - started < 12 * 60 and END - time.time() > 180:
+    wait_until = started_at + 10 * 60 if TARGETED else started + 12 * 60
+    while (load := os.getloadavg()[0]) >= 12 and time.time() < wait_until and END - time.time() > 180:
         time.sleep(10)
     note(f"{device}: boot {code}, load {load:.0f} after {time.time() - started:.0f} s")
     return simulator
@@ -77,7 +90,7 @@ for part, device, dark, tests in PARTS:
         note(f"{part}: not run, out of time")
         continue
     if current != (device, dark):
-        if simulator:
+        if simulator and not TARGETED:
             run(["xcrun", "simctl", "shutdown", simulator], 2)
         simulator, current = ready(device, dark), (device, dark)
     before = set(Path(".build/ios").glob("test.*"))
@@ -89,7 +102,17 @@ for part, device, dark, tests in PARTS:
                *[f"-only-testing:PartRunUITests/PartRunUITests/{t}" for t in tests.split()],
                "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "900"]
     path = folder / "test.log"
-    code = run(command, 30, path, env)
+    def execute():
+        if not TARGETED:
+            return run(command, 30, path, env)
+        bundle = Path(tempfile.mkdtemp(prefix="test.", dir=".build/ios")) / "PartRun.xcresult"
+        return run(["xcodebuild", "-project", "ios/PartRun.xcodeproj", "-scheme", "PartRun",
+                    "-derivedDataPath", ".build/ios/DerivedData", "-clonedSourcePackagesDirPath", ".build/ios/SourcePackages",
+                    "-parallel-testing-enabled", "NO", "-resultBundlePath", str(bundle), "-destination",
+                    *command[2:], "test-without-building", "CODE_SIGNING_ALLOWED=NO"], 30, path, env)
+
+    path.touch()
+    code = execute()
     log = path.read_text(errors="replace")
     if code and runner_died_before_testing(log) and END - time.time() > 180:
         note(f"{part}: simulator service died before XCTest started, waiting and retrying once")
@@ -97,7 +120,7 @@ for part, device, dark, tests in PARTS:
         time.sleep(15)
         ready(device, dark)
         if END - time.time() > 60:
-            code = run(command, 30, path, env)
+            code = execute()
             log = path.read_text(errors="replace")
     ended = re.findall(r"Test Case '-\[\S+ (\w+)\]' (passed|failed|skipped) \(([\d.]+)", log)
     note(f"{part}: exit {code}; " + ", ".join(f"{t} {how} {float(s):.0f}s" for t, how, s in ended))

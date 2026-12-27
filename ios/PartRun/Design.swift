@@ -46,6 +46,7 @@ enum Space {
 
 /// `.borderedProminent` draws white text, which is unreadable on the pale dark-mode action color.
 struct PrimaryButtonStyle: ButtonStyle {
+    var fillsWidth = true
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -56,7 +57,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .foregroundStyle(Palette.onAction)
             .padding(.horizontal, Space.row)
             .padding(.vertical, Space.row)
-            .frame(maxWidth: .infinity, minHeight: Space.primaryHeight)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: Space.primaryHeight)
             .background(Palette.action, in: .capsule)
             .scaleEffect(!reduceMotion && configuration.isPressed ? 0.97 : 1)
             .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
@@ -65,6 +66,7 @@ struct PrimaryButtonStyle: ButtonStyle {
 }
 
 struct SecondaryButtonStyle: ButtonStyle {
+    var fillsWidth = true
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -75,7 +77,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .foregroundStyle(Palette.action)
             .padding(.horizontal, Space.row)
             .padding(.vertical, Space.row)
-            .frame(maxWidth: .infinity, minHeight: Space.primaryHeight)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: Space.primaryHeight)
             .background(Palette.actionSoft, in: .capsule)
             .scaleEffect(!reduceMotion && configuration.isPressed ? 0.97 : 1)
             .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
@@ -144,10 +146,12 @@ private struct SheetHeight: ViewModifier {
 }
 
 extension ButtonStyle where Self == PrimaryButtonStyle {
+    static var fittedPrimary: PrimaryButtonStyle { .init(fillsWidth: false) }
     static var primary: PrimaryButtonStyle { .init() }
 }
 
 extension ButtonStyle where Self == SecondaryButtonStyle {
+    static var fittedSecondary: SecondaryButtonStyle { .init(fillsWidth: false) }
     static var secondary: SecondaryButtonStyle { .init() }
 }
 
@@ -180,17 +184,33 @@ struct ProgressCapsule: View {
 
 /// Compact pill for metadata tags, specs and status summaries.
 struct Chip: View {
-    let text: String
+    let text: Text
     var systemImage: String?
     var tint: Color = Palette.secondary
     var background: Color = Palette.surface
+
+    init(_ key: LocalizedStringKey, systemImage: String? = nil,
+         tint: Color = Palette.secondary, background: Color = Palette.surface) {
+        self.text = Text(key)
+        self.systemImage = systemImage
+        self.tint = tint
+        self.background = background
+    }
+
+    init(text: String, systemImage: String? = nil,
+         tint: Color = Palette.secondary, background: Color = Palette.surface) {
+        self.text = Text(verbatim: text)
+        self.systemImage = systemImage
+        self.tint = tint
+        self.background = background
+    }
 
     var body: some View {
         HStack(spacing: 4) {
             if let systemImage {
                 Image(systemName: systemImage).font(.caption2).accessibilityHidden(true)
             }
-            Text(verbatim: text).font(.caption.weight(.medium)).lineLimit(1)
+            text.font(.caption.weight(.medium)).lineLimit(1)
         }
         .foregroundStyle(tint)
         .padding(.horizontal, 8)

@@ -76,7 +76,7 @@ struct ProjectsView: View {
                         Text("projects.empty.detail")
                     } actions: {
                         Button("bom.newProject") { creating = true }
-                            .buttonStyle(.primary)
+                            .buttonStyle(.fittedPrimary)
                             .disabled(!canCreate)
                     }
                 }

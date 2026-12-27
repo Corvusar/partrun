@@ -93,7 +93,7 @@ struct ExpeditionView: View {
                     Text(model.canPlan ? LocalizedStringKey("expedition.empty.detail") : "expedition.unsupported")
                 } actions: {
                     Button("shop.new") { creating = true }
-                        .buttonStyle(.primary)
+                        .buttonStyle(.fittedPrimary)
                         .disabled(!model.canPlan)
                 }
             }
@@ -308,13 +308,14 @@ struct StopView: View {
                 }
                 .disabled(!model.canPlan)
             }
+            // The outer bar stays anchored while Undo appears above it.
+            .safeAreaInset(edge: .bottom) { UndoBar(model: model) }
             .bottomActions {
                 NavigateMenu(shop: leg.shop, title: "navigate.title")
                 if !leg.stop.visited {
                     Button("stop.visited") { toggleVisited() }.buttonStyle(.secondary).disabled(!model.canPlan)
                 }
             }
-            .safeAreaInset(edge: .bottom) { UndoBar(model: model) }
             .sheet(item: $recording) { PurchaseSheet(model: model, status: $0) }
             .sheet(isPresented: $assigning) { AssignPartsSheet(model: model, shopID: shopID) }
             .sheet(item: $editing) { ShopEditor(model: model, shop: $0) }

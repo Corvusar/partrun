@@ -495,7 +495,7 @@ private struct Composer: View {
 
     var body: some View {
         let topic = part.flatMap { model.part($0)?.part }
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = AgentDraft(draft, about: topic, in: projectName)
         VStack(alignment: .leading, spacing: Space.row) {
             if let failure { ErrorLabel(message: failure) }
             if load.current != nil {
@@ -505,10 +505,10 @@ private struct Composer: View {
                     Button("common.cancel") { cancelPreparation() }.buttonStyle(.row)
                 }
             }
-            if text.count > Conversation.draftLimit {
-                ErrorLabel(message: "agent.draft.over \(text.count - Conversation.draftLimit)")
-            } else if text.count >= Conversation.draftLimit - 200 {
-                Text("agent.draft.count \(text.count) \(Conversation.draftLimit)")
+            if text.count > text.limit {
+                ErrorLabel(message: "agent.draft.over \(text.count - text.limit)")
+            } else if text.count >= text.limit - 200 {
+                Text("agent.draft.count \(text.count) \(text.limit)")
                     .font(.caption).foregroundStyle(Palette.secondary)
             }
             if topic != nil || photo != nil {
@@ -568,8 +568,8 @@ private struct Composer: View {
                     .background(Palette.surface, in: .rect(cornerRadius: 22))
                     .disabled(sending)
                 Button {
-                    guard !sending, picked == nil, Conversation.canSend(text, loading: load.current != nil) else { return }
-                    let messageText = Conversation.text(text, about: topic, in: projectName)
+                    guard !sending, picked == nil, text.canSend(loading: load.current != nil) else { return }
+                    let messageText = text.message
                     let attached = photo
                     sending = true
                     Task {
@@ -587,7 +587,7 @@ private struct Composer: View {
                         .frame(width: Space.touch, height: Space.touch)
                 }
                 .accessibilityLabel(Text("agent.send"))
-                .disabled(picked != nil || !Conversation.canSend(text, loading: load.current != nil))
+                .disabled(picked != nil || !text.canSend(loading: load.current != nil))
             }
         }
         .disabled(!bound || sending)

@@ -63,6 +63,8 @@ struct PartDetail: View {
             .screenBackground()
             .navigationTitle(status.part.code)
             .navigationBarTitleDisplayMode(.inline)
+            // The outer bar stays anchored while Undo appears above it.
+            .safeAreaInset(edge: .bottom) { UndoBar(model: model) }
             .bottomActions {
                 let printed = status.part.isPrinted
                 let record = Button(printed ? LocalizedStringKey("purchase.printed.title") : "purchase.title") { recording = status }
@@ -98,7 +100,6 @@ struct PartDetail: View {
                 }
             }
             .navigationDestination(item: $asking) { ConversationView(model: model, topic: $0) }
-            .safeAreaInset(edge: .bottom) { UndoBar(model: model) }
             .sheet(item: $recording) { PurchaseSheet(model: model, status: $0) }
             .fullScreenCover(item: $showing) { CounterCard(part: $0.part, quantity: $0.remaining, project: $0.project) }
         } else {

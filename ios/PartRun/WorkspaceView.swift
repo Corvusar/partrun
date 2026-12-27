@@ -37,7 +37,7 @@ struct WorkspaceView: View {
             Tab("settings.title", systemImage: "gearshape", value: Screen.settings) { SettingsView(model: model) }
         }
         if #available(iOS 26, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
+            content.tabBarMinimizeBehavior(.never)
         } else {
             content
         }

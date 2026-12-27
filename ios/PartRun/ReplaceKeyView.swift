@@ -32,8 +32,8 @@ struct ReplaceKeySheet: View {
                     Effect("recovery.replace.data", systemImage: "checkmark.circle")
                 }
                 KeyField(title: "recovery.replace.current", key: $current)
-                if let error { ErrorLabel(message: error) }
             } actions: {
+                if let error { ErrorLabel(message: error) }
                 WorkingButton(title: "recovery.replace.start", working: working) { await start() }
                     .disabled(current.isEmpty || working)
             }
@@ -45,6 +45,11 @@ struct ReplaceKeySheet: View {
                 case .done: KeyReplaced(computers: computers) { dismiss() }
                 }
             }
+        }
+        .onChange(of: current) { error = nil }
+        .onChange(of: entered) {
+            // Keep uncertain delivery visible until the server has resolved it.
+            if !unsure { error = nil }
         }
         .interactiveDismissDisabled(working || (new != nil && !finished))
         .sensoryFeedback(.success, trigger: finished)
@@ -82,8 +87,8 @@ struct ReplaceKeySheet: View {
         KeyStep(title: "recovery.replace.confirm") {
             Text("recovery.replace.confirm.description").foregroundStyle(Palette.secondary)
             KeyField(title: "recovery.replace.new", key: $entered)
-            if let error { ErrorLabel(message: error) }
         } actions: {
+            if let error { ErrorLabel(message: error) }
             WorkingButton(title: "recovery.replace", working: working) { await finish() }
                 .disabled(entered.isEmpty || working)
         }

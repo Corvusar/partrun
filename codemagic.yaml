@@ -16,7 +16,8 @@ workflows:
         HOMEBREW_NO_AUTO_UPDATE: "1"
         HOMEBREW_NO_INSTALL_CLEANUP: "1"
     scripts:
-      - name: Disposable server
+      - &server
+        name: Disposable server
         script: |
           set -euo pipefail
           mkdir -p out
@@ -51,7 +52,8 @@ workflows:
           id=$(xcrun simctl create "PartRun" "$DEVICE" com.apple.CoreSimulator.SimRuntime.iOS-27-3)
           echo "$id" > out/device-id
           tools/ios.sh build-tests "platform=iOS Simulator,id=$id" 2>&1 | tee out/build.log
-      - name: UI tests and screenshots
+      - &ui
+        name: UI tests and screenshots
         script: python3 codemagic-tests.py
     artifacts:
       - results.zip
@@ -73,3 +75,27 @@ workflows:
       vars:
         <<: *vars
         DEVICE: iPhone 17e
+  iphone-17-retry:
+    <<: *tests
+    name: iPhone 17 targeted rerun (11 tests)
+    max_build_duration: 40
+    environment:
+      <<: *environment
+      vars:
+        <<: *vars
+        FIELD_RETRY: "1"
+    scripts:
+      - name: Start one simulator
+        script: |
+          set -euo pipefail
+          mkdir -p out
+          date +%s > out/started
+          id=$(xcrun simctl create "PartRun" "$DEVICE" com.apple.CoreSimulator.SimRuntime.iOS-27-3)
+          echo "$id" > out/device-id
+          xcrun simctl boot "$id"
+      - *server
+      - name: Build once for testing
+        script: |
+          set -euo pipefail
+          tools/ios.sh build-tests "platform=iOS Simulator,id=$(cat out/device-id)" 2>&1 | tee out/build.log
+      - *ui
