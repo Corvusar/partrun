@@ -8,6 +8,7 @@ struct InventoryView: View {
     @State private var adding = false
     @State private var selection: Part.ID?
     @State private var columns = NavigationSplitViewVisibility.all
+    @ShowsPrices private var showsPrices
     @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
@@ -36,8 +37,10 @@ struct InventoryView: View {
                     .listRowBackground(Color.clear)
                 }
                 ForEach(items) { status in
-                    NavigationLink(value: status.id) { InventoryRow(status: status, takesPrices: model.takesPrices) }
-                        .listRowBackground(width == .regular && status.id == shown ? Palette.actionSoft : Palette.surface)
+                    NavigationLink(value: status.id) {
+                        InventoryRow(status: status, takesPrices: model.takesPrices, showsPrices: showsPrices)
+                    }
+                    .listRowBackground(width == .regular && status.id == shown ? Palette.actionSoft : Palette.surface)
                 }
             }
             // As a sidebar this would lose the look the list has on its own.
@@ -232,47 +235,39 @@ private struct FilterMenu: View {
     }
 }
 
-private struct InventoryRow: View {
+private struct InventoryRow: View, Equatable {
     let status: PartStatus
     let takesPrices: Bool
-    @ShowsPrices private var showsPrices
+    let showsPrices: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var accessibilitySummary: String {
-        let part = status.part
-        var segments = [part.code, part.name]
-        if status.onHand > 0 {
-            segments.append(String(localized: "onHand.counts \(status.onHand) \(part.freePieces)"))
-        } else {
-            segments.append(String(localized: "inventory.nothing"))
-        }
-        for line in part.requirements {
-            segments.append(String(localized: "inventory.project \(line.project) \(min(line.held, line.quantity)) \(line.quantity)"))
-        }
-        if part.incoming > 0 {
-            segments.append(part.isPrinted
-                            ? String(localized: "build.printingCount \(part.incoming)")
-                            : String(localized: "inventory.incoming \(part.incoming)"))
-        }
-        if let installed = part.installed, installed > 0 {
-            segments.append(String(localized: "stock.installedCount \(installed)"))
-        }
-        if !part.tagNames.isEmpty { segments.append(part.tagNames.joined(separator: ", ")) }
-        return segments.joined(separator: ". ")
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.status == rhs.status && lhs.takesPrices == rhs.takesPrices && lhs.showsPrices == rhs.showsPrices
     }
 
     var body: some View {
         let part = status.part
         let held = part.freePieces - status.freeStock
-        let headerLayout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.tight))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: Space.row))
+        let showPrice = takesPrices && showsPrices && part.price?.value != nil
+        let hasChips = part.isPrinted || part.incoming > 0 || (part.installed ?? 0) > 0 || showPrice
         VStack(alignment: .leading, spacing: 6) {
-            headerLayout {
-                PartLabel(code: part.code, name: part.name)
-                stockBadge(part)
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    PartLabel(code: part.code, name: part.name)
+                    stockBadge(part)
+                }
+            } else {
+                HStack(alignment: .top, spacing: Space.row) {
+                    PartLabel(code: part.code, name: part.name)
+                    stockBadge(part)
+                }
             }
-            if !part.requirements.isEmpty {
+            if part.requirements.count == 1, let line = part.requirements.first {
+                Text("inventory.project \(line.project) \(min(line.held, line.quantity)) \(line.quantity)")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.secondary)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+            } else if !part.requirements.isEmpty {
                 Text(part.requirements.map {
                     String(localized: "inventory.project \($0.project) \(min($0.held, $0.quantity)) \($0.quantity)")
                 }.joined(separator: " · "))
@@ -280,32 +275,12 @@ private struct InventoryRow: View {
                     .foregroundStyle(Palette.secondary)
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             }
-            let hasChips = part.isPrinted || part.incoming > 0 || (part.installed ?? 0) > 0
-                || (takesPrices && showsPrices && part.price?.value != nil)
             if hasChips {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
-                        if part.isPrinted {
-                            Chip(text: String(localized: "inventory.kind.printed"), systemImage: "printer",
-                                 tint: Palette.secondary, background: Palette.background)
-                        }
-                        if part.incoming > 0 {
-                            Chip(text: part.isPrinted
-                                 ? String(localized: "build.printingCount \(part.incoming)")
-                                 : String(localized: "inventory.incoming \(part.incoming)"),
-                                 tint: Palette.action, background: Palette.actionSoft)
-                        }
-                        if let installed = part.installed, installed > 0 {
-                            Chip(text: String(localized: "stock.installedCount \(installed)"),
-                                 tint: Palette.done, background: Palette.doneSoft)
-                        }
-                        if takesPrices, showsPrices, let price = part.price, let value = price.value {
-                            Chip(text: Money.format(value, price.currency),
-                                 tint: Palette.secondary, background: Palette.background)
-                        }
-                    }
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 6) { chips(part, showPrice: showPrice) }
+                } else {
+                    HStack(spacing: 6) { chips(part, showPrice: showPrice) }
                 }
-                .scrollIndicators(.hidden)
             }
             if held > 0 {
                 Label("onHand.review \(held)", systemImage: "exclamationmark.triangle").labelStyle(.inline)
@@ -320,36 +295,62 @@ private struct InventoryRow: View {
             }
         }
         .padding(.vertical, Space.tight)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: accessibilitySummary))
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("inventory-\(part.code)")
     }
 
+    @ViewBuilder private func chips(_ part: Part, showPrice: Bool) -> some View {
+        if part.isPrinted {
+            Chip("inventory.kind.printed", systemImage: "printer",
+                 tint: Palette.secondary, background: Palette.background)
+        }
+        if part.incoming > 0 {
+            Chip(part.isPrinted
+                 ? LocalizedStringKey("build.printingCount \(part.incoming)")
+                 : "inventory.incoming \(part.incoming)",
+                 tint: Palette.action, background: Palette.actionSoft)
+        }
+        if let installed = part.installed, installed > 0 {
+            Chip("stock.installedCount \(installed)",
+                 tint: Palette.done, background: Palette.doneSoft)
+        }
+        if showPrice, let price = part.price, let value = price.value {
+            Chip(text: Money.format(value, price.currency),
+                 tint: Palette.secondary, background: Palette.background)
+        }
+    }
+
     @ViewBuilder private func stockBadge(_ part: Part) -> some View {
-        if status.onHand > 0 {
-            VStack(alignment: .trailing, spacing: 2) {
-                Text("inventory.onHandShort \(status.onHand)")
-                    .font(.footnote.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.text)
-                if part.freePieces > 0 {
-                    Text("inventory.freeShort \(part.freePieces)")
-                        .font(.caption.weight(.semibold))
+        Group {
+            if status.onHand > 0 {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("inventory.onHandShort \(status.onHand)")
+                        .font(.footnote.weight(.semibold))
                         .monospacedDigit()
-                        .foregroundStyle(Palette.done)
+                        .foregroundStyle(Palette.text)
+                    if part.freePieces > 0 {
+                        Text("inventory.freeShort \(part.freePieces)")
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.done)
+                    }
                 }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(part.freePieces > 0 ? Palette.doneSoft : Palette.background, in: .rect(cornerRadius: 10))
-        } else {
-            Text("inventory.nothing")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(Palette.secondary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(Palette.background, in: .capsule)
+                .background(part.freePieces > 0 ? Palette.doneSoft : Palette.background, in: .rect(cornerRadius: 10))
+            } else {
+                Text("inventory.nothing")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Palette.secondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Palette.background, in: .capsule)
+            }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(status.onHand > 0
+                            ? Text("onHand.counts \(status.onHand) \(part.freePieces)")
+                            : Text("inventory.nothing"))
     }
 }
 
