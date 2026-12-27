@@ -272,6 +272,7 @@ Reviewed Apple’s [Menus](https://developer.apple.com/design/human-interface-gu
 - **The server never drops the last copy by itself.** It makes room only from models an iPhone has reported saving. The engineer may delete the last copy, and the confirmation says that it is the last.
 - **Deleting is two steps.** A menu on each model, then an action sheet that says what remains. The large red buttons clear one place at a time, never both.
 - **A deleted model stays deleted on this iPhone** until the engineer opens it. Downloading it again at the next sync would undo what they just did.
+- **Each account has its own models on this iPhone.** Saving, cleaning up or “Delete all” in one account leaves another’s alone, because its copy may be the last.
 
 To check on a phone: the menu and both action sheets with VoiceOver, the page at large text, and a download over mobile data.
 
