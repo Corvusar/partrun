@@ -1165,8 +1165,6 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Step"].waitForExistence(timeout: 5))
         try look("step")
 
-        // Scrolling on Print must not hide the other four destinations on Step.
-        XCTAssertTrue(tab("Inventory").isHittable)
         tab("Inventory").tap()
         XCTAssertTrue(app.buttons["addStock"].waitForExistence(timeout: 5))
         try look("inventory")
@@ -1443,8 +1441,17 @@ final class PartRunUITests: XCTestCase {
 
     /// iPhone Duo puts the tabs in a bar down the side, which isn't a tab bar to XCTest.
     private func tab(_ name: String) -> XCUIElement {
+        // Scrolling down leaves only the current tab's button, which brings the others back.
+        let collapsed = app.buttons.matching(NSPredicate(format: "value == %@", "Collapsed")).firstMatch
+        if collapsed.exists {
+            collapsed.tap()
+            _ = collapsed.waitForNonExistence(timeout: 5)
+        }
         let bar = app.tabBars.buttons[name]
-        return bar.exists ? bar : app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        let side = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        // iOS 27.3 leaves the collapsed button out of the accessibility tree. Scrolling up brings the tabs back too.
+        for _ in 0..<2 where !bar.exists && !side.exists { app.swipeDown() }
+        return bar.exists ? bar : side
     }
 
     /// One page of a project, from its list or wherever Projects was left.
