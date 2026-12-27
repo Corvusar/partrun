@@ -30,19 +30,20 @@ def note(text):
 
 
 def detect_runtime():
+    target = "com.apple.CoreSimulator.SimRuntime.iOS-27-3"
     env_file = OUT / "runtime.env"
     if env_file.exists():
         for line in env_file.read_text().splitlines():
             if line.startswith("SELECTED_RUNTIME="):
-                return line.split("=", 1)[1].strip()
+                found = line.split("=", 1)[1].strip()
+                if found != target:
+                    sys.exit(f"Expected {target}, got {found}")
+                return found
     data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "--json", "runtimes", "available"], text=True))
-    runtimes = [r for r in data["runtimes"]
-                if r.get("isAvailable") and r.get("identifier", "").startswith("com.apple.CoreSimulator.SimRuntime.iOS-27")]
-    for r in runtimes:
-        if r["identifier"] == "com.apple.CoreSimulator.SimRuntime.iOS-27-3":
-            return r["identifier"]
-    runtimes.sort(key=lambda r: [int(x) for x in r["version"].split(".")])
-    return runtimes[-1]["identifier"]
+    available = [r["identifier"] for r in data["runtimes"] if r.get("isAvailable")]
+    if target not in available:
+        sys.exit(f"Required runtime {target} is missing. Available: {', '.join(available)}")
+    return target
 
 
 def run(args, minutes, log=None, env=None):
