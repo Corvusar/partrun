@@ -27,11 +27,18 @@ struct PurchaseSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Space.page) {
+                    if let project = status.project {
+                        Label(project, systemImage: "folder").foregroundStyle(Palette.action)
+                    }
                     PartLabel(code: status.part.code, name: status.part.name, detail: status.part.spec)
                     QuantityEditor(quantity: $quantity, typing: $typing)
                     PurchaseOutcome(remaining: status.remaining, quantity: quantity, printed: printed)
+                    if status.remaining > Purchase.quantities.upperBound {
+                        Text("purchase.limit \(Purchase.quantities.upperBound)")
+                            .font(.footnote).foregroundStyle(Palette.secondary)
+                    }
                     if status.remaining > 1 {
-                        QuantityShortcuts(all: min(status.remaining, Purchase.quantities.upperBound), quantity: $quantity)
+                        QuantityShortcuts(all: status.canRecordAll ? status.remaining : nil, quantity: $quantity)
                     }
                     if asksPrice {
                         AmountField(title: "price.paidTotal", draft: $paid, used: model.currencies)
@@ -39,7 +46,7 @@ struct PurchaseSheet: View {
                             .padding(.vertical, Space.tight)
                             .background(Palette.surface, in: .rect(cornerRadius: Space.corner))
                     }
-                    if couldNotSave { ErrorLabel(message: "error.storage") }
+                    if couldNotSave { ErrorLabel(message: model.error ?? "error.storage") }
                 }
                 .padding(Space.page)
             }
@@ -59,7 +66,7 @@ struct PurchaseSheet: View {
             }
             .bottomActions {
                 Button(printed ? LocalizedStringKey("purchase.printed.save") : "purchase.save") {
-                    if model.record(part: status.part, quantity: quantity, lineIDs: status.purchaseLineIDs,
+                    if model.record(status, quantity: quantity,
                                     paid: asksPrice ? paid.value : nil, currency: paid.currency) {
                         dismiss()
                     } else {
@@ -70,7 +77,7 @@ struct PurchaseSheet: View {
                 .disabled(!valid)
             }
         }
-        .sheetHeight(tall: asksPrice)
+        .sheetHeight(tall: asksPrice || status.project != nil || status.remaining > Purchase.quantities.upperBound)
         .presentationDragIndicator(.visible)
         .sensoryFeedback(.selection, trigger: quantity)
     }
@@ -79,22 +86,37 @@ struct PurchaseSheet: View {
 private struct QuantityEditor: View {
     @Binding var quantity: Int
     @FocusState.Binding var typing: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: Space.row) {
-            step("minus", label: "purchase.fewer", by: -1)
-            TextField("purchase.quantity", value: $quantity, format: .number)
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                .monospacedDigit()
-                .multilineTextAlignment(.center)
-                .quantityPad()
-                .focused($typing)
-                .foregroundStyle(Palette.text)
-                .frame(maxWidth: .infinity, minHeight: 64)
-                .background(Palette.surface, in: .rect(cornerRadius: Space.corner))
-                .accessibilityIdentifier("purchase.quantity")
-            step("plus", label: "purchase.more", by: 1)
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: Space.row) {
+                field
+                HStack(spacing: Space.page) {
+                    step("minus", label: "purchase.fewer", by: -1)
+                    step("plus", label: "purchase.more", by: 1)
+                }
+            }
+        } else {
+            HStack(spacing: Space.row) {
+                step("minus", label: "purchase.fewer", by: -1)
+                field
+                step("plus", label: "purchase.more", by: 1)
+            }
         }
+    }
+
+    private var field: some View {
+        TextField("purchase.quantity", value: $quantity, format: .number)
+            .font(.system(.largeTitle, design: .rounded, weight: .bold))
+            .monospacedDigit()
+            .multilineTextAlignment(.center)
+            .quantityPad()
+            .focused($typing)
+            .foregroundStyle(Palette.text)
+            .frame(maxWidth: .infinity, minHeight: Space.stepper)
+            .background(Palette.surface, in: .rect(cornerRadius: Space.corner))
+            .accessibilityIdentifier("purchase.quantity")
     }
 
     private func step(_ symbol: String, label: LocalizedStringKey, by amount: Int) -> some View {
@@ -105,7 +127,7 @@ private struct QuantityEditor: View {
             Image(systemName: symbol)
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Palette.action)
-                .frame(width: 64, height: 64)
+                .frame(width: Space.stepper, height: Space.stepper)
                 .background(Palette.actionSoft, in: .circle)
         }
         .buttonStyle(.plain)
@@ -142,13 +164,16 @@ private struct PurchaseOutcome: View {
 }
 
 private struct QuantityShortcuts: View {
-    let all: Int
+    let all: Int?
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var quantity: Int
 
     var body: some View {
-        HStack(spacing: Space.row) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Space.tight))
+            : AnyLayout(HStackLayout(spacing: Space.row))
+        layout {
             chip("purchase.one", value: 1)
-            chip("purchase.all \(all)", value: all)
+            if let all { chip("purchase.all \(all)", value: all) }
         }
     }
 

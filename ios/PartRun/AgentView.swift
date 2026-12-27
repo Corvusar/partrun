@@ -88,7 +88,6 @@ struct AgentView: View {
             } actions: {
                 Button("computers.connect") { connecting = true }
                     .buttonStyle(.primary)
-                    .fixedSize(horizontal: true, vertical: false)
             }
         } else if let failure {
             ContentUnavailableView {

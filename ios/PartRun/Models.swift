@@ -175,6 +175,20 @@ struct PartStatus: Identifiable, Equatable {
         let ids = part.requirements.filter { $0.project == project }.compactMap(\.lineID)
         return ids.isEmpty ? part.lineIDs : ids
     }
+    /// Don't silently broaden a filtered purchase if a refresh removes or replaces its lines.
+    func stillApplies(to current: PartStatus) -> Bool {
+        guard current.id == id else { return false }
+        guard let project else { return true }
+        let lines = current.part.requirements.filter { $0.project == project }
+        guard !lines.isEmpty else { return false }
+        if lines.count != current.part.requirements.count {
+            guard current.lineRemaining != nil, lines.allSatisfy({ $0.lineID != nil }) else { return false }
+        }
+        return current.scoped(to: project).purchaseLineIDs == purchaseLineIDs
+    }
+
+    var canRecordAll: Bool { Purchase.quantities.contains(remaining) }
+
     var projects: String { part.requirements.map(\.project).formatted(.list(type: .and, width: .narrow)) }
     /// Stock nobody has reserved. Lots held for review wait for an explicit allocation.
     var freeStock: Int { (part.lots ?? []).reduce(0) { $0 + ($1.review ? 0 : $1.free) } }
@@ -185,10 +199,15 @@ struct PartStatus: Identifiable, Equatable {
     /// what another project has reserved for this part.
     func stockOffer(project: String?) -> StockOffer? {
         guard let project else { return usableStock > 0 ? .use(usableStock, lineIDs: nil) : nil }
-        let mine = part.requirements.filter { $0.project == project }
-        let short = mine.reduce(0) { $0 + ($1.toBuy ?? 0) }
-        guard short > 0, let target = mine.first(where: { ($0.toBuy ?? 0) > 0 })?.lineID else { return nil }
-        if freeStock > 0 { return .use(min(freeStock, short), lineIDs: mine.compactMap(\.lineID)) }
+        guard let left = lineRemaining else { return nil }
+        let mine = part.requirements.indices.filter { part.requirements[$0].project == project && left[$0] > 0 }
+        guard let first = mine.first, let target = part.requirements[first].lineID else { return nil }
+        if freeStock > 0 {
+            let short = mine.reduce(0) { $0 + left[$1] }
+            return .use(min(freeStock, short), lineIDs: mine.compactMap { part.requirements[$0].lineID })
+        }
+        // Borrow targets only one line.
+        let short = left[first]
         let lenders = part.requirements.filter { $0.project != project && ($0.reserved ?? 0) > 0 && $0.lineID != nil }
         return lenders.isEmpty ? nil : .borrow(short, to: target, lenders: lenders)
     }

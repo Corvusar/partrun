@@ -297,6 +297,54 @@ precondition(open.scoped(to: "Beta").needed == 5 && abs(open.scoped(to: "Beta").
 let betaOnly = PartStatus(part: split, queued: [Purchase(partID: "bolt", quantity: 2, lineIDs: [bLine])])
 precondition(betaOnly.scoped(to: "Alpha").remaining == 3 && betaOnly.scoped(to: "Beta").remaining == 3)
 precondition(open.scoped(to: "Beta").purchaseLineIDs == [bLine] && open.purchaseLineIDs == [aLine, bLine])
+let scopedBeta = betaOnly.scoped(to: "Beta")
+precondition(scopedBeta.stillApplies(to: betaOnly))
+var changedPart = split
+changedPart.requirements[1].lineID = UUID()
+precondition(!scopedBeta.stillApplies(to: PartStatus(part: changedPart, queued: [])))
+changedPart.requirements.removeLast()
+precondition(!scopedBeta.stillApplies(to: PartStatus(part: changedPart, queued: [])))
+var legacySplit = split
+legacySplit.requirements[1].lineID = nil
+let legacyStatus = PartStatus(part: legacySplit, queued: [])
+precondition(!legacyStatus.scoped(to: "Beta").stillApplies(to: legacyStatus))
+precondition(legacyStatus.stillApplies(to: legacyStatus))
+
+// Project offers and successive offline edits use the same line balances as the ring.
+var stockedSplit = split
+stockedSplit.lots = [Lot(id: UUID(), quantity: 8, free: 8, received: "2026-12-01T09:00:00+00:00", review: false)]
+let waitingBeta = PartStatus(part: stockedSplit, queued: betaOnly.queued)
+precondition(waitingBeta.stockOffer(project: "Beta") == .use(3, lineIDs: [bLine]))
+precondition(open.stockOffer(project: "Alpha") == nil)
+guard case .borrow(3, bLine, _)? = betaOnly.stockOffer(project: "Beta") else { preconditionFailure() }
+let useBeta = LedgerCommand(type: .useStock, partID: split.id)
+var betaEdit = QueuedEdit(command: useBeta, label: split.code, earlierPurchases: betaOnly.queued.map(\.id))
+betaEdit.command.lineIDs = [bLine]
+let afterUse = OfflineState(workspace: Workspace(parts: [stockedSplit]), pending: betaOnly.queued, edits: [betaEdit])
+let allocated = PartStatus(part: afterUse.projected.parts[0], queued: afterUse.pending)
+precondition(allocated.freeStock == 5 && allocated.lineRemaining == [3, 0])
+precondition(allocated.stockOffer(project: "Beta") == nil)
+var largeOrder = split
+largeOrder.requirements[1].quantity = 1000
+largeOrder.requirements[1].toBuy = 1000
+precondition(!PartStatus(part: largeOrder, queued: [], project: "Beta").canRecordAll)
+let onePiece = Purchase(partID: split.id, quantity: 1, lineIDs: [bLine])
+precondition(PartStatus(part: largeOrder, queued: [onePiece], project: "Beta").canRecordAll)
+
+// Slow photo selections must neither send text alone nor overwrite a replacement.
+var loadingPhoto = AttachmentLoad()
+let firstPhoto = loadingPhoto.begin()
+precondition(!Conversation.canSend("Which one?", loading: loadingPhoto.current != nil))
+let replacementPhoto = loadingPhoto.begin()
+precondition(!loadingPhoto.finish(firstPhoto) && loadingPhoto.current == replacementPhoto)
+loadingPhoto.cancel()
+precondition(!loadingPhoto.finish(replacementPhoto))
+let finalPhoto = loadingPhoto.begin()
+precondition(loadingPhoto.finish(finalPhoto) && loadingPhoto.current == nil)
+let fullDraft = String(repeating: "x", count: Conversation.draftLimit)
+precondition(Conversation.canSend(fullDraft, loading: false))
+precondition(!Conversation.canSend(fullDraft + "x", loading: false))
+
 let alphaList = RunList([open], project: "Alpha")
 precondition(alphaList.toBuy.isEmpty && alphaList.covered.count == 1 && alphaList.needed == 4 && alphaList.bought == 4)
 precondition(Project(name: "Alpha", parts: [open]).open == 0 && Project(name: "Beta", parts: [open]).open == 1)

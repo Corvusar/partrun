@@ -486,6 +486,8 @@ private struct Composer: View {
     @State private var draft = ""
     @State private var photo: UIImage?
     @State private var picked: PhotosPickerItem?
+    @State private var load = AttachmentLoad()
+    @State private var preparation: Task<Void, Never>?
     @State private var choosing = false
     @State private var shooting = false
     @State private var sending = false
@@ -496,6 +498,19 @@ private struct Composer: View {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         VStack(alignment: .leading, spacing: Space.row) {
             if let failure { ErrorLabel(message: failure) }
+            if load.current != nil {
+                HStack {
+                    ProgressView("agent.photo.preparing")
+                    Spacer()
+                    Button("common.cancel") { cancelPreparation() }.buttonStyle(.row)
+                }
+            }
+            if text.count > Conversation.draftLimit {
+                ErrorLabel(message: "agent.draft.over \(text.count - Conversation.draftLimit)")
+            } else if text.count >= Conversation.draftLimit - 200 {
+                Text("agent.draft.count \(text.count) \(Conversation.draftLimit)")
+                    .font(.caption).foregroundStyle(Palette.secondary)
+            }
             if topic != nil || photo != nil {
                 HStack(spacing: Space.row) {
                     if let topic {
@@ -553,7 +568,7 @@ private struct Composer: View {
                     .background(Palette.surface, in: .rect(cornerRadius: 22))
                     .disabled(sending)
                 Button {
-                    guard !sending else { return }
+                    guard !sending, picked == nil, Conversation.canSend(text, loading: load.current != nil) else { return }
                     let messageText = Conversation.text(text, about: topic, in: projectName)
                     let attached = photo
                     sending = true
@@ -572,28 +587,45 @@ private struct Composer: View {
                         .frame(width: Space.touch, height: Space.touch)
                 }
                 .accessibilityLabel(Text("agent.send"))
-                .disabled(sending || text.isEmpty || text.count > 3800 || !bound)
+                .disabled(picked != nil || !Conversation.canSend(text, loading: load.current != nil))
             }
         }
-        .disabled(!bound)
+        .disabled(!bound || sending)
         .padding(.horizontal, Space.page)
         .padding(.vertical, Space.row)
         .background(Palette.background)
-        .photosPicker(isPresented: $choosing, selection: $picked, matching: .images)
-        .onChange(of: picked) { _, item in
+        .photosPicker(isPresented: $choosing, selection: Binding(get: { picked }, set: { item in
             guard let item else { return }
-            Task {
-                if let data = try? await item.loadTransferable(type: Data.self),
-                   let image = await PhotoStore.fitted(data) {
-                    photo = image
-                } else {
-                    failure = "agent.photoFailed"
-                }
-                picked = nil
+            picked = item
+            prepare {
+                guard let data = try? await item.loadTransferable(type: Data.self), !Task.isCancelled else { return nil }
+                return await PhotoStore.fitted(data)
             }
-        }
+        }), matching: .images)
         .fullScreenCover(isPresented: $shooting) {
-            CameraPicker { image in Task { photo = await PhotoStore.fitted(image) } }.ignoresSafeArea()
+            CameraPicker { image in prepare { await PhotoStore.fitted(image) } }.ignoresSafeArea()
+        }
+    }
+
+    private func cancelPreparation() {
+        load.cancel()
+        preparation?.cancel()
+        preparation = nil
+        picked = nil
+    }
+
+    private func prepare(_ image: @escaping () async -> UIImage?) {
+        preparation?.cancel()
+        let id = load.begin()
+        photo = nil
+        failure = nil
+        preparation = Task { @MainActor in
+            let result = await image()
+            guard !Task.isCancelled, load.finish(id) else { return }
+            photo = result
+            if result == nil { failure = "agent.photoFailed" }
+            picked = nil
+            preparation = nil
         }
     }
 }

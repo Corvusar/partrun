@@ -77,7 +77,6 @@ struct ProjectsView: View {
                     } actions: {
                         Button("bom.newProject") { creating = true }
                             .buttonStyle(.primary)
-                            .fixedSize(horizontal: true, vertical: false)
                             .disabled(!canCreate)
                     }
                 }
@@ -96,6 +95,9 @@ struct ProjectsView: View {
             NavigationStack {
                 detail(shown)
                     .navigationDestination(for: Part.ID.self) { PartDetail(partID: $0, model: model) }
+                    .navigationDestination(for: RunPartRoute.self) {
+                        PartDetail(partID: $0.id, model: model, project: $0.project)
+                    }
                     .buildDestinations(model)
             }
             // Another choice starts at its own first page.
@@ -357,7 +359,7 @@ private struct NeedRow: View {
             .disabled(line.revision == nil)
             .accessibilityLabel(Text("bom.editRevision \(line.revision ?? 1)"))
             .accessibilityValue(Text(line.quantity, format: .number))
-            NavigationLink(value: status.id) {
+            NavigationLink(value: RunPartRoute(id: status.id, project: line.project)) {
                 PartLabel(code: status.part.code, name: status.part.name, detail: line.reference)
             }
         }

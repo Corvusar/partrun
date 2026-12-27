@@ -72,7 +72,7 @@ jobs:
             tests: testReplaceRecoveryKey testUnsentPurchaseAfterKeyReplacedElsewhere testReplacedKeyWhenTheAnswerIsLost testConnectComputer testMessagesFromAgentTab
           - part: ledger
             device: iPhone 17
-            tests: testBOMConflict testOfflineRevisionAndPartSwap testPurchaseDuringSlowSync testProjectOfflineCreationAndStock testPurchaseUndoOfflineAndRecovery testProjectDeletedElsewhere testExpeditionNextStop
+            tests: testBOMConflict testOfflineRevisionAndPartSwap testPurchaseDuringSlowSync testProjectOfflineCreationAndStock testPurchaseUndoOfflineAndRecovery testProjectDeletedElsewhere testExpeditionNextStop testEmptyRunScopes testScopedPurchaseAndCounter testLargeOrderAndLongCode
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       DATABASE_URL: postgresql://localhost/partrun_test_ui

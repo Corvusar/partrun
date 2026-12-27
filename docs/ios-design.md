@@ -297,3 +297,12 @@ Asked for by the owner. Reviewed Apple’s [Searching](https://developer.apple.c
 - **An empty result explains itself.** When the only matches are parts nobody has, the page says so and offers to include them, instead of “No results”.
 
 Still to check on a phone: the filter menu, both empty states, and large text.
+
+### Field purchase and agent review · 27 December 2026
+
+Reviewed Apple’s [Entering data](https://developer.apple.com/design/human-interface-guidelines/entering-data), [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback), [Undo and redo](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo), [Searching](https://developer.apple.com/design/human-interface-guidelines/searching), [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Typography](https://developer.apple.com/design/human-interface-guidelines/typography), [Motion](https://developer.apple.com/design/human-interface-guidelines/motion) and [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility).
+
+- Keep a filtered project visible through detail, counter and purchase. Offer only quantities that can be recorded, using offline balances. Keep the immediate Undo action available at each purchase origin and show its remaining window. Surface stop failures where the action happens.
+- Teach the ring before the first row. Show sync interruptions alongside pending counts. Tailor empty actions to the active scope and distinguish searches. Allow first-project creation and adding a part from an empty filtered Run using the same sheets as Projects, so shoppers can fill the gap without losing their filter. Keep the entire counter code readable, adapt controls to large text, announce disclosure state and respect reduced motion.
+- Show photo preparation and draft length before sending. Allow cancellation without attaching a late result.
+- Validate on iPhone with two projects sharing a part, a four-digit order, offline replay, a refused edit, camera and slow Photos downloads, VoiceOver, maximum text, Increase Contrast, Reduce Transparency and Reduce Motion. Check counter readability in daylight and bottom bars with the keyboard.

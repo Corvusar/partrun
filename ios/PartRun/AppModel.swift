@@ -64,6 +64,7 @@ final class AppModel {
     private(set) var keychainSaved = false
     /// Held back from the server for a few seconds so a slip at the counter costs nothing.
     private(set) var undoable: Purchase?
+    private(set) var undoWindow: ClosedRange<Date> = Date.distantPast...Date.distantPast
     var recovery: Recovery?
     var pauseSync = false {
         didSet { if !pauseSync { Task { await sync() } } }
@@ -330,10 +331,15 @@ final class AppModel {
     }
 
     @discardableResult
-    /// `lineIDs` limits which lines the purchase fills, such as one project's from its Run view.
-    func record(part: Part, quantity: Int, lineIDs: [UUID]? = nil, paid: String? = nil, currency: String? = nil) -> Bool {
-        guard let session, !busy, Purchase.quantities.contains(quantity) else { return false }
-        let purchase = Purchase(partID: part.id, quantity: quantity, lineIDs: lineIDs ?? part.lineIDs, code: part.code,
+    func record(_ status: PartStatus, quantity: Int, paid: String? = nil, currency: String? = nil) -> Bool {
+        let part = status.part
+        guard let session, !busy else { error = "error.session"; return false }
+        guard Purchase.quantities.contains(quantity) else { return false }
+        guard let current = self.part(part.id), status.stillApplies(to: current) else {
+            error = "purchase.scopeChanged"
+            return false
+        }
+        let purchase = Purchase(partID: part.id, quantity: quantity, lineIDs: status.purchaseLineIDs, code: part.code,
                                 paid: paid, currency: paid == nil ? nil : currency)
         do {
             var next = state
@@ -344,11 +350,14 @@ final class AppModel {
             return false
         }
         error = nil
+        let seconds: TimeInterval = UIAccessibility.isVoiceOverRunning ? 20 : 6
+        let start = Date.now
+        undoWindow = start...start.addingTimeInterval(seconds)
         undoable = purchase
         hold?.cancel()
         hold = Task {
             // A VoiceOver user needs time to reach the button.
-            try? await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 20 : 6))
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             undoable = nil
             await sync()

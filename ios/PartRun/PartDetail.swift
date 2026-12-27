@@ -1,8 +1,14 @@
 import SwiftUI
 
+struct RunPartRoute: Hashable {
+    let id: Part.ID
+    let project: String?
+}
+
 struct PartDetail: View {
     let partID: Part.ID
     let model: AppModel
+    var project: String? = nil
     @State private var recording: PartStatus?
     @State private var showing: PartStatus?
     @State private var asking: AgentTopic?
@@ -11,9 +17,14 @@ struct PartDetail: View {
 
     var body: some View {
         // The part can leave the workspace while this screen is open.
-        if let status = model.part(partID) {
+        if let current = model.part(partID),
+           project.map({ name in current.part.requirements.contains { $0.project == name } }) ?? true {
+            let status = project.map { current.scoped(to: $0) } ?? current
             List {
                 Section {
+                    if let project {
+                        Label(project, systemImage: "folder").foregroundStyle(Palette.action)
+                    }
                     PartHero(status: status)
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -87,8 +98,9 @@ struct PartDetail: View {
                 }
             }
             .navigationDestination(item: $asking) { ConversationView(model: model, topic: $0) }
+            .safeAreaInset(edge: .bottom) { UndoBar(model: model) }
             .sheet(item: $recording) { PurchaseSheet(model: model, status: $0) }
-            .fullScreenCover(item: $showing) { CounterCard(part: $0.part, quantity: $0.remaining) }
+            .fullScreenCover(item: $showing) { CounterCard(part: $0.part, quantity: $0.remaining, project: $0.project) }
         } else {
             ContentUnavailableView("parts.missing", systemImage: "questionmark.folder")
         }
@@ -177,7 +189,7 @@ private struct PurchaseSection: View {
                         .labelStyle(.inline)
                         .foregroundStyle(Palette.attention)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if model.canUndo(purchase) {
+                    if model.canUndo(purchase), model.undoable?.id != purchase.id {
                         Button("undo.action") { model.undo(purchase.id) }
                             .buttonStyle(.row)
                             .accessibilityLabel(Text("undo.purchase \(purchase.quantity)"))
@@ -197,33 +209,40 @@ private struct PurchaseSection: View {
 struct CounterCard: View {
     let part: Part
     let quantity: Int
+    var project: String? = nil
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: Space.page) {
-                    Text(part.code)
-                        .font(.system(size: 88, weight: .heavy, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.3)
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: Space.page) {
+                        if let project { Text(project).font(.headline).foregroundStyle(Palette.secondary) }
+                        ViewThatFits(in: .horizontal) {
+                            Text(part.code).font(FieldType.counterCode).fixedSize()
+                            Text(part.code).font(FieldType.mediumCode).fixedSize()
+                            Text(part.code).font(FieldType.wrappedCode).fixedSize(horizontal: false, vertical: true)
+                        }
                         .foregroundStyle(Palette.text)
-                    if quantity > 0 {
-                        Text("counter.quantity \(quantity)")
-                            .font(.system(size: 64, weight: .bold, design: .rounded))
-                            .foregroundStyle(Palette.action)
+                        if quantity > 0 {
+                            Text("counter.quantity \(quantity)")
+                                .font(FieldType.counterQuantity)
+                                .minimumScaleFactor(0.5)
+                                .foregroundStyle(Palette.action)
+                        }
+                        VStack(spacing: Space.row) {
+                            Text(part.name).font(.largeTitle.weight(.semibold))
+                            Text(part.spec).font(.title)
+                        }
+                        .foregroundStyle(Palette.text)
                     }
-                    VStack(spacing: Space.row) {
-                        Text(part.name).font(.largeTitle.weight(.semibold))
-                        Text(part.spec).font(.title)
-                    }
-                    .foregroundStyle(Palette.text)
+                    .multilineTextAlignment(.center)
+                    .padding(Space.page)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                 }
-                .multilineTextAlignment(.center)
-                .padding(Space.page)
-                .containerRelativeFrame(.vertical, alignment: .center) { height, _ in height }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
             .background(Palette.background)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
