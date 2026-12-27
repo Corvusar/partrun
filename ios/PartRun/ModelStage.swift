@@ -155,7 +155,8 @@ final class ModelStage {
     var moved = false
 
     private let eye = PerspectiveCamera()
-    private let pieces: [ModelEntity?]
+    /// Each transform survives changes of material, including an explosion in progress.
+    private let pieces: [Entity?]
     private var lastLooks: [ModelParts.Look?]?
     private var lastDark: Bool?
     private var materialCache: (dark: Bool, printed: PhysicallyBasedMaterial, bought: PhysicallyBasedMaterial,
@@ -169,8 +170,8 @@ final class ModelStage {
         let bundle = loaded.bundle, model = Entity()
         model.transform = Transform(scale: .init(repeating: 0.001), rotation: Self.world)
         pieces = bundle.pieces.map { piece in
-            guard let mesh = loaded.shapes[LoadedModel.Shape(piece)] else { return nil }
-            let entity = ModelEntity(mesh: mesh)
+            guard loaded.shapes[LoadedModel.Shape(piece)] != nil else { return nil }
+            let entity = Entity()
             entity.transform = Self.place(piece, exploded: false)
             model.addChild(entity)
             return entity
@@ -265,19 +266,26 @@ final class ModelStage {
             if !schemeChanged, let previous = lastLooks, previous.indices.contains(i), previous[i] == looks[i] {
                 continue
             }
-            entity.isEnabled = looks[i] != nil
-            switch looks[i] {
+            // In the iOS 27.3 simulator, switching between translucent and opaque
+            // materials on live meshes left the entire assembly default white.
+            // Install a fully configured child, reusing the uploaded mesh.
+            entity.children.first?.removeFromParent()
+            guard let look = looks[i] else { continue }
+            let piece = loaded.bundle.pieces[i]
+            guard let mesh = loaded.shapes[LoadedModel.Shape(piece)] else { continue }
+            let material: PhysicallyBasedMaterial
+            switch look {
             case .solid:
-                switch loaded.bundle.pieces[i].kind {
-                case .printed: entity.model?.materials = [palette.printed]
-                case .bought: entity.model?.materials = [palette.bought]
-                case .reference: entity.model?.materials = [palette.reference]
+                switch piece.kind {
+                case .printed: material = palette.printed
+                case .bought: material = palette.bought
+                case .reference: material = palette.reference
                 }
-            case .waiting: entity.model?.materials = [palette.waiting]
-            case .focus: entity.model?.materials = [palette.focus]
-            case .faded: entity.model?.materials = [palette.faded]
-            case nil: break
+            case .waiting: material = palette.waiting
+            case .focus: material = palette.focus
+            case .faded: material = palette.faded
             }
+            entity.addChild(ModelEntity(mesh: mesh, materials: [material]))
         }
         lastLooks = looks
         lastDark = dark

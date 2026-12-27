@@ -26,7 +26,7 @@ struct PurchaseSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: Space.page) {
+                VStack(spacing: asksPrice ? Space.row : Space.page) {
                     if let project = status.project {
                         Label(project, systemImage: "folder").foregroundStyle(Palette.action)
                     }
@@ -179,14 +179,17 @@ private struct QuantityShortcuts: View {
 
     private func chip(_ title: LocalizedStringKey, value: Int) -> some View {
         let selected = quantity == value
-        return Button(title) { quantity = value }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(selected ? Palette.action : Palette.secondary)
-            .padding(.horizontal, 20)
-            .frame(minHeight: Space.touch)
-            .background(selected ? Palette.actionSoft : Palette.surface, in: .capsule)
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(selected ? .isSelected : [])
+        return Button { quantity = value } label: {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(selected ? Palette.action : Palette.secondary)
+                .padding(.horizontal, Space.inset)
+                .frame(minHeight: Space.touch)
+                .background(selected ? Palette.actionSoft : Palette.surface, in: .capsule)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
