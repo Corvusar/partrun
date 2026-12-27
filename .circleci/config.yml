@@ -1,0 +1,30 @@
+version: 2.1
+# On this branch only, and started by hand: the Mac minutes belong to the maintainer.
+# Nothing runs on a push. Start one with the API and {"parameters": {"run": "probe"}}.
+parameters:
+  run:
+    type: string
+    default: ""
+
+jobs:
+  # Whether CircleCI can read a SHA-256 repository at all.
+  probe:
+    docker:
+      - image: cimg/base:current
+    resource_class: small
+    steps:
+      - run:
+          name: Plain Git
+          command: |
+            git --version
+            git clone -q --depth 1 --branch "$CIRCLE_BRANCH" https://github.com/Corvusar/partrun.git ~/plain
+            git -C ~/plain rev-parse --show-object-format HEAD
+            echo "CIRCLE_SHA1 is ${#CIRCLE_SHA1} characters"
+      - checkout
+      - run: git rev-parse --show-object-format HEAD
+
+workflows:
+  probe:
+    when:
+      equal: [probe, << pipeline.parameters.run >>]
+    jobs: [probe]
