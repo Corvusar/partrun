@@ -563,6 +563,32 @@ let plain = cartModel.looks(cart, view: .assembled, focus: []), inside = cartMod
 precondition(plain[0] == .solid && plain[named("Wheel")[3]] == .waiting && inside[named("Cover")[0]] == nil)
 let pointed = cartModel.looks(cart, view: .internals, focus: [named("Cover")[0]])
 precondition(pointed[named("Cover")[0]] == .focus && pointed[0] == .faded)
+// A 64-piece assembly with eight shell pieces. Count requested scene changes,
+// independent of the simulator's renderer and animation timing.
+do {
+    var states = Array(repeating: ModelPieceState(), count: 64)
+    func changes(_ view: ModelView, dark: Bool = false) -> (Int, Int, Int) {
+        var visibility = 0, repaints = 0, moves = 0
+        for i in states.indices {
+            let change = states[i].update(look: view == .internals && i < 8 ? nil : .solid,
+                                          dark: dark, exploded: view == .exploded)
+            if change.visibility { visibility += 1 }
+            if change.repaint { repaints += 1 }
+            if change.move { moves += 1 }
+        }
+        return (visibility, repaints, moves)
+    }
+    precondition(changes(.assembled) == (0, 64, 0))
+    precondition(changes(.exploded) == (0, 0, 64))
+    precondition(changes(.internals) == (8, 0, 64))
+    precondition(changes(.assembled) == (8, 0, 0))
+    precondition(changes(.assembled) == (0, 0, 0))
+    precondition(changes(.internals, dark: true) == (8, 56, 0))
+    precondition(changes(.exploded, dark: true) == (8, 8, 64))
+    let selection = states[0].update(look: .focus, dark: true, exploded: true)
+    precondition(selection.repaint && !selection.visibility && !selection.move)
+    precondition(changes(.exploded, dark: true) == (0, 1, 0))
+}
 let served = try JSONDecoder().decode(Build.self, from: Data(#"{"projectID":"\#(mini.id)","revision":1,"plan":{"notes":"","plates":[],"parts":[],"steps":[]},"progress":{},"model":{"sha256":"ab","size":9,"meshes":1,"instances":2,"author":null}}"#.utf8))
 precondition(served.model?.instances == 2 && decoded.model == nil)
 

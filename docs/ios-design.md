@@ -6,6 +6,12 @@ Use this document as the source of truth for implementing [the iPhone UX proposa
 
 Read the relevant current sections of Apple's Human Interface Guidelines before designing or implementing a UX change. Add a brief entry here or in a linked feature design with the date, affected screens, primary Apple links, the interaction decisions they informed, and the cases that need on-device validation. For any deliberate departure, record the user benefit and how to test it. Link the research from the board card or PR.
 
+### Assembly view transitions · 27 December 2026
+
+Following Apple’s [Motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion), retain the spatial relationship between the assembled and exploded views and respect Reduce Motion. Inside changes shell visibility without changing the assembled positions. Avoid restarting animations and changing materials on unaffected pieces. Preserve the user’s camera after a manual orbit.
+
+On the physical iPhone, compare the first and repeated Exploded → Inside → Assembled transitions with the same 60-plus-piece plane. Record hitches and CPU/GPU time in Instruments, then check fast reversals, hidden shells, part selection, dark appearance and Reduce Motion. Simulator color captures alone cannot establish device performance.
+
 ### iPhone 17 capture review · 27 December 2026
 
 Apple’s [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) and [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility) guidance favors preserving important text and adjusting the layout as type grows. Balance long counter identifiers across two lines when they fit, keeping the exact code for VoiceOver and allowing longer codes to wrap freely. Let print settings wrap when their chips exceed the available width. Keep the recovery warnings before the secure field in the [scroll view](https://developer.apple.com/design/human-interface-guidelines/scroll-views) and exercise scrolling to that field at accessibility sizes.

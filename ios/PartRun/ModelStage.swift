@@ -155,7 +155,17 @@ final class ModelStage {
     var moved = false
 
     private let eye = PerspectiveCamera()
-    private let pieces: [ModelEntity?]
+    private struct Piece {
+        let index: Int
+        let entity: ModelEntity
+        let assembled: Transform
+        let exploded: Transform?
+        var state = ModelPieceState()
+    }
+    private var pieces: [Piece]
+    private var materials: Materials?
+    let assembledBounds: ModelBounds
+    let explodedBounds: ModelBounds
     /// The model's millimetres and Z up, in RealityKit's metres and Y up.
     private static let world = simd_quatf(angle: -.pi / 2, axis: [1, 0, 0])
 
@@ -163,35 +173,36 @@ final class ModelStage {
         self.loaded = loaded
         let bundle = loaded.bundle, model = Entity()
         model.transform = Transform(scale: .init(repeating: 0.001), rotation: Self.world)
-        pieces = bundle.pieces.map { piece in
+        assembledBounds = bundle.bounds(of: bundle.pieces.indices, exploded: false)
+        explodedBounds = bundle.bounds(of: bundle.pieces.indices, exploded: true)
+        pieces = bundle.pieces.enumerated().compactMap { index, piece in
             guard let mesh = loaded.shapes[LoadedModel.Shape(piece)] else { return nil }
             let entity = ModelEntity(mesh: mesh)
-            entity.transform = Self.place(piece, exploded: false)
+            let assembled = Self.place(piece)
+            var exploded = assembled
+            exploded.translation += piece.explode
+            entity.transform = assembled
             model.addChild(entity)
-            return entity
+            return Piece(index: index, entity: entity, assembled: assembled,
+                         exploded: piece.explode == .zero ? nil : exploded)
         }
         // Lit from over the shoulder, so the side in view is never the dark one.
         let light = DirectionalLight()
         light.light.intensity = 1300
         light.orientation = simd_quatf(angle: -0.5, axis: [1, 0, 0]) * simd_quatf(angle: -0.4, axis: [0, 1, 0])
+        eye.camera.fieldOfViewInDegrees = OrbitCamera.fieldOfView * 180 / .pi
+        eye.camera.fieldOfViewOrientation = .vertical
         eye.addChild(light)
         root.addChild(model)
         root.addChild(eye)
-        camera.reach = max(1, bundle.bounds(of: bundle.pieces.indices, exploded: false).radius)
+        camera.reach = max(1, assembledBounds.radius)
     }
 
-    private static func place(_ piece: ModelBundle.Piece, exploded: Bool) -> Transform {
-        let p = piece.placement, offset = p.offset + (exploded ? piece.explode : .zero)
-        guard p.isRigid else { return Transform(translation: offset) }
+    private static func place(_ piece: ModelBundle.Piece) -> Transform {
+        let p = piece.placement
+        guard p.isRigid else { return Transform(translation: p.offset) }
         let turn = simd_float3x3(rows: [p.rows.0, p.rows.1, p.rows.2])
-        return Transform(rotation: simd_quatf(turn), translation: offset)
-    }
-
-    func explode(_ exploded: Bool, duration: TimeInterval) {
-        for (piece, entity) in zip(loaded.bundle.pieces, pieces) where piece.explode != .zero {
-            guard let entity else { continue }
-            move(entity, to: Self.place(piece, exploded: exploded), duration: duration)
-        }
+        return Transform(rotation: simd_quatf(turn), translation: p.offset)
     }
 
     /// Points the scene's camera where `camera` says, without allocating a throwaway Entity per frame.
@@ -201,8 +212,6 @@ final class ModelStage {
         let rz = Self.world.act(camera.back)
         let rotation = simd_quatf(simd_float3x3(columns: (rx, ry, rz)))
         let targetTransform = Transform(rotation: rotation, translation: Self.world.act(camera.position) * 0.001)
-        eye.camera.fieldOfViewInDegrees = OrbitCamera.fieldOfView * 180 / .pi
-        eye.camera.fieldOfViewOrientation = .vertical
         eye.camera.near = max(0.0005, (camera.distance - camera.reach * 3) * 0.001)
         eye.camera.far = (camera.distance + camera.reach * 8) * 0.001
         move(eye, to: targetTransform, duration: duration)
@@ -217,38 +226,64 @@ final class ModelStage {
         }
     }
 
-    func paint(_ looks: [ModelParts.Look?], dark: Bool) {
-        let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
-        func material(_ color: Color, metallic: Float = 0, opacity: Float? = nil) -> PhysicallyBasedMaterial {
-            var result = PhysicallyBasedMaterial()
-            result.baseColor = .init(tint: UIColor(color).resolvedColor(with: traits))
-            result.roughness = 0.6
-            result.metallic = .init(floatLiteral: metallic)
-            if let opacity {
-                result.blending = .transparent(opacity: .init(floatLiteral: opacity))
-                // Highlights ignore the opacity and would wash a faint piece out to white.
-                result.specular = 0.0
-                result.roughness = 1.0
-            }
-            return result
-        }
-        let printed = material(Palette.modelPrinted), bought = material(Palette.modelBought, metallic: 0.4)
-        let reference = material(Palette.modelReference), focus = material(Palette.action)
-        let waiting = material(Palette.modelWaiting, opacity: 0.35), faded = material(Palette.modelWaiting, opacity: 0.12)
-        for (i, entity) in pieces.enumerated() {
-            guard let entity else { continue }
-            entity.isEnabled = looks[i] != nil
-            switch looks[i] {
-            case .solid:
-                switch loaded.bundle.pieces[i].kind {
-                case .printed: entity.model?.materials = [printed]
-                case .bought: entity.model?.materials = [bought]
-                case .reference: entity.model?.materials = [reference]
+    private struct Materials {
+        let dark: Bool
+        let printed, bought, reference, focus, waiting, faded: PhysicallyBasedMaterial
+
+        @MainActor init(dark: Bool) {
+            self.dark = dark
+            let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+            func material(_ color: Color, metallic: Float = 0, opacity: Float? = nil) -> PhysicallyBasedMaterial {
+                var result = PhysicallyBasedMaterial()
+                result.baseColor = .init(tint: UIColor(color).resolvedColor(with: traits))
+                result.roughness = 0.6
+                result.metallic = .init(floatLiteral: metallic)
+                if let opacity {
+                    result.blending = .transparent(opacity: .init(floatLiteral: opacity))
+                    // Highlights ignore the opacity and would wash a faint piece out to white.
+                    result.specular = 0.0
+                    result.roughness = 1.0
                 }
-            case .waiting: entity.model?.materials = [waiting]
-            case .focus: entity.model?.materials = [focus]
-            case .faded: entity.model?.materials = [faded]
-            case nil: break
+                return result
+            }
+            printed = material(Palette.modelPrinted)
+            bought = material(Palette.modelBought, metallic: 0.4)
+            reference = material(Palette.modelReference)
+            focus = material(Palette.action)
+            waiting = material(Palette.modelWaiting, opacity: 0.35)
+            faded = material(Palette.modelWaiting, opacity: 0.12)
+        }
+
+        func material(for look: ModelParts.Look, kind: ModelBundle.Kind) -> PhysicallyBasedMaterial {
+            switch look {
+            case .solid:
+                switch kind {
+                case .printed: printed
+                case .bought: bought
+                case .reference: reference
+                }
+            case .waiting: waiting
+            case .focus: focus
+            case .faded: faded
+            }
+        }
+    }
+
+    func update(_ looks: [ModelParts.Look?], dark: Bool, exploded: Bool, duration: TimeInterval) {
+        if materials?.dark != dark { materials = Materials(dark: dark) }
+        guard let materials else { return }
+        for i in pieces.indices {
+            let index = pieces[i].index
+            let look = looks[index]
+            let change = pieces[i].state.update(look: look, dark: dark, exploded: exploded)
+            let entity = pieces[i].entity
+            if change.visibility { entity.isEnabled = look != nil }
+            if change.repaint, let look {
+                entity.model?.materials = [materials.material(for: look, kind: loaded.bundle.pieces[index].kind)]
+            }
+            if change.move, let spread = pieces[i].exploded {
+                // Hidden shells still need the right position when revealed.
+                move(entity, to: exploded ? spread : pieces[i].assembled, duration: look == nil ? 0 : duration)
             }
         }
     }
