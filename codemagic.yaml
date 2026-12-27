@@ -25,7 +25,18 @@ workflows:
           initdb -D /tmp/pg --auth=trust >/dev/null
           pg_ctl -D /tmp/pg -l /tmp/pg.log -w start
           createdb partrun_test_ui
-          python3 -m venv /tmp/venv
+          PY=""
+          for p in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3 "$(command -v python3)"; do
+            if [ -x "$p" ] && "$p" -c 'import ssl' 2>/dev/null; then
+              PY="$p"
+              break
+            fi
+          done
+          if [ -z "$PY" ]; then
+            brew install -q python@3.13
+            PY="$(brew --prefix python@3.13)/bin/python3"
+          fi
+          "$PY" -m venv /tmp/venv
           /tmp/venv/bin/pip install -q -r server/requirements.txt
           cd server
           nohup /tmp/venv/bin/python -m uvicorn main:app --port 18771 > /tmp/server.log 2>&1 &
