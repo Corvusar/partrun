@@ -1,4 +1,4 @@
-"""Runs one iPhone's UI tests on iOS 27.3, the screens first, and saves whatever finished before the time is up."""
+"""Runs one iPhone's UI tests on iOS 27.3, and saves whatever finished before the time is up."""
 import os
 import re
 import shutil
@@ -52,13 +52,18 @@ def run(args, minutes, log=None, env=None):
             return None
 
 
-def ready(name, device, dark):
+def runner_died_before_testing(log):
+    return ("Failed to install or launch the test runner" in log
+            and "Mach error -308" in log and "Test Case '" not in log)
+
+
+def ready(device, dark):
     simulator = (OUT / "device-id").read_text().strip()
     started = time.time()
     code = run(["xcrun", "simctl", "bootstatus", simulator, "-b"], 8)
     if dark:
         run(["xcrun", "simctl", "ui", simulator, "appearance", "dark"], 1)
-    while (load := os.getloadavg()[0]) >= 12 and time.time() - started < 8 * 60:
+    while (load := os.getloadavg()[0]) >= 12 and time.time() - started < 12 * 60 and END - time.time() > 180:
         time.sleep(10)
     note(f"{device}: boot {code}, load {load:.0f} after {time.time() - started:.0f} s")
     return simulator
@@ -74,17 +79,26 @@ for part, device, dark, tests in PARTS:
     if current != (device, dark):
         if simulator:
             run(["xcrun", "simctl", "shutdown", simulator], 2)
-        simulator, current = ready(f"PartRun {part}", device, dark), (device, dark)
+        simulator, current = ready(device, dark), (device, dark)
     before = set(Path(".build/ios").glob("test.*"))
     env = {**os.environ, "CI": "true", "TEST_RUNNER_PARTRUN_SERVER": "http://localhost:18771",
            "TEST_RUNNER_PARTRUN_SLOW_SERVER": "http://localhost:18772", "TEST_RUNNER_PARTRUN_DARK": "1" if dark else ""}
     if not dark:
         del env["TEST_RUNNER_PARTRUN_DARK"]
-    code = run(["tools/ios.sh", "test", f"platform=iOS Simulator,id={simulator}",
-                *[f"-only-testing:PartRunUITests/PartRunUITests/{t}" for t in tests.split()],
-                "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "900"],
-               30, folder / "test.log", env)
-    log = (folder / "test.log").read_text(errors="replace")
+    command = ["tools/ios.sh", "test", f"platform=iOS Simulator,id={simulator}",
+               *[f"-only-testing:PartRunUITests/PartRunUITests/{t}" for t in tests.split()],
+               "-test-timeouts-enabled", "YES", "-maximum-test-execution-time-allowance", "900"]
+    path = folder / "test.log"
+    code = run(command, 30, path, env)
+    log = path.read_text(errors="replace")
+    if code and runner_died_before_testing(log) and END - time.time() > 180:
+        note(f"{part}: simulator service died before XCTest started, waiting and retrying once")
+        path.rename(folder / "runner-launch.log")
+        time.sleep(15)
+        ready(device, dark)
+        if END - time.time() > 60:
+            code = run(command, 30, path, env)
+            log = path.read_text(errors="replace")
     ended = re.findall(r"Test Case '-\[\S+ (\w+)\]' (passed|failed|skipped) \(([\d.]+)", log)
     note(f"{part}: exit {code}; " + ", ".join(f"{t} {how} {float(s):.0f}s" for t, how, s in ended))
     for missing in set(tests.split()) - {t for t, *_ in ended}:
