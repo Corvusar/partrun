@@ -176,7 +176,7 @@ private struct ProjectRow: View {
                     Label("build.printed \(printed.printed) \(printed.need)", systemImage: "printer").labelStyle(.inline)
                         .font(.subheadline).foregroundStyle(Palette.secondary)
                 } else {
-                    Label("run.unprinted \(project.unprinted)", systemImage: "printer").labelStyle(.inline)
+                    Label("run.unprinted \(project.unprintedPieces)", systemImage: "printer").labelStyle(.inline)
                         .font(.subheadline).foregroundStyle(Palette.secondary)
                 }
             }

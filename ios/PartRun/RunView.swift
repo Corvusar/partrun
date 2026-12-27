@@ -200,11 +200,11 @@ struct RunView: View {
             } actions: {
                 Button("stop.assign") { assigning = leg }.buttonStyle(.fittedPrimary).disabled(!model.canPlan)
             }
-        } else if list.unprinted > 0 {
+        } else if list.unprintedPieces > 0 {
             ContentUnavailableView {
                 Label("run.printOnly", systemImage: "printer")
             } description: {
-                Text("run.unprinted \(list.unprinted)")
+                Text("run.unprinted \(list.unprintedPieces)")
             } actions: {
                 Button("run.openPrint") { openPrint(scope.project) }.buttonStyle(.fittedPrimary)
             }
@@ -283,8 +283,8 @@ private struct RunSummary: View {
                         SyncPill(model: model, showDetails: $showSync)
                     }
                 }
-                if list.unprinted > 0 {
-                    Label("run.unprinted \(list.unprinted)", systemImage: "printer").labelStyle(.inline)
+                if list.unprintedPieces > 0 {
+                    Label("run.unprinted \(list.unprintedPieces)", systemImage: "printer").labelStyle(.inline)
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(Palette.secondary)
                 }

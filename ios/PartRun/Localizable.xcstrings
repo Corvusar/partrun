@@ -5700,13 +5700,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld printed part isn’t printed yet"
+                  "value": "%lld piece not printed yet"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld printed parts aren’t printed yet"
+                  "value": "%lld pieces not printed yet"
                 }
               }
             }

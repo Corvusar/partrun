@@ -1009,6 +1009,9 @@ final class PartRunUITests: XCTestCase {
         tab("Run").tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show'")).firstMatch.tap()
         app.buttons["Sled"].firstMatch.tap()
+        // The same two pieces the project counts, not one kind of part.
+        XCTAssertTrue(element("2 pieces not printed yet").waitForExistence(timeout: 5))
+        capture("run-print-only")
         app.buttons["See What to Print"].tap()
         XCTAssertTrue(app.navigationBars["Sled"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Not on a Plate Yet"].waitForExistence(timeout: 5))

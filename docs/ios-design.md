@@ -241,7 +241,7 @@ Not seen yet: the unfolded inner display of iPhone Duo. The simulator starts fol
 
 **A printed part is work as soon as it is on the BOM.**
 
-- Projects counts parts to buy and parts not printed yet separately. A part on the printer isn’t printed. Run says “Nothing left to buy” instead of “Everything is covered”, and says how many printed parts remain.
+- Projects counts parts to buy and parts not printed yet separately. A part on the printer isn’t printed. Run says “Nothing left to buy” instead of “Everything is covered”, and says how many pieces aren’t printed yet, counted like the project’s Print page.
 - Build lists every printed part, with or without a plan. What the plates don’t cover goes under Not on a Plate Yet, with the plate’s own buttons. The quantity stays on the BOM line, so there is no second number to disagree with it.
 - A part without a nozzle or settings says so. A guessed setting would look official.
 
