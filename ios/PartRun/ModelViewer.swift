@@ -157,12 +157,12 @@ private struct ModelScreen: View {
                             .font(.footnote.weight(.medium))
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, Space.row)
-                            .padding(.vertical, 6)
-                            .glassPill(interactive: true)
+                            .padding(.vertical, 10)
                             .frame(minHeight: Space.touch)
-                            .contentShape(.rect)
+                            .contentShape(.capsule)
                     }
                     .buttonStyle(.plain)
+                    .glassPill(interactive: true)
                     .accessibilityHint(Text("model.focusWaiting"))
                 }
                 Picker("model.view", selection: $view) {
@@ -253,9 +253,10 @@ private struct RoundButton: View {
                 .font(.title3)
                 .foregroundStyle(Palette.action)
                 .frame(width: Space.touch, height: Space.touch)
-                .glassCircle(interactive: true)
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
+        .glassCircle(interactive: true)
         .accessibilityIdentifier(identifier)
     }
 }

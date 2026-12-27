@@ -572,7 +572,7 @@ private struct UndoBar: View {
                 .padding(.leading, 16)
                 .padding(.trailing, 8)
                 .padding(.vertical, 6)
-                .glassPill(interactive: true)
+                .glassPill(interactive: false)
                 .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
                 .padding(.horizontal, Space.page)
                 .padding(.bottom, Space.row)

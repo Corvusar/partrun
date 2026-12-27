@@ -151,6 +151,8 @@ struct EstimateRow: View {
                     if let link = price.link {
                         Link("price.open", destination: link)
                             .font(.footnote.weight(.semibold))
+                            .frame(minHeight: Space.touch)
+                            .contentShape(.rect)
                     }
                 }
             }

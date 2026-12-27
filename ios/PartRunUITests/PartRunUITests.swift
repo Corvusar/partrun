@@ -1313,15 +1313,15 @@ final class PartRunUITests: XCTestCase {
         measure(metrics: metrics, options: options) {
             tab("Run").tap()
             let bearing = app.buttons["record.bearing"]
-            if bearing.waitForExistence(timeout: 10) {
-                bearing.tap()
-                if app.buttons["Save purchase"].waitForExistence(timeout: 5) {
-                    app.buttons["Save purchase"].tap()
-                }
-                if app.buttons["Undo"].waitForExistence(timeout: 5) {
-                    app.buttons["Undo"].tap()
-                }
-            }
+            XCTAssertTrue(bearing.waitForExistence(timeout: 10))
+            bearing.tap()
+            let save = app.buttons["Save purchase"]
+            XCTAssertTrue(save.waitForExistence(timeout: 5))
+            save.tap()
+            let undo = app.buttons["Undo"]
+            XCTAssertTrue(undo.waitForExistence(timeout: 5))
+            undo.tap()
+            _ = undo.waitForNonExistence(timeout: 5)
         }
         signOut()
     }
