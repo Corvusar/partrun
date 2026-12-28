@@ -1237,8 +1237,7 @@ final class PartRunUITests: XCTestCase {
     private func showcase(short: Bool) async throws {
         let scene = ProcessInfo.processInfo.environment
         guard let key = scene["SHOWCASE_RECOVERY"], let project = scene["SHOWCASE_PROJECT"], let part = scene["SHOWCASE_PART"],
-              let words = scene["SHOWCASE_SEARCH"], let piece = scene["SHOWCASE_PIECE"], let step = scene["SHOWCASE_STEP"],
-              let thread = scene["SHOWCASE_THREAD"] else {
+              let words = scene["SHOWCASE_SEARCH"], let piece = scene["SHOWCASE_PIECE"], let step = scene["SHOWCASE_STEP"] else {
             throw XCTSkip("Started by showcase.py.")
         }
         var count = 0
@@ -1266,55 +1265,32 @@ final class PartRunUITests: XCTestCase {
         func page(_ name: String) {
             tab("Projects").tap()
             if !app.navigationBars[project].waitForExistence(timeout: 2) { _ = press(app.staticTexts[project].firstMatch, project) }
-            _ = press(app.buttons[name].firstMatch, name)
+            // The page switcher scrolls away with the list.
+            let button = app.buttons[name].firstMatch
+            _ = button.waitForExistence(timeout: 5)
+            for _ in 0..<5 where !(button.exists && button.isHittable) { app.swipeDown() }
+            _ = press(button, name)
         }
 
+        // Prices are in lira, so the forms are too.
+        app.terminate()
+        app.launchArguments += ["-currency", "TRY"]
+        app.launch()
         if !app.buttons["I have a recovery key"].waitForExistence(timeout: 8) { signOut() }
         _ = app.buttons["I have a recovery key"].waitForExistence(timeout: 8)
-        if !short { try await shoot("welcome") }
         recover(key: key)
         XCTAssertTrue(app.staticTexts["Next stop · 1"].waitForExistence(timeout: 30))
         // From here a missing screen costs its own picture, not the ones after it.
         continueAfterFailure = true
-
         if app.buttons["Got it"].exists { app.buttons["Got it"].tap() }
-        try await shoot("run", after: 3)
-        if !short {
-            if press(app.buttons["Expedition"].firstMatch, "Expedition") {
-                try await shoot("expedition")
-                back()
-            }
-            if press(app.staticTexts[part].firstMatch, "Part") {
-                try await shoot("part")
-                if press(app.buttons["Show at counter"].firstMatch, "Show at counter") {
-                    try await shoot("show-at-counter")
-                    app.buttons["Close"].firstMatch.tap()
-                }
-                if press(app.buttons["Record purchase"].firstMatch, "Record purchase") {
-                    try await shoot("record-purchase")
-                    app.buttons["Cancel"].firstMatch.tap()
-                }
-                back()
-            }
-            tab("Projects").tap()
-            try await shoot("projects")
-            page("Parts")
-            try await shoot("project-parts")
-            if press(app.descendants(matching: .any)["cost"].firstMatch, "Cost") {
-                try await shoot("project-cost")
-                back()
-            }
-        }
-        page("Print")
-        try await shoot("project-print")
-        if !short {
-            app.swipeUp()
-            try await shoot("project-plates")
-        }
 
+        // The 3D views come first: they are what this run is for.
         page("Model")
         let canvas = app.descendants(matching: .any)["modelCanvas"].firstMatch
         XCTAssertTrue(canvas.waitForExistence(timeout: 40))
+        try await Task.sleep(for: .seconds(4))
+        // Some hosted Macs have no working graphics for the simulator, and the app goes down with them.
+        guard app.state == .runningForeground else { return XCTFail("The app closed on the 3D page.") }
         try await shoot("model-assembled", after: 4)
         app.buttons["Exploded"].tap()
         try await shoot("model-exploded", after: 2.5)
@@ -1335,38 +1311,28 @@ final class PartRunUITests: XCTestCase {
         }
 
         page("Assemble")
-        if !short { try await shoot("project-assemble") }
-        if press(app.staticTexts[step].firstMatch, "Step") {
-            if !short { try await shoot("assembly-step") }
-            if press(app.buttons["stepModel"].firstMatch, "Step in 3D") {
-                XCTAssertTrue(canvas.waitForExistence(timeout: 20))
-                try await shoot("assembly-step-in-3d", after: 3)
-            }
-        }
-
-        if !short {
-            tab("Inventory").tap()
-            try await shoot("inventory")
-        }
-        tab("Agent").tap()
-        if !short { try await shoot("agent", after: 3) }
-        if press(app.staticTexts[thread].firstMatch, "Conversation") {
-            try await shoot("agent-conversation", after: 4)
-            if !short {
-                app.swipeDown()
-                try await shoot("agent-conversation-start")
-                back()
-                if press(element("Proposed changes ·"), "Proposed changes") { try await shoot("agent-proposed-change") }
-            }
-        }
-        if !short {
-            tab("Settings").tap()
-            try await shoot("settings")
-            openStorage()
-            try await shoot("storage", after: 2)
-            // The next pass signs out from Settings itself.
+        if press(app.staticTexts[step].firstMatch, "Step"), press(app.buttons["stepModel"].firstMatch, "Step in 3D") {
+            XCTAssertTrue(canvas.waitForExistence(timeout: 20))
+            try await shoot("assembly-step-in-3d", after: 3)
+            back()
             back()
         }
+
+        // Taken again with the right note and currency.
+        page("Print")
+        try await shoot("project-print")
+        if !short {
+            tab("Run").tap()
+            if press(app.staticTexts[part].firstMatch, "Part"),
+               press(app.buttons["Record purchase"].firstMatch, "Record purchase") {
+                try await shoot("record-purchase")
+                app.buttons["Cancel"].firstMatch.tap()
+                back()
+            }
+        }
+        // The next pass signs out from Settings itself.
+        tab("Settings").tap()
+        try await shoot("settings")
     }
 
     /// A model saves itself on the iPhone, so the server's copy can go, and opens without it.

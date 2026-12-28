@@ -106,14 +106,18 @@ def main():
     subprocess.run(["xcrun", "simctl", "bootstatus", simulator, "-b"], timeout=480)
     subprocess.run(["xcrun", "simctl", "status_bar", simulator, "override", "--time", "9:41", "--batteryState", "charged",
                     "--batteryLevel", "100", "--wifiBars", "3"], timeout=60)
-    while os.getloadavg()[0] >= 12 and time.time() < started + 13 * 60:
+    while os.getloadavg()[0] >= 12 and time.time() < started + 10 * 60:
         time.sleep(10)
     note(f"ready after {time.time() - started:.0f} s, load {os.getloadavg()[0]:.0f}")
     photograph("testShowcase", simulator, started + 23 * 60, "light")
     if time.time() < started + 21 * 60:
         photograph("testShowcaseShort", simulator, started + 26 * 60, "dark")
+    subprocess.run("find out -name '*.png' -exec sips -Z 1600 {} + >/dev/null 2>&1", shell=True)
     subprocess.run("tail -200 /tmp/server.log > out/server.log", shell=True)
     shutil.make_archive("results", "zip", "out")
+    # The build's page is public on CircleCI.
+    subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "600000", "-md", "sha256", "-salt", "-in", "results.zip",
+                    "-out", "results.enc", "-pass", "env:SHOWCASE_KEY"], check=True)
 
 
 if __name__ == "__main__":
