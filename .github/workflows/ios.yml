@@ -39,44 +39,10 @@ jobs:
           path: out
           retention-days: 7
 
-  # Short jobs, so losing one Mac costs one part of the results. Each saves its own.
-  test:
-    # An IPA to try by hand first, with the tests to follow in a later push.
-    if: ${{ !contains(github.event.head_commit.message, '[ipa]') }}
-    name: ${{ matrix.part }}
-    # Since image 20261216 a booted simulator overloads the xcode-27 Macs for good, so tests run on
-    # iOS 26.5 here until that is fixed: https://github.com/actions/runner-images/issues/15553
-    runs-on: macos-26
-    timeout-minutes: 110
-    strategy:
-      fail-fast: false
-      # GitHub drops a job that waits about fifteen minutes for a Mac, so only two wait at once.
-      max-parallel: 2
-      matrix:
-        include:
-          - part: compile
-            device: iPhone 17 Pro Max
-            tests: testShowcase testShowcaseShort
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-      DATABASE_URL: postgresql://localhost/partrun_test_ui
-      PARTRUN_SAMPLE_DATA: "1"
-      # Every test makes its own accounts, from one simulator.
-      PARTRUN_ACCOUNTS_PER_DEVICE: "1000"
-      PARTRUN_ACCOUNTS_PER_DAY: "1000"
-      HOMEBREW_NO_AUTO_UPDATE: "1"
+  compile:
+    runs-on: xcode-27
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Build the tests
-        # Before the simulator starts, because its first minutes take the whole Mac.
-        timeout-minutes: 15
-        run: |
-          mkdir -p out
-          brew install -q xcodegen postgresql@17
-          id=$(xcrun simctl create "PartRun" "${{ matrix.device }}" com.apple.CoreSimulator.SimRuntime.iOS-26-5)
-          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
-          tools/ios.sh build-tests "platform=iOS Simulator,id=$id" 2>&1 | tee out/build.log
-      - run: "true"
+      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
+      - run: xcodebuild -version && tools/ios.sh build-tests 'generic/platform=iOS Simulator'
