@@ -12,7 +12,7 @@ workflows:
         DATABASE_URL: postgresql://localhost/partrun_test_ui
         PARTRUN_SAMPLE_DATA: "1"
         PARTRUN_ACCOUNTS_PER_DEVICE: "1000"
-        PARTRUN_ACCOUNTS_PER_ADDRESS: "1000"
+        PARTRUN_ACCOUNTS_PER_DAY: "1000"
         HOMEBREW_NO_AUTO_UPDATE: "1"
         HOMEBREW_NO_INSTALL_CLEANUP: "1"
     scripts:
@@ -99,3 +99,30 @@ workflows:
           set -euo pipefail
           tools/ios.sh build-tests "platform=iOS Simulator,id=$(cat out/device-id)" 2>&1 | tee out/build.log
       - *ui
+  showcase:
+    <<: *tests
+    name: Pictures of the app on iPhone 17 Pro Max
+    max_build_duration: 30
+    environment:
+      <<: *environment
+      vars:
+        <<: *vars
+        DEVICE: iPhone 17 Pro Max
+        PARTRUN_SAMPLE_DATA: "0"
+    scripts:
+      - name: Start the simulator
+        script: |
+          set -euo pipefail
+          test -n "${SHOWCASE_KEY:-}"
+          mkdir -p out
+          date +%s > out/started
+          id=$(xcrun simctl create "PartRun" "$DEVICE" com.apple.CoreSimulator.SimRuntime.iOS-27-3)
+          echo "$id" > out/device-id
+          xcrun simctl boot "$id"
+      - *server
+      - name: Build for testing
+        script: |
+          set -euo pipefail
+          tools/ios.sh build-tests "platform=iOS Simulator,id=$(cat out/device-id)" 2>&1 | tee out/build.log
+      - name: Pictures
+        script: python3 showcase.py
