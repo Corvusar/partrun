@@ -251,6 +251,45 @@ struct Exchange: Identifiable, Equatable {
     }
 }
 
+/// Only the latest selection may finish, including after an explicit cancellation.
+struct AttachmentLoad {
+    private(set) var current: UUID?
+
+    mutating func begin() -> UUID {
+        let id = UUID()
+        current = id
+        return id
+    }
+
+    mutating func cancel() { current = nil }
+
+    mutating func finish(_ id: UUID) -> Bool {
+        guard current == id else { return false }
+        current = nil
+        return true
+    }
+}
+
+/// The relay validates the entire message in Unicode code points, including the part prefix.
+struct AgentDraft {
+    static let messageLimit = 4000
+    let message: String
+    let count: Int
+    let limit: Int
+
+    init(_ input: String, about part: Part? = nil, in project: String = "") {
+        let draft = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let prefix = Conversation.text("", about: part, in: project)
+        message = prefix + draft
+        count = draft.unicodeScalars.count
+        limit = max(0, Self.messageLimit - prefix.unicodeScalars.count)
+    }
+
+    func canSend(loading: Bool) -> Bool {
+        !loading && count > 0 && count <= limit
+    }
+}
+
 enum Conversation {
     static func date(_ value: String?) -> Date? {
         guard let value else { return nil }

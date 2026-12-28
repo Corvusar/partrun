@@ -195,7 +195,11 @@ extension OfflineState {
                 result.stops = cmd.stops ?? []
             case .useStock:
                 if let i = result.parts.firstIndex(where: { $0.id == cmd.partID }) {
-                    result.parts[i].useStock(only: cmd.lineIDs.map(Set.init))
+                    // Earlier receipts are sent first. Don't reserve their pieces a second time.
+                    let earlier = Set(edit.earlierPurchases)
+                    let queued = pending.filter { $0.partID == cmd.partID && earlier.contains($0.id) }
+                    let left = PartStatus(part: result.parts[i], queued: queued).lineRemaining
+                    result.parts[i].useStock(only: cmd.lineIDs.map(Set.init), remaining: left)
                 }
             case .borrow:
                 for i in result.parts.indices {
@@ -253,13 +257,13 @@ extension OfflineState {
 extension Part {
     /// Mirrors the server: free lots, oldest first, go to the lines still to buy in list order.
     /// Lots held for review wait for an explicit allocation.
-    mutating func useStock(only lineIDs: Set<UUID>? = nil) {
+    mutating func useStock(only lineIDs: Set<UUID>? = nil, remaining: [Int]? = nil) {
         guard var lots, !lots.isEmpty else { return }
         let order = lots.indices.filter { !lots[$0].review && lots[$0].free > 0 }
             .sorted { (lots[$0].receivedAt ?? .distantPast, lots[$0].id.uuidString) < (lots[$1].receivedAt ?? .distantPast, lots[$1].id.uuidString) }
         for j in requirements.indices {
             if let lineIDs, !lineIDs.contains(requirements[j].lineID ?? UUID()) { continue }
-            var short = requirements[j].toBuy ?? 0
+            var short = remaining?[j] ?? requirements[j].toBuy ?? 0
             for i in order where short > 0 {
                 let take = min(short, lots[i].free)
                 lots[i].free -= take

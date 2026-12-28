@@ -68,9 +68,9 @@ Run `docker compose up -d --build` with private, randomly generated values for `
 | --- | --- | --- |
 | `PARTRUN_SIGNUP` | `open` | `closed` refuses new accounts |
 | `PARTRUN_ACCOUNTS_PER_DEVICE` | 2 | New accounts a day per iPhone |
-| `PARTRUN_ACCOUNTS_PER_ADDRESS` | 20 | New accounts a day per network address, or per /64 with IPv6 |
+| `PARTRUN_ACCOUNTS_PER_DAY` | 500 | New accounts a day on the whole server |
 | `PARTRUN_MODEL_STORAGE_MB` | 100 | 3D models one account may keep on the server ([how it makes room](ledger-api.md#model-storage)) |
 
-The app sends its vendor identifier when it creates an account. The server stores only hashes of it and of the network address, and deletes them after a day, when the next account is created. A client can make up its identifier, so the address limit is the one that holds against abuse. An account can also write at most 25 MB of records a day; models don't count toward that.
+The app makes a random identifier for the iPhone and keeps it in the Keychain, where it usually survives reinstalling. It sends it only when it creates an account, and the server refuses to create one without it. The server stores only its hash, and deletes that after a day, when the next account is created. A script can make up identifiers, so the limit on the whole server is the one that holds against abuse. Network addresses don’t count toward either limit, because homes, offices and mobile networks share them. An account can also write at most 25 MB of records a day; models don't count toward that.
 
 If you change the server and let other people use it, the [AGPL](../LICENSE) asks you to offer them your version's source. Set `PARTRUN_SOURCE_URL` to where it is. The server reports it at `/health`, and the app links to it under **Settings → About PartRun**.

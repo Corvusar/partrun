@@ -93,8 +93,7 @@ struct ExpeditionView: View {
                     Text(model.canPlan ? LocalizedStringKey("expedition.empty.detail") : "expedition.unsupported")
                 } actions: {
                     Button("shop.new") { creating = true }
-                        .buttonStyle(.primary)
-                        .fixedSize(horizontal: true, vertical: false)
+                        .buttonStyle(.fittedPrimary)
                         .disabled(!model.canPlan)
                 }
             }
@@ -270,6 +269,7 @@ struct StopView: View {
                     .listRowBackground(Color.clear)
                 }
                 if let failure { ErrorLabel(message: failure).listRowBackground(Color.clear) }
+                if let error = model.error { ErrorLabel(message: error) }
                 if !leg.toBuy.isEmpty {
                     Section(titled: "stop.toBuy.title") {
                         ForEach(leg.toBuy) { RunRow(status: $0, model: model, recording: $recording) }
@@ -308,6 +308,8 @@ struct StopView: View {
                 }
                 .disabled(!model.canPlan)
             }
+            // The outer bar stays anchored while Undo appears above it.
+            .safeAreaInset(edge: .bottom) { UndoBar(model: model) }
             .bottomActions {
                 NavigateMenu(shop: leg.shop, title: "navigate.title")
                 if !leg.stop.visited {
@@ -334,7 +336,7 @@ struct StopView: View {
 }
 
 /// Chooses what to get at one stop. A part bought here leaves any other stop.
-private struct AssignPartsSheet: View {
+struct AssignPartsSheet: View {
     let model: AppModel
     let shopID: UUID
     @Environment(\.dismiss) private var dismiss

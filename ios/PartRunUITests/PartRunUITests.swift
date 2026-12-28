@@ -28,6 +28,7 @@ final class PartRunUITests: XCTestCase {
         var token: String?
         func send(_ path: String, _ body: [String: Any]? = nil) async throws -> [String: Any] {
             var request = URLRequest(url: base.appending(path: "v1/" + path))
+            request.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
             if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
             if let body {
                 request.httpMethod = "POST"
@@ -40,7 +41,16 @@ final class PartRunUITests: XCTestCase {
         }
         let login = try await send("accounts", [:])
         token = try XCTUnwrap(login["token"] as? String)
+        // A completed stop cannot advance while the ledger is blocked by a refused edit.
+        let shop = UUID().uuidString
+        _ = try await send("commands", ["type": "saveShop", "id": UUID().uuidString, "shopID": shop,
+                                      "name": "Test shop", "address": "Example Street"])
+        _ = try await send("commands", ["type": "planRun", "id": UUID().uuidString,
+                                      "stops": [["shopID": shop, "partIDs": ["connector"]]]])
+        _ = try await send("commands", ["type": "receive", "id": UUID().uuidString,
+                                      "partID": "connector", "quantity": "4"])
         let initial = try await send("snapshot")
+        let expectedCursor = try XCTUnwrap(initial["cursor"] as? Int) + 2
         let lines = try XCTUnwrap(initial["demand"] as? [[String: Any]])
         let line = try XCTUnwrap(lines.first { $0["quantity"] as? String == "1" }?["id"] as? String)
         if !app.buttons["I have a recovery key"].waitForExistence(timeout: 5) { signOut() }
@@ -61,15 +71,21 @@ final class PartRunUITests: XCTestCase {
         tab("Projects").tap()
         let reapply = app.buttons["Apply my edit to this revision"].firstMatch
         XCTAssertTrue(reapply.waitForExistence(timeout: 15))
+        tab("Run").tap()
+        let visit = app.buttons["Mark Visited"]
+        XCTAssertTrue(visit.waitForExistence(timeout: 5))
+        XCTAssertFalse(visit.isEnabled)
+        expect(app.buttons["Sync status"], "1 needs review")
+        tab("Projects").tap()
         reapply.tap()
         XCTAssertTrue(app.buttons["Edit · Revision 3"].firstMatch.waitForExistence(timeout: 15))
         // Local revision 3 is optimistic. Check that the service actually committed it.
         var final = try await send("snapshot")
-        for _ in 0..<20 where final["cursor"] as? Int != 2 {
+        for _ in 0..<20 where final["cursor"] as? Int != expectedCursor {
             try await Task.sleep(for: .milliseconds(500))
             final = try await send("snapshot")
         }
-        XCTAssertEqual(final["cursor"] as? Int, 2)
+        XCTAssertEqual(final["cursor"] as? Int, expectedCursor)
         let saved = try XCTUnwrap(final["demand"] as? [[String: Any]])
         XCTAssertTrue(saved.contains { $0["id"] as? String == line && $0["quantity"] as? String == "8" })
         signOut()
@@ -82,6 +98,7 @@ final class PartRunUITests: XCTestCase {
         var token: String?
         func request(_ path: String, _ body: [String: Any]? = nil) async throws -> [String: Any] {
             var req = URLRequest(url: base.appending(path: "v1/" + path))
+            req.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
             if let token { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
             if let body {
                 req.httpMethod = "POST"
@@ -178,6 +195,7 @@ final class PartRunUITests: XCTestCase {
         let base = try XCTUnwrap(URL(string: try XCTUnwrap(app.launchEnvironment["PARTRUN_SERVER"])))
         var req = URLRequest(url: base.appending(path: "v1/accounts"))
         req.httpMethod = "POST"
+        req.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
         let (body, _) = try await URLSession.shared.data(for: req)
         let login = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
         let key = try XCTUnwrap(login["recoveryKey"])
@@ -295,6 +313,7 @@ final class PartRunUITests: XCTestCase {
         expect(record, "2 to buy")
         // Let the undo window close, so only the pause is holding the purchase.
         XCTAssertTrue(undo.waitForNonExistence(timeout: 12))
+        expect(app.buttons["Sync status"], "Paused · 1 waiting")
         capture("6-offline")
 
         app.staticTexts["608-2RS"].firstMatch.tap()
@@ -453,12 +472,21 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(app.switches["Pause network sync"].waitForExistence(timeout: 5))
         for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
         row.tap()
-        XCTAssertTrue(app.secureTextFields["Current recovery key"].waitForExistence(timeout: 5))
+        let field = app.secureTextFields["Current recovery key"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // The warnings can fill the whole sheet at accessibility sizes.
+        for _ in 0..<4 where !field.isHittable { app.swipeUp() }
+        XCTAssertTrue(field.isHittable)
+        capture("key-current")
         if wrongFirst {
-            capture("key-current")
             fill("Current recovery key", String(current.dropLast(4)) + "AAAA")
             app.buttons["Make a new key"].tap()
-            XCTAssertTrue(element("This isn’t the current recovery key").waitForExistence(timeout: 10))
+            let warning = element("This isn’t the current recovery key")
+            XCTAssertTrue(warning.waitForExistence(timeout: 10))
+            if app.keyboards.firstMatch.exists {
+                XCTAssertLessThanOrEqual(warning.frame.maxY, app.keyboards.firstMatch.frame.minY)
+            }
+            capture("key-current-refused")
         }
         fill("Current recovery key", current)
         app.buttons["Make a new key"].tap()
@@ -479,7 +507,11 @@ final class PartRunUITests: XCTestCase {
 
     private func fill(_ name: String, _ text: String) {
         let field = app.secureTextFields[name]
+        XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 10))
         field.tap()
+        // On a cold simulator the first tap can race keyboard startup. Retry focus
+        // before entering anything, never replay a partially entered key.
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 4) { field.tap() }
         if (field.value as? String)?.contains("•") == true {
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
         }
@@ -489,6 +521,111 @@ final class PartRunUITests: XCTestCase {
     private func expect(_ element: XCUIElement, _ value: String) {
         let matches = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)
         wait(for: [matches], timeout: 15)
+    }
+
+    @MainActor
+    func testEmptyRunScopes() async throws {
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+        let shop = UUID().uuidString
+        try await fixture.command("project", ["name": "Empty project"])
+        try await fixture.command("saveShop", ["shopID": shop, "name": "Empty stop", "address": "Example Street"])
+        try await fixture.command("planRun", ["stops": [["shopID": shop, "partIDs": [String]()]]])
+        signIn(key)
+        setPause(on: true)
+        tab("Run").tap()
+        app.buttons["record.bearing"].tap()
+        app.buttons["Save purchase"].tap()
+        let sync = app.buttons["Sync status"]
+        expect(sync, "Paused · 1 waiting")
+        let filter = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show'")).firstMatch
+        filter.tap()
+        app.buttons["Empty stop"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["No parts assigned to Empty stop"].waitForExistence(timeout: 5))
+        expect(sync, "Paused · 1 waiting")
+        capture("empty-stop")
+        app.buttons["Choose Parts"].tap()
+        XCTAssertTrue(app.navigationBars["Choose Parts"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].firstMatch.tap()
+        filter.tap()
+        app.buttons["Empty project"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Nothing to buy for Empty project"].waitForExistence(timeout: 5))
+        expect(sync, "Paused · 1 waiting")
+        capture("empty-project")
+        app.buttons["Add part"].tap()
+        XCTAssertTrue(app.navigationBars["Add part"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].firstMatch.tap()
+    }
+
+    @MainActor
+    func testScopedPurchaseAndCounter() async throws {
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+        let rig = UUID().uuidString
+        try await fixture.command("project", ["name": "Rig"], id: rig)
+        try await fixture.command("addLine", ["projectID": rig, "partID": "bearing", "quantity": "2"])
+        signIn(key)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show'")).firstMatch.tap()
+        app.buttons["Rig"].firstMatch.tap()
+        let record = app.buttons["record.bearing"]
+        expect(record, "2 to buy")
+        record.tap()
+        let quantity = app.textFields["purchase.quantity"]
+        expect(quantity, "2")
+        app.buttons["Cancel"].firstMatch.tap()
+        app.staticTexts["608-2RS"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Show at counter"].waitForExistence(timeout: 5))
+        app.buttons["Show at counter"].tap()
+        XCTAssertTrue(app.staticTexts["× 2"].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        let action = app.buttons["Record purchase"].firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        let actionY = action.frame.midY
+        app.buttons["Record purchase"].tap()
+        expect(quantity, "2")
+        app.buttons["Save purchase"].tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5))
+        capture("part-undo")
+        XCTAssertLessThan(app.buttons["Undo"].frame.maxY, action.frame.minY)
+        XCTAssertEqual(action.frame.midY, actionY, accuracy: 2)
+        app.buttons["Undo"].tap()
+        app.buttons["Record purchase"].tap()
+        expect(quantity, "2")
+        app.buttons["Save purchase"].tap()
+        try await eventually(within: 20) {
+            let lines = try await fixture.lines("bearing")
+            return lines.contains { $0["project"] as? String == "Rig" && $0["toBuy"] as? Int == 0 }
+                && lines.compactMap { $0["toBuy"] as? Int }.reduce(0, +) == 4
+        }
+    }
+
+    @MainActor
+    func testLargeOrderAndLongCode() async throws {
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+        let rig = UUID().uuidString, id = UUID().uuidString.lowercased()
+        let code = "GRM188R71H104KA93D"
+        try await fixture.command("project", ["name": "Bulk"], id: rig)
+        try await fixture.command("addLine", ["projectID": rig, "quantity": "1500",
+                                             "part": ["code": code, "name": "Capacitor", "category": "electronic"]], id: id)
+        signIn(key)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show'")).firstMatch.tap()
+        app.buttons["Bulk"].firstMatch.tap()
+        let record = app.buttons["record." + id]
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
+        record.swipeRight(velocity: .slow)
+        if app.buttons["Record purchase"].waitForExistence(timeout: 2) { app.buttons["Record purchase"].tap() }
+        expect(app.textFields["purchase.quantity"], "999")
+        XCTAssertFalse(app.buttons["All 999"].exists)
+        app.buttons["Cancel"].firstMatch.tap()
+        app.staticTexts[code].firstMatch.tap()
+        app.buttons["Show at counter"].tap()
+        let number = app.staticTexts[code].firstMatch
+        XCTAssertTrue(number.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.frame.contains(number.frame))
+        capture("counter-long-code")
+        // At the default size the fixture fits two large-title lines.
+        XCTAssertLessThan(number.frame.height, 100, "The code left a character on a third line")
     }
 
     /// Shops and a run seeded through the API: the next stop leads Run and advances after a visit.
@@ -506,6 +643,19 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Next stop · 1"].waitForExistence(timeout: 10))
         app.staticTexts["Karaköy Rulman"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Stop 1"].waitForExistence(timeout: 5))
+        let stopRecord = app.buttons["record.bearing"]
+        XCTAssertTrue(stopRecord.waitForExistence(timeout: 5))
+        let action = app.buttons["Mark Visited"].firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        let actionY = action.frame.midY
+        stopRecord.tap()
+        app.buttons["Save purchase"].tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5))
+        capture("stop-undo")
+        XCTAssertLessThan(app.buttons["Undo"].frame.maxY, action.frame.minY)
+        XCTAssertEqual(action.frame.midY, actionY, accuracy: 2)
+        app.buttons["Undo"].tap()
+        expect(stopRecord, "4 to buy")
         app.buttons["Mark Visited"].firstMatch.tap()
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Next stop · 2"].waitForExistence(timeout: 10))
@@ -615,6 +765,9 @@ final class PartRunUITests: XCTestCase {
         amount.typeText("3")
         choose("EUR")
         capture("purchase-price")
+        let currency = app.buttons["price.currency"].firstMatch
+        XCTAssertTrue(currency.isHittable)
+        XCTAssertLessThanOrEqual(currency.frame.maxY, app.buttons["Save purchase"].frame.minY)
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         app.buttons["Save purchase"].tap()
@@ -859,6 +1012,9 @@ final class PartRunUITests: XCTestCase {
         tab("Run").tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show'")).firstMatch.tap()
         app.buttons["Sled"].firstMatch.tap()
+        // The same two pieces the project counts, not one kind of part.
+        XCTAssertTrue(element("2 pieces not printed yet").waitForExistence(timeout: 5))
+        capture("run-print-only")
         app.buttons["See What to Print"].tap()
         XCTAssertTrue(app.navigationBars["Sled"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Not on a Plate Yet"].waitForExistence(timeout: 5))
@@ -967,6 +1123,8 @@ final class PartRunUITests: XCTestCase {
         try look("part")
         app.buttons["Record purchase"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Save purchase"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["purchase.quantity"].isHittable)
+        XCTAssertTrue(app.buttons["Save purchase"].isHittable)
         try look("purchase")
         app.buttons["Cancel"].firstMatch.tap()
         open(app.buttons["editPrice"].firstMatch)
@@ -994,6 +1152,12 @@ final class PartRunUITests: XCTestCase {
         try look("project-pages")
         app.buttons["Print"].firstMatch.tap()
         try look("build")
+        if mode == "large" {
+            let summary = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH 'Tyres, TPU 95A'")).firstMatch
+            XCTAssertTrue(summary.waitForExistence(timeout: 5))
+            XCTAssertGreaterThan(summary.frame.height, 90, "Plate details must wrap at large sizes")
+        }
         app.swipeUp()
         try look("build-loose")
         app.swipeDown()
@@ -1058,6 +1222,162 @@ final class PartRunUITests: XCTestCase {
         report.name = "audit-\(mode)"
         report.lifetime = .keepAlways
         add(report)
+    }
+
+    /// Pictures of the seeded project from showcase.py. Only on ci/codemagic.
+    @MainActor
+    func testShowcase() async throws { try await showcase(short: false) }
+
+    /// The main screens again, for dark mode.
+    @MainActor
+    func testShowcaseShort() async throws { try await showcase(short: true) }
+
+    /// A shot that can't be taken is reported, and the rest still are.
+    @MainActor
+    private func showcase(short: Bool) async throws {
+        let scene = ProcessInfo.processInfo.environment
+        guard let key = scene["SHOWCASE_RECOVERY"], let project = scene["SHOWCASE_PROJECT"], let part = scene["SHOWCASE_PART"],
+              let words = scene["SHOWCASE_SEARCH"], let piece = scene["SHOWCASE_PIECE"], let step = scene["SHOWCASE_STEP"],
+              let thread = scene["SHOWCASE_THREAD"] else {
+            throw XCTSkip("Started by showcase.py.")
+        }
+        var count = 0
+        func shoot(_ name: String, after seconds: Double = 1.2) async throws {
+            try await Task.sleep(for: .seconds(seconds))
+            count += 1
+            capture(String(format: "%02d-", count) + name)
+        }
+        /// Scrolls to it if needed. False, and a note in the results, when it isn't there.
+        func press(_ element: XCUIElement, _ name: String) -> Bool {
+            _ = element.waitForExistence(timeout: 8)
+            let bottom = app.frame.maxY - 110
+            for _ in 0..<6 where !(element.exists && element.isHittable && element.frame.midY < bottom) { app.swipeUp() }
+            guard element.exists, element.isHittable else {
+                XCTFail("Not found: \(name)")
+                return false
+            }
+            element.tap()
+            return true
+        }
+        func back() {
+            let button = app.buttons["BackButton"].firstMatch
+            (button.exists ? button : app.navigationBars.buttons.firstMatch).tap()
+        }
+        func page(_ name: String) {
+            tab("Projects").tap()
+            if !app.navigationBars[project].waitForExistence(timeout: 2) { _ = press(app.staticTexts[project].firstMatch, project) }
+            // The page switcher scrolls away with the list.
+            let button = app.buttons[name].firstMatch
+            _ = button.waitForExistence(timeout: 5)
+            for _ in 0..<5 where !(button.exists && button.isHittable) { app.swipeDown() }
+            _ = press(button, name)
+        }
+
+        if !app.buttons["I have a recovery key"].waitForExistence(timeout: 8) { signOut() }
+        _ = app.buttons["I have a recovery key"].waitForExistence(timeout: 8)
+        if !short { try await shoot("welcome") }
+        recover(key: key)
+        XCTAssertTrue(app.staticTexts["Next stop · 1"].waitForExistence(timeout: 30))
+        // From here a missing screen costs its own picture, not the ones after it.
+        continueAfterFailure = true
+
+        if app.buttons["Got it"].exists { app.buttons["Got it"].tap() }
+        try await shoot("run", after: 3)
+        if !short {
+            if press(app.buttons["Expedition"].firstMatch, "Expedition") {
+                try await shoot("expedition")
+                back()
+            }
+            if press(app.staticTexts[part].firstMatch, "Part") {
+                try await shoot("part")
+                if press(app.buttons["Show at counter"].firstMatch, "Show at counter") {
+                    try await shoot("show-at-counter")
+                    app.buttons["Close"].firstMatch.tap()
+                }
+                if press(app.buttons["Record purchase"].firstMatch, "Record purchase") {
+                    try await shoot("record-purchase")
+                    app.buttons["Cancel"].firstMatch.tap()
+                }
+                back()
+            }
+            tab("Projects").tap()
+            try await shoot("projects")
+            page("Parts")
+            try await shoot("project-parts")
+            if press(app.descendants(matching: .any)["cost"].firstMatch, "Cost") {
+                try await shoot("project-cost")
+                back()
+            }
+        }
+        page("Print")
+        try await shoot("project-print")
+        if !short {
+            app.swipeUp()
+            try await shoot("project-plates")
+        }
+
+        page("Assemble")
+        try await shoot("project-assemble")
+        if press(app.staticTexts[step].firstMatch, "Step") {
+            try await shoot("assembly-step")
+            back()
+        }
+
+        if !short {
+            tab("Inventory").tap()
+            try await shoot("inventory")
+        }
+        tab("Agent").tap()
+        if !short { try await shoot("agent", after: 3) }
+        if press(app.staticTexts[thread].firstMatch, "Conversation") {
+            try await shoot("agent-conversation", after: 4)
+            if !short {
+                app.swipeDown()
+                try await shoot("agent-conversation-start")
+                back()
+                if press(element("Proposed changes ·"), "Proposed changes") { try await shoot("agent-proposed-change") }
+            }
+        }
+        if !short {
+            tab("Settings").tap()
+            try await shoot("settings")
+            openStorage()
+            try await shoot("storage", after: 2)
+            // The next pass signs out from Settings itself.
+            back()
+        }
+
+        // The 3D views come last, so that trouble with them costs nothing else.
+        page("Model")
+        let canvas = app.descendants(matching: .any)["modelCanvas"].firstMatch
+        XCTAssertTrue(canvas.waitForExistence(timeout: 40))
+        try await Task.sleep(for: .seconds(4))
+        // Some hosted Macs have no working graphics for the simulator, and the app goes down with them.
+        guard app.state == .runningForeground else { return }
+        try await shoot("model-assembled", after: 4)
+        app.buttons["Exploded"].tap()
+        try await shoot("model-exploded", after: 2.5)
+        if !short {
+            app.buttons["Inside"].tap()
+            try await shoot("model-inside", after: 2.5)
+            app.buttons["Assembled"].tap()
+            if press(app.buttons["modelParts"].firstMatch, "Parts in the model") {
+                let search = app.searchFields.firstMatch
+                if search.waitForExistence(timeout: 5) {
+                    search.tap()
+                    search.typeText(words)
+                    try await shoot("model-part-list")
+                    let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", piece)).firstMatch
+                    if press(row, "Piece") { try await shoot("model-one-part", after: 2.5) }
+                }
+            }
+        }
+
+        page("Assemble")
+        if press(app.staticTexts[step].firstMatch, "Step"), press(app.buttons["stepModel"].firstMatch, "Step in 3D") {
+            XCTAssertTrue(canvas.waitForExistence(timeout: 20))
+            try await shoot("assembly-step-in-3d", after: 3)
+        }
     }
 
     /// A model saves itself on the iPhone, so the server's copy can go, and opens without it.
@@ -1140,71 +1460,26 @@ final class PartRunUITests: XCTestCase {
         capture("storage-two-accounts")
     }
 
-    /// Test branch only: opens the parts list and chooses a part again and again, and reports instead of stopping.
+    /// The cart fixture has blue waiting pieces or a blue selection. Check the
+    /// center of the render, excluding navigation, overlays and the focus card.
     @MainActor
-    func testModelRepeats() async throws {
-        let fixture = try Fixture(app: app)
-        let key = try await fixture.account()
-        let cart = UUID().uuidString
-        try await fixture.command("project", ["name": "Cart"], id: cart)
-        var ids: [String: String] = [:]
-        for (code, name, count) in [("Cart-Deck", "Deck", 1), ("Cart-Cover", "Cover", 1), ("Cart-Wheel", "Wheel", 4),
-                                    ("Cart-Bracket", "Bracket", 2)] {
-            let id = UUID().uuidString.lowercased()
-            ids[name] = id
-            try await fixture.command("addLine", ["projectID": cart, "quantity": String(count),
-                                                  "part": ["name": name, "code": code, "category": "printed"]], id: id)
+    private func modelColorSamples(_ name: String) throws -> Int {
+        let screenshot = XCUIScreen.main.screenshot()
+        capture(name, screenshot: screenshot)
+        let image = try XCTUnwrap(screenshot.image.cgImage)
+        let width = CGFloat(image.width), height = CGFloat(image.height)
+        let region = CGRect(x: width * 0.10, y: height * 0.26, width: width * 0.80, height: height * 0.34)
+        let crop = try XCTUnwrap(image.cropping(to: region))
+        let format = CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue
+        let context = try XCTUnwrap(CGContext(data: nil, width: 96, height: 82, bitsPerComponent: 8,
+                                              bytesPerRow: 384, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: format))
+        context.draw(crop, in: CGRect(x: 0, y: 0, width: 96, height: 82))
+        defer { withExtendedLifetime(context) {} }
+        let rgba = try XCTUnwrap(context.data).assumingMemoryBound(to: UInt8.self)
+        return stride(from: 0, to: 96 * 82 * 4, by: 4).count { i in
+            let blue = Int(rgba[i + 2])
+            return blue > 100 && blue - Int(rgba[i]) > 48 && blue - Int(rgba[i + 1]) > 24
         }
-        let deck = try XCTUnwrap(ids["Deck"]), wheel = try XCTUnwrap(ids["Wheel"]), cover = try XCTUnwrap(ids["Cover"])
-        try await fixture.command("setBuildPlan", ["projectID": cart, "baseRevision": 0, "plan": [
-            "plates": [["id": "wheels", "name": "Wheels", "material": "TPU 95A", "items": [["partID": wheel, "quantity": 4]]],
-                       ["id": "body", "name": "Body", "material": "PETG",
-                        "items": [["partID": deck, "quantity": 1], ["partID": cover, "quantity": 1]]]],
-            "steps": [["id": "roll", "phase": "Drive", "title": "Fit the wheels", "detail": "Push each one on until it clicks.",
-                       "parts": [wheel], "view": "exploded"],
-                      ["id": "close", "phase": "Body", "title": "Close the cover", "parts": [cover]]]]])
-        let line = try await fixture.lines(deck).first?["lineID"] as? String
-        try await fixture.command("receive", ["partID": deck, "lineID": try XCTUnwrap(line), "quantity": "1"])
-        try await fixture.upload("cart", to: cart)
-        signIn(key)
-        open("Cart", page: "Model")
-        let canvas = app.descendants(matching: .any)["modelCanvas"].firstMatch
-        XCTAssertTrue(canvas.waitForExistence(timeout: 30))
-        let rounds = Int(ProcessInfo.processInfo.environment["PARTRUN_ROUNDS"] ?? "") ?? 12
-        let mode = ProcessInfo.processInfo.environment["PARTRUN_DARK"] == "1" ? "dark" : "light"
-        var lines: [String] = [], missed = 0
-        capture("\(mode)-before")
-        for round in 1...rounds {
-            // Alternates a part and a longer pause, as a hand would.
-            let name = round % 2 == 0 ? "Wheel" : "Cover"
-            app.buttons["modelParts"].tap()
-            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ", Cart-")).firstMatch
-            guard row.waitForExistence(timeout: 4) else {
-                missed += 1
-                lines.append("REPEAT \(mode) \(round): list did not open")
-                print(lines.last!)
-                capture("\(mode)-\(round)-not-opened")
-                continue
-            }
-            row.tap()
-            let chosen = app.buttons["modelClear"].waitForExistence(timeout: 4)
-            try await Task.sleep(for: .seconds(1.5))
-            capture("\(mode)-\(round)-\(name)")
-            lines.append("REPEAT \(mode) \(round): list opened, \(name) \(chosen ? "chosen" : "NOT chosen")")
-            print(lines.last!)
-            if chosen { app.buttons["modelClear"].tap() }
-            if round % 3 == 0 {
-                try await Task.sleep(for: .seconds(1))
-                capture("\(mode)-\(round)-cleared")
-            }
-        }
-        lines.append("REPEAT \(mode) total: \(missed) of \(rounds) taps did not open the list")
-        print(lines.last!)
-        let report = XCTAttachment(string: lines.joined(separator: "\n"))
-        report.name = "model-repeats-" + mode
-        report.lifetime = .keepAlways
-        add(report)
-        signOut()
     }
 
     /// The made-up cart in cart.prm: opened from its project, by name, by touch and from a step.
@@ -1260,32 +1535,34 @@ final class PartRunUITests: XCTestCase {
         row.tap()
         XCTAssertTrue(app.staticTexts["0 of 4 printed"].waitForExistence(timeout: 5))
         try await Task.sleep(for: .seconds(2))
-        capture("model-part")
+        let partSamples = try modelColorSamples("model-part")
         app.buttons["modelOpenPart"].tap()
         XCTAssertTrue(app.navigationBars["Cart-Wheel"].waitForExistence(timeout: 5))
         let back = app.buttons["BackButton"].firstMatch
         (back.exists ? back : app.navigationBars.buttons.firstMatch).tap()
         XCTAssertTrue(app.buttons["modelClear"].waitForExistence(timeout: 5))
+        let returnedSamples = try modelColorSamples("model-returned")
         app.buttons["modelClear"].tap()
         XCTAssertTrue(app.buttons["modelClear"].waitForNonExistence(timeout: 5))
+        let clearedSamples = try modelColorSamples("model-cleared")
 
         // Turned, zoomed and put back, the middle of the view is still the cart.
         canvas.swipeLeft()
         canvas.pinch(withScale: 1.6, velocity: 1)
         try await Task.sleep(for: .seconds(1))
-        capture("model-turned")
+        let turnedSamples = try modelColorSamples("model-turned")
         app.buttons["modelReset"].tap()
         try await Task.sleep(for: .seconds(1))
         canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
         XCTAssertTrue(app.buttons["modelClear"].waitForExistence(timeout: 5))
-        capture("model-touched")
+        let touchedSamples = try modelColorSamples("model-touched")
 
         app.buttons["Assemble"].firstMatch.tap()
         app.staticTexts["Fit the wheels"].firstMatch.tap()
         app.buttons["stepModel"].tap()
         XCTAssertTrue(app.staticTexts["Step 1 of 2"].waitForExistence(timeout: 10))
         try await Task.sleep(for: .seconds(2))
-        capture("model-step")
+        let stepSamples = try modelColorSamples("model-step")
         app.buttons["modelStepDone"].tap()
         try await eventually {
             let builds = try await fixture.get("workspace")["builds"] as? [[String: Any]]
@@ -1295,146 +1572,12 @@ final class PartRunUITests: XCTestCase {
         app.buttons["modelNext"].tap()
         XCTAssertTrue(app.staticTexts["Step 2 of 2"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["modelNext"].isEnabled)
-    }
-
-    // TEMPORARY BENCHMARK HARNESS — remove after empirical before/after report.
-    // Opt-in only (TEST_RUNNER_PARTRUN_BENCHMARK=1); skipped during normal test runs.
-    // Split into one `measure` per test method to satisfy XCTest's single-measure-per-test rule.
-
-    @MainActor
-    private func seedBenchmarkWorkspace() async throws -> String {
-        guard ProcessInfo.processInfo.environment["PARTRUN_BENCHMARK"] != nil else {
-            throw XCTSkip("Set TEST_RUNNER_PARTRUN_BENCHMARK=1 to run empirical A/B benchmarks.")
+        // Collect every screenshot even when the first selection loses its material.
+        for (state, count) in [("part", partSamples), ("returned", returnedSamples),
+                               ("cleared", clearedSamples), ("turned", turnedSamples),
+                               ("touched", touchedSamples), ("step", stepSamples)] {
+            XCTAssertGreaterThan(count, 40, "Cart lost its color in the \(state) view")
         }
-        let fixture = try Fixture(app: app)
-        let key = try await fixture.account()
-        var projectIDs: [String] = []
-        for idx in 1...4 {
-            let pid = UUID().uuidString
-            projectIDs.append(pid)
-            try await fixture.command("project", ["name": "Bench Rig \(idx)"], id: pid)
-        }
-        var partIDs: [String] = []
-        for i in 1...60 {
-            let partID = UUID().uuidString.lowercased()
-            partIDs.append(partID)
-            let projectID = projectIDs[(i - 1) % projectIDs.count]
-            let category = i % 5 == 0 ? "printed" : (i % 2 == 0 ? "electronic" : "mechanical")
-            try await fixture.command("addLine", [
-                "projectID": projectID,
-                "quantity": String((i % 8) + 2),
-                "part": [
-                    "name": "Synthetic Part \(i)",
-                    "code": String(format: "SYN-%03d", i),
-                    "spec": "Spec \(i) · tolerance ±0.1 mm",
-                    "category": category,
-                    "tags": ["bench", category],
-                ],
-            ], id: partID)
-            if i <= 30 {
-                try await fixture.command("receive", ["partID": partID, "quantity": "2", "stockOnly": true])
-            }
-            if i <= 20 {
-                try await fixture.command("setPrice", ["partID": partID, "price": ["amount": "12.5", "currency": "USD"]])
-            }
-        }
-        try await fixture.command("setBuildPlan", ["projectID": projectIDs[0], "baseRevision": 0, "plan": [
-            "plates": [["id": "bench-plate", "name": "Bench Plate", "material": "PETG",
-                        "items": [["partID": partIDs[4], "quantity": 2]]]],
-            "steps": []]])
-        try await fixture.upload("cart", to: projectIDs[0])
-        signIn(key)
-        XCTAssertTrue(app.buttons["record.bearing"].waitForExistence(timeout: 25))
-        try await Task.sleep(for: .seconds(3))
-        return key
-    }
-
-    @MainActor
-    func testBenchmarkColdLaunch() async throws {
-        let key = try await seedBenchmarkWorkspace()
-        let options = XCTMeasureOptions()
-        options.iterationCount = 5
-        measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: options) {
-            app.launch()
-        }
-        if app.buttons["I have a recovery key"].waitForExistence(timeout: 5) { recover(key: key) }
-        signOut()
-    }
-
-    @MainActor
-    func testBenchmarkPurchaseAndSync() async throws {
-        _ = try await seedBenchmarkWorkspace()
-        let options = XCTMeasureOptions()
-        options.iterationCount = 5
-        var metrics: [XCTMetric] = [
-            XCTClockMetric(),
-            XCTCPUMetric(application: app),
-            XCTMemoryMetric(application: app),
-        ]
-        if ProcessInfo.processInfo.environment["PARTRUN_BENCHMARK_SIGNPOSTS"] != nil {
-            metrics += [
-                XCTOSSignpostMetric(subsystem: "com.corvusar.partrun", category: "Performance", name: "DatabaseSave"),
-                XCTOSSignpostMetric(subsystem: "com.corvusar.partrun", category: "Performance", name: "AppModelRefresh"),
-            ]
-        }
-        measure(metrics: metrics, options: options) {
-            tab("Run").tap()
-            let bearing = app.buttons["record.bearing"]
-            if bearing.waitForExistence(timeout: 10) {
-                bearing.tap()
-                if app.buttons["Save purchase"].waitForExistence(timeout: 5) {
-                    app.buttons["Save purchase"].tap()
-                }
-                if app.buttons["Undo"].waitForExistence(timeout: 5) {
-                    app.buttons["Undo"].tap()
-                }
-            }
-        }
-        signOut()
-    }
-
-    @MainActor
-    func testBenchmarkInventoryScroll() async throws {
-        _ = try await seedBenchmarkWorkspace()
-        let options = XCTMeasureOptions()
-        options.iterationCount = 5
-        let metrics: [XCTMetric] = [
-            XCTOSSignpostMetric.scrollingAndDecelerationMetric,
-            XCTCPUMetric(application: app),
-            XCTMemoryMetric(application: app),
-        ]
-        tab("Inventory").tap()
-        _ = app.buttons["addStock"].waitForExistence(timeout: 10)
-        measure(metrics: metrics, options: options) {
-            app.swipeUp(velocity: .fast)
-            app.swipeUp(velocity: .fast)
-            app.swipeDown(velocity: .fast)
-            app.swipeDown(velocity: .fast)
-        }
-        signOut()
-    }
-
-    @MainActor
-    func testBenchmarkModelInteraction() async throws {
-        _ = try await seedBenchmarkWorkspace()
-        open("Bench Rig 1", page: "Model")
-        let canvas = app.descendants(matching: .any)["modelCanvas"].firstMatch
-        XCTAssertTrue(canvas.waitForExistence(timeout: 30))
-        let options = XCTMeasureOptions()
-        options.iterationCount = 5
-        let metrics: [XCTMetric] = [
-            XCTClockMetric(),
-            XCTCPUMetric(application: app),
-            XCTMemoryMetric(application: app),
-        ]
-        measure(metrics: metrics, options: options) {
-            canvas.swipeLeft()
-            canvas.pinch(withScale: 1.4, velocity: 1)
-            canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
-            if app.buttons["modelReset"].exists { app.buttons["modelReset"].tap() }
-            if app.buttons["modelClear"].exists { app.buttons["modelClear"].tap() }
-        }
-        signOut()
     }
 
     /// A project deleted on another device says so, instead of leaving a blank screen.
@@ -1464,7 +1607,10 @@ final class PartRunUITests: XCTestCase {
             _ = collapsed.waitForNonExistence(timeout: 5)
         }
         let bar = app.tabBars.buttons[name]
-        return bar.exists ? bar : app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        let side = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        // iOS 27.3 leaves the collapsed button out of the accessibility tree. Scrolling up brings the tabs back too.
+        for _ in 0..<2 where !bar.exists && !side.exists { app.swipeDown() }
+        return bar.exists ? bar : side
     }
 
     /// One page of a project, from its list or wherever Projects was left.
@@ -1554,15 +1700,17 @@ final class PartRunUITests: XCTestCase {
     private func recover(key: String) {
         app.buttons["I have a recovery key"].tap()
         let field = app.secureTextFields["Recovery key"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.typeText(key)
-        app.buttons["Access account"].tap()
+        fill("Recovery key", key)
+        let access = app.buttons["Access account"]
+        XCTAssertTrue(access.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        access.tap()
+        // The list behind the sheet can appear in XCTest before the sheet is dismissed.
+        XCTAssertTrue(field.waitForNonExistence(timeout: 25))
     }
 
-    private func capture(_ name: String) {
+    private func capture(_ name: String, screenshot: XCUIScreenshot? = nil) {
         // The app's own screenshot is cropped in landscape.
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let shot = XCTAttachment(screenshot: screenshot ?? XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
@@ -1652,6 +1800,7 @@ private final class Fixture {
 
     private func send(_ path: String, _ body: [String: Any]?) async throws -> [String: Any] {
         var request = URLRequest(url: base.appending(path: "v1/" + path))
+        request.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
         if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
         if let body {
             request.httpMethod = "POST"

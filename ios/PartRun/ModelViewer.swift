@@ -74,7 +74,8 @@ private struct ModelScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
-    private struct Paint: Equatable {
+    private struct Presentation: Equatable {
+        let exploded: Bool
         let looks: [ModelParts.Look?]
         let dark: Bool
     }
@@ -98,6 +99,7 @@ private struct ModelScreen: View {
         let bundle = stage.loaded.bundle
         let chosen = parts.pieces(focus, in: shop)
         let looks = parts.looks(bundle, view: view, focus: chosen)
+        let presentation = Presentation(exploded: view == .exploded, looks: looks, dark: colorScheme == .dark)
         RealityView { content in
             content.camera = .virtual
             content.add(stage.root)
@@ -122,12 +124,10 @@ private struct ModelScreen: View {
             if !stage.moved { frame(chosen) }
         }
         .onChange(of: panelHeight) { if !stage.moved { frame(chosen) } }
-        .onChange(of: Paint(looks: looks, dark: colorScheme == .dark), initial: true) { _, paint in
-            stage.paint(paint.looks, dark: paint.dark)
-        }
-        .onChange(of: view, initial: true) { old, new in
-            stage.explode(new == .exploded, duration: old == new ? 0 : pace)
-            if !stage.moved, old != new { frame(chosen, duration: pace) }
+        .onChange(of: presentation, initial: true) { old, new in
+            let moving = old.exploded != new.exploded
+            stage.update(new.looks, dark: new.dark, exploded: new.exploded, duration: moving ? pace : 0)
+            if moving && !stage.moved { frame(chosen, duration: pace) }
         }
         .modelAccessibility(stage: stage, name: shop.project, pieces: bundle.pieces.count, pace: pace)
         .overlay(alignment: .topTrailing) {
@@ -158,7 +158,7 @@ private struct ModelScreen: View {
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, Space.row)
                             .padding(.vertical, 6)
-                            .glassPill(interactive: true)
+                            .glassPill(interactive: false)
                             .frame(minHeight: Space.touch)
                             .contentShape(.rect)
                     }
@@ -186,14 +186,23 @@ private struct ModelScreen: View {
     /// Points something out and brings it into view.
     private func show(_ next: ModelFocus) {
         focus = next
-        if case .step = next { view = Self.view(for: next, in: shop) }
+        if case .step = next {
+            let wasExploded = view == .exploded
+            view = Self.view(for: next, in: shop)
+            if wasExploded != (view == .exploded) {
+                // The presentation change will frame this step once.
+                stage.moved = false
+                return
+            }
+        }
         frame(parts.pieces(next, in: shop), duration: pace)
     }
 
     private func frame(_ pieces: Set<Int>, duration: TimeInterval = 0) {
-        let bundle = stage.loaded.bundle
-        let all = pieces.isEmpty ? Set(bundle.pieces.indices) : pieces
-        stage.frame(bundle.bounds(of: all, exploded: view == .exploded), covered: panelHeight, duration: duration)
+        let bounds = pieces.isEmpty
+            ? (view == .exploded ? stage.explodedBounds : stage.assembledBounds)
+            : stage.loaded.bundle.bounds(of: pieces, exploded: view == .exploded)
+        stage.frame(bounds, covered: panelHeight, duration: duration)
     }
 }
 
@@ -253,9 +262,10 @@ private struct RoundButton: View {
                 .font(.title3)
                 .foregroundStyle(Palette.action)
                 .frame(width: Space.touch, height: Space.touch)
-                .glassCircle(interactive: true)
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
+        .glassCircle(interactive: true)
         .accessibilityIdentifier(identifier)
     }
 }

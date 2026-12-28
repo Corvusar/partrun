@@ -87,8 +87,9 @@ struct KeyField: View {
                 .textContentType(.password)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .padding(16)
+                .padding(Space.inset)
                 .background(Palette.surface, in: .rect(cornerRadius: Space.corner))
+                .contentShape(.rect)
             PhotosPicker(selection: $photo, matching: .images) {
                 Label("recovery.photo", systemImage: "qrcode.viewfinder").frame(minHeight: Space.touch)
             }

@@ -40,7 +40,8 @@ def run(origin, home):
 
     def http(method, path, body=None, token=None, status=200):
         request = Request(f"{origin}/v1/{path}", method=method, data=None if body is None else json.dumps(body).encode(),
-                          headers={"Content-Type": "application/json", "Authorization": f"Bearer {token or ''}"})
+                          headers={"Content-Type": "application/json", "Authorization": f"Bearer {token or ''}",
+                                   "X-PartRun-Device": str(uuid4())})
         try:
             response = urlopen(request, timeout=10)
         except HTTPError as error:
@@ -611,7 +612,8 @@ def run(origin, home):
 
         def attempt(path, body, token=None):
             request = Request(f"{origin}/v1/{path}", method="POST", data=json.dumps(body).encode() if body else b"",
-                              headers={"Content-Type": "application/json", "Authorization": f"Bearer {token or ''}"})
+                              headers={"Content-Type": "application/json", "Authorization": f"Bearer {token or ''}",
+                                   "X-PartRun-Device": str(uuid4())})
             try:
                 with urlopen(request, timeout=20) as response:
                     return response.status, json.loads(response.read())

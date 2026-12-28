@@ -64,6 +64,7 @@ final class AppModel {
     private(set) var keychainSaved = false
     /// Held back from the server for a few seconds so a slip at the counter costs nothing.
     private(set) var undoable: Purchase?
+    private(set) var undoWindow: ClosedRange<Date> = Date.distantPast...Date.distantPast
     var recovery: Recovery?
     var pauseSync = false {
         didSet { if !pauseSync { Task { await sync() } } }
@@ -99,7 +100,6 @@ final class AppModel {
     }
 
     init() {
-        let launchInterval = PerfSignpost.begin("AppModelInit")
         if let restored = SessionVault.load(), let database,
            let saved = try? database.load(restored.cacheKey) {
             session = restored
@@ -110,7 +110,6 @@ final class AppModel {
             refreshConversations()
             countWaiting()
         }
-        PerfSignpost.end("AppModelInit", launchInterval)
         monitor.pathUpdateHandler = { [weak self] path in
             let reachable = path.status == .satisfied
             Task { @MainActor [weak self] in
@@ -165,8 +164,6 @@ final class AppModel {
     }
 
     private func refresh() {
-        let interval = PerfSignpost.begin("AppModelRefresh")
-        defer { PerfSignpost.end("AppModelRefresh", interval) }
         let queued = Dictionary(grouping: state.pending, by: \.partID)
         let workspace = state.projected
         parts = workspace.parts.map { PartStatus(part: $0, queued: queued[$0.id] ?? []) }
@@ -221,7 +218,7 @@ final class AppModel {
                 guard key.count == 81, key.hasPrefix("prk1.") else { throw PartRunError.invalidKey }
                 login = try await api.recover(key)
             } else {
-                login = try await api.create(device: UIDevice.current.identifierForVendor)
+                login = try await api.create(device: DeviceVault.id() ?? UIDevice.current.identifierForVendor ?? UUID())
             }
             let newSession = StoredSession(endpoint: api.endpoint, accountID: login.accountID, token: login.token)
             // The server's address can change. Its accounts and their unsent purchases don't.
@@ -330,10 +327,15 @@ final class AppModel {
     }
 
     @discardableResult
-    /// `lineIDs` limits which lines the purchase fills, such as one project's from its Run view.
-    func record(part: Part, quantity: Int, lineIDs: [UUID]? = nil, paid: String? = nil, currency: String? = nil) -> Bool {
-        guard let session, !busy, Purchase.quantities.contains(quantity) else { return false }
-        let purchase = Purchase(partID: part.id, quantity: quantity, lineIDs: lineIDs ?? part.lineIDs, code: part.code,
+    func record(_ status: PartStatus, quantity: Int, paid: String? = nil, currency: String? = nil) -> Bool {
+        let part = status.part
+        guard let session, !busy else { error = "error.session"; return false }
+        guard Purchase.quantities.contains(quantity) else { return false }
+        guard let current = self.part(part.id), status.stillApplies(to: current) else {
+            error = "purchase.scopeChanged"
+            return false
+        }
+        let purchase = Purchase(partID: part.id, quantity: quantity, lineIDs: status.purchaseLineIDs, code: part.code,
                                 paid: paid, currency: paid == nil ? nil : currency)
         do {
             var next = state
@@ -344,11 +346,14 @@ final class AppModel {
             return false
         }
         error = nil
+        let seconds: TimeInterval = UIAccessibility.isVoiceOverRunning ? 20 : 6
+        let start = Date.now
+        undoWindow = start...start.addingTimeInterval(seconds)
         undoable = purchase
         hold?.cancel()
         hold = Task {
             // A VoiceOver user needs time to reach the button.
-            try? await Task.sleep(for: .seconds(UIAccessibility.isVoiceOverRunning ? 20 : 6))
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             undoable = nil
             await sync()
@@ -605,6 +610,7 @@ final class AppModel {
         case PartRunError.storage: error = "error.storage"
         case PartRunError.rateLimited: error = "error.rateLimit"
         case PartRunError.refused("too_many_accounts"): error = "error.tooManyAccounts"
+        case PartRunError.refused("signups_full"): error = "error.signupsFull"
         case PartRunError.refused("signup_closed"): error = "error.signupClosed"
         default: error = "error.connection"
         }

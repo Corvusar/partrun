@@ -32,7 +32,7 @@ jobs:
       DATABASE_URL: postgresql://localhost/partrun_test_ui
       PARTRUN_SAMPLE_DATA: "1"
       PARTRUN_ACCOUNTS_PER_DEVICE: "1000"
-      PARTRUN_ACCOUNTS_PER_ADDRESS: "1000"
+      PARTRUN_ACCOUNTS_PER_DAY: "1000"
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
     steps:
@@ -101,6 +101,54 @@ jobs:
       - store_artifacts:
           path: results.zip
 
+  # Pictures of one project, encrypted here because these pages are public. SHOWCASE_KEY is a project variable.
+  showcase:
+    macos:
+      xcode: 27.3.0
+    resource_class: m4pro.medium
+    environment:
+      DATABASE_URL: postgresql://localhost/partrun_test_ui
+      PARTRUN_ACCOUNTS_PER_DEVICE: "1000"
+      PARTRUN_ACCOUNTS_PER_DAY: "1000"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - checkout
+      - run:
+          name: Tools and disposable server
+          no_output_timeout: 6m
+          command: |
+            test -n "$SHOWCASE_KEY"
+            mkdir -p out
+            date +%s > out/started
+            brew install -q xcodegen postgresql@17
+            export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
+            initdb -D /tmp/pg --auth=trust >/dev/null
+            pg_ctl -D /tmp/pg -l /tmp/pg.log -w start
+            createdb partrun_test_ui
+            python3 -m venv /tmp/venv
+            /tmp/venv/bin/pip install -q -r server/requirements.txt
+      - run:
+          name: Server
+          background: true
+          command: cd server && /tmp/venv/bin/python -m uvicorn main:app --port 18771 > /tmp/server.log 2>&1
+      - run:
+          name: Build the tests
+          no_output_timeout: 12m
+          command: |
+            curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://localhost:18771/health
+            id=$(xcrun simctl create PartRun "iPhone 17 Pro Max" com.apple.CoreSimulator.SimRuntime.iOS-27-3)
+            echo "$id" > out/device-id
+            tools/ios.sh build-tests "platform=iOS Simulator,id=$id"
+      - run:
+          name: Pictures
+          no_output_timeout: 28m
+          command: |
+            xcrun simctl boot "$(cat out/device-id)"
+            python3 showcase.py
+      - store_artifacts:
+          path: results.enc
+
   ipa:
     macos:
       xcode: 27.3.0
@@ -121,6 +169,10 @@ jobs:
           destination: PartRun.ipa
 
 workflows:
+  showcase:
+    when:
+      equal: [showcase, << pipeline.parameters.run >>]
+    jobs: [showcase]
   ipa:
     when:
       equal: [ipa, << pipeline.parameters.run >>]

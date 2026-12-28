@@ -357,6 +357,29 @@ struct OrbitCamera: Equatable {
 
 enum ModelView: String, CaseIterable, Hashable { case assembled, exploded, internals }
 
+/// Track the last material even while a shell is hidden. Showing it again
+/// normally needs only a visibility change.
+struct ModelPieceState {
+    private var visible = true
+    private var material: ModelParts.Look?
+    private var dark = false
+    private var exploded = false
+
+    mutating func update(look: ModelParts.Look?, dark: Bool, exploded: Bool)
+        -> (visibility: Bool, repaint: Bool, move: Bool) {
+        let visibility = visible != (look != nil)
+        let repaint = look != nil && (material != look || self.dark != dark)
+        let move = self.exploded != exploded
+        visible = look != nil
+        self.exploded = exploded
+        if repaint {
+            material = look
+            self.dark = dark
+        }
+        return (visibility, repaint, move)
+    }
+}
+
 /// What the model view points out.
 enum ModelFocus: Hashable {
     case step(String), plate(String), part(Part.ID)
