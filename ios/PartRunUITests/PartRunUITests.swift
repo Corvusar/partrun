@@ -28,6 +28,7 @@ final class PartRunUITests: XCTestCase {
         var token: String?
         func send(_ path: String, _ body: [String: Any]? = nil) async throws -> [String: Any] {
             var request = URLRequest(url: base.appending(path: "v1/" + path))
+            request.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
             if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
             if let body {
                 request.httpMethod = "POST"
@@ -97,6 +98,7 @@ final class PartRunUITests: XCTestCase {
         var token: String?
         func request(_ path: String, _ body: [String: Any]? = nil) async throws -> [String: Any] {
             var req = URLRequest(url: base.appending(path: "v1/" + path))
+            req.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
             if let token { req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
             if let body {
                 req.httpMethod = "POST"
@@ -193,6 +195,7 @@ final class PartRunUITests: XCTestCase {
         let base = try XCTUnwrap(URL(string: try XCTUnwrap(app.launchEnvironment["PARTRUN_SERVER"])))
         var req = URLRequest(url: base.appending(path: "v1/accounts"))
         req.httpMethod = "POST"
+        req.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
         let (body, _) = try await URLSession.shared.data(for: req)
         let login = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
         let key = try XCTUnwrap(login["recoveryKey"])
@@ -469,9 +472,13 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(app.switches["Pause network sync"].waitForExistence(timeout: 5))
         for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
         row.tap()
-        XCTAssertTrue(app.secureTextFields["Current recovery key"].waitForExistence(timeout: 5))
+        let field = app.secureTextFields["Current recovery key"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // The warnings can fill the whole sheet at accessibility sizes.
+        for _ in 0..<4 where !field.isHittable { app.swipeUp() }
+        XCTAssertTrue(field.isHittable)
+        capture("key-current")
         if wrongFirst {
-            capture("key-current")
             fill("Current recovery key", String(current.dropLast(4)) + "AAAA")
             app.buttons["Make a new key"].tap()
             let warning = element("This isn’t the current recovery key")
@@ -617,6 +624,8 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(number.waitForExistence(timeout: 5))
         XCTAssertTrue(app.frame.contains(number.frame))
         capture("counter-long-code")
+        // At the default size the fixture fits two large-title lines.
+        XCTAssertLessThan(number.frame.height, 100, "The code left a character on a third line")
     }
 
     /// Shops and a run seeded through the API: the next stop leads Run and advances after a visit.
@@ -1003,6 +1012,9 @@ final class PartRunUITests: XCTestCase {
         tab("Run").tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Show'")).firstMatch.tap()
         app.buttons["Sled"].firstMatch.tap()
+        // The same two pieces the project counts, not one kind of part.
+        XCTAssertTrue(element("2 pieces not printed yet").waitForExistence(timeout: 5))
+        capture("run-print-only")
         app.buttons["See What to Print"].tap()
         XCTAssertTrue(app.navigationBars["Sled"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Not on a Plate Yet"].waitForExistence(timeout: 5))
@@ -1140,6 +1152,12 @@ final class PartRunUITests: XCTestCase {
         try look("project-pages")
         app.buttons["Print"].firstMatch.tap()
         try look("build")
+        if mode == "large" {
+            let summary = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH 'Tyres, TPU 95A'")).firstMatch
+            XCTAssertTrue(summary.waitForExistence(timeout: 5))
+            XCTAssertGreaterThan(summary.frame.height, 90, "Plate details must wrap at large sizes")
+        }
         app.swipeUp()
         try look("build-loose")
         app.swipeDown()
@@ -1150,8 +1168,6 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Step"].waitForExistence(timeout: 5))
         try look("step")
 
-        // Scrolling on Print must not hide the other four destinations on Step.
-        XCTAssertTrue(tab("Inventory").isHittable)
         tab("Inventory").tap()
         XCTAssertTrue(app.buttons["addStock"].waitForExistence(timeout: 5))
         try look("inventory")
@@ -1369,8 +1385,10 @@ final class PartRunUITests: XCTestCase {
         let back = app.buttons["BackButton"].firstMatch
         (back.exists ? back : app.navigationBars.buttons.firstMatch).tap()
         XCTAssertTrue(app.buttons["modelClear"].waitForExistence(timeout: 5))
+        let returnedSamples = try modelColorSamples("model-returned")
         app.buttons["modelClear"].tap()
         XCTAssertTrue(app.buttons["modelClear"].waitForNonExistence(timeout: 5))
+        let clearedSamples = try modelColorSamples("model-cleared")
 
         // Turned, zoomed and put back, the middle of the view is still the cart.
         canvas.swipeLeft()
@@ -1399,150 +1417,11 @@ final class PartRunUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Step 2 of 2"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["modelNext"].isEnabled)
         // Collect every screenshot even when the first selection loses its material.
-        for (state, count) in [("part", partSamples), ("turned", turnedSamples),
+        for (state, count) in [("part", partSamples), ("returned", returnedSamples),
+                               ("cleared", clearedSamples), ("turned", turnedSamples),
                                ("touched", touchedSamples), ("step", stepSamples)] {
             XCTAssertGreaterThan(count, 40, "Cart lost its color in the \(state) view")
         }
-    }
-
-    // TEMPORARY BENCHMARK HARNESS — remove after empirical before/after report.
-    // Opt-in only (TEST_RUNNER_PARTRUN_BENCHMARK=1); skipped during normal test runs.
-    // Split into one `measure` per test method to satisfy XCTest's single-measure-per-test rule.
-
-    @MainActor
-    private func seedBenchmarkWorkspace() async throws -> String {
-        guard ProcessInfo.processInfo.environment["PARTRUN_BENCHMARK"] != nil else {
-            throw XCTSkip("Set TEST_RUNNER_PARTRUN_BENCHMARK=1 to run empirical A/B benchmarks.")
-        }
-        let fixture = try Fixture(app: app)
-        let key = try await fixture.account()
-        var projectIDs: [String] = []
-        for idx in 1...4 {
-            let pid = UUID().uuidString
-            projectIDs.append(pid)
-            try await fixture.command("project", ["name": "Bench Rig \(idx)"], id: pid)
-        }
-        var partIDs: [String] = []
-        for i in 1...60 {
-            let partID = UUID().uuidString.lowercased()
-            partIDs.append(partID)
-            let projectID = projectIDs[(i - 1) % projectIDs.count]
-            let category = i % 5 == 0 ? "printed" : (i % 2 == 0 ? "electronic" : "mechanical")
-            try await fixture.command("addLine", [
-                "projectID": projectID,
-                "quantity": String((i % 8) + 2),
-                "part": [
-                    "name": "Synthetic Part \(i)",
-                    "code": String(format: "SYN-%03d", i),
-                    "spec": "Spec \(i) · tolerance ±0.1 mm",
-                    "category": category,
-                    "tags": ["bench", category],
-                ],
-            ], id: partID)
-            try await fixture.command("receive", ["partID": partID, "quantity": "2", "stockOnly": true])
-            if i <= 20 {
-                try await fixture.command("setPrice", ["partID": partID, "price": ["amount": "12.5", "currency": "USD"]])
-            }
-        }
-        try await fixture.command("setBuildPlan", ["projectID": projectIDs[0], "baseRevision": 0, "plan": [
-            "plates": [["id": "bench-plate", "name": "Bench Plate", "material": "PETG",
-                        "items": [["partID": partIDs[4], "quantity": 2]]]],
-            "steps": []]])
-        try await fixture.upload("cart", to: projectIDs[0])
-        signIn(key)
-        XCTAssertTrue(app.buttons["record.bearing"].waitForExistence(timeout: 25))
-        try await Task.sleep(for: .seconds(3))
-        return key
-    }
-
-    @MainActor
-    func testBenchmarkColdLaunch() async throws {
-        let key = try await seedBenchmarkWorkspace()
-        let options = XCTMeasureOptions()
-        options.iterationCount = 5
-        measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: options) {
-            app.launch()
-        }
-        if app.buttons["I have a recovery key"].waitForExistence(timeout: 5) { recover(key: key) }
-        signOut()
-    }
-
-    @MainActor
-    func testBenchmarkPurchaseAndSync() async throws {
-        _ = try await seedBenchmarkWorkspace()
-        let options = XCTMeasureOptions()
-        options.iterationCount = 5
-        var metrics: [XCTMetric] = [
-            XCTClockMetric(),
-            XCTCPUMetric(application: app),
-            XCTMemoryMetric(application: app),
-        ]
-        if ProcessInfo.processInfo.environment["PARTRUN_BENCHMARK_SIGNPOSTS"] != nil {
-            metrics += [
-                XCTOSSignpostMetric(subsystem: "com.corvusar.partrun", category: "Performance", name: "DatabaseSave"),
-                XCTOSSignpostMetric(subsystem: "com.corvusar.partrun", category: "Performance", name: "AppModelRefresh"),
-            ]
-        }
-        measure(metrics: metrics, options: options) {
-            tab("Run").tap()
-            let bearing = app.buttons["record.bearing"]
-            XCTAssertTrue(bearing.waitForExistence(timeout: 10))
-            bearing.tap()
-            let save = app.buttons["Save purchase"]
-            XCTAssertTrue(save.waitForExistence(timeout: 5))
-            save.tap()
-            let undo = app.buttons["Undo"]
-            XCTAssertTrue(undo.waitForExistence(timeout: 5))
-            undo.tap()
-            _ = undo.waitForNonExistence(timeout: 5)
-        }
-        signOut()
-    }
-
-    @MainActor
-    func testBenchmarkInventoryScroll() async throws {
-        _ = try await seedBenchmarkWorkspace()
-        let options = XCTMeasureOptions()
-        options.iterationCount = 5
-        let metrics: [XCTMetric] = [
-            XCTOSSignpostMetric.scrollingAndDecelerationMetric,
-            XCTCPUMetric(application: app),
-            XCTMemoryMetric(application: app),
-        ]
-        tab("Inventory").tap()
-        _ = app.buttons["addStock"].waitForExistence(timeout: 10)
-        measure(metrics: metrics, options: options) {
-            app.swipeUp(velocity: .fast)
-            app.swipeUp(velocity: .fast)
-            app.swipeDown(velocity: .fast)
-            app.swipeDown(velocity: .fast)
-        }
-        // Ensure tab bar is expanded on iOS 27.3 before tapping Settings to sign out.
-        app.swipeDown()
-        signOut()
-    }
-
-    @MainActor
-    func testBenchmarkModelInteraction() async throws {
-        _ = try await seedBenchmarkWorkspace()
-        open("Bench Rig 1", page: "Model")
-        let canvas = app.descendants(matching: .any)["modelCanvas"].firstMatch
-        XCTAssertTrue(canvas.waitForExistence(timeout: 30))
-        let options = XCTMeasureOptions()
-        options.iterationCount = 5
-        let metrics: [XCTMetric] = [
-            XCTClockMetric(),
-            XCTCPUMetric(application: app),
-            XCTMemoryMetric(application: app),
-        ]
-        measure(metrics: metrics, options: options) {
-            canvas.swipeLeft()
-            canvas.pinch(withScale: 1.4, velocity: 1)
-            canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
-            if app.buttons["modelReset"].exists { app.buttons["modelReset"].tap() }
-            if app.buttons["modelClear"].exists { app.buttons["modelClear"].tap() }
-        }
-        signOut()
     }
 
     /// A project deleted on another device says so, instead of leaving a blank screen.
@@ -1565,8 +1444,17 @@ final class PartRunUITests: XCTestCase {
 
     /// iPhone Duo puts the tabs in a bar down the side, which isn't a tab bar to XCTest.
     private func tab(_ name: String) -> XCUIElement {
+        // Scrolling down leaves only the current tab's button, which brings the others back.
+        let collapsed = app.buttons.matching(NSPredicate(format: "value == %@", "Collapsed")).firstMatch
+        if collapsed.exists {
+            collapsed.tap()
+            _ = collapsed.waitForNonExistence(timeout: 5)
+        }
         let bar = app.tabBars.buttons[name]
-        return bar.exists ? bar : app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        let side = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        // iOS 27.3 leaves the collapsed button out of the accessibility tree. Scrolling up brings the tabs back too.
+        for _ in 0..<2 where !bar.exists && !side.exists { app.swipeDown() }
+        return bar.exists ? bar : side
     }
 
     /// One page of a project, from its list or wherever Projects was left.
@@ -1756,6 +1644,7 @@ private final class Fixture {
 
     private func send(_ path: String, _ body: [String: Any]?) async throws -> [String: Any] {
         var request = URLRequest(url: base.appending(path: "v1/" + path))
+        request.setValue(UUID().uuidString, forHTTPHeaderField: "X-PartRun-Device")
         if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
         if let body {
             request.httpMethod = "POST"

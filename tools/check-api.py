@@ -9,7 +9,8 @@ from uuid import uuid4
 
 def check(origin):
     def call(path, *, body=None, token=None, method=None, status=200):
-        headers = {"Content-Type": "application/json", "User-Agent": "PartRun-API-Check/1.0"}
+        headers = {"Content-Type": "application/json", "User-Agent": "PartRun-API-Check/1.0",
+                   "X-PartRun-Device": str(uuid4())}
         if token:
             headers["Authorization"] = f"Bearer {token}"
         req = urllib.request.Request(origin + path, headers=headers, method=method,

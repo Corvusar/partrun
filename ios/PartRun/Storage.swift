@@ -1,24 +1,6 @@
 import Foundation
-#if DEBUG
-import OSLog
-#endif
 import Security
 import SQLite3
-
-/// TEMPORARY BENCHMARK HARNESS — remove after empirical A/B report.
-/// No telemetry or signposts exist in Release builds.
-enum PerfSignpost {
-    #if DEBUG
-    private static let signposter = OSSignposter(subsystem: "com.corvusar.partrun", category: "Performance")
-    typealias Token = OSSignpostIntervalState
-    static func begin(_ name: StaticString) -> Token { signposter.beginInterval(name) }
-    static func end(_ name: StaticString, _ token: Token) { signposter.endInterval(name, token) }
-    #else
-    typealias Token = Void
-    @inline(__always) static func begin(_ name: StaticString) -> Token { () }
-    @inline(__always) static func end(_ name: StaticString, _ token: Token) {}
-    #endif
-}
 
 enum SessionVault {
     private static var query: [String: Any] {
@@ -56,6 +38,37 @@ enum SessionVault {
     static func clear() throws {
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw PartRunError.storage }
+    }
+}
+
+/// A random ID for this iPhone, sent only when it creates an account. The Keychain usually keeps it through a
+/// reinstall, and signing out leaves it alone. It never moves to another device.
+enum DeviceVault {
+    private static var query: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.corvusar.partrun",
+            kSecAttrAccount as String: "device",
+        ]
+    }
+
+    /// Nil when the Keychain can't be used.
+    static func id() -> UUID? {
+        if let saved = load() { return saved }
+        let new = UUID()
+        var item = query
+        item[kSecValueData as String] = Data(new.uuidString.utf8)
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess ? new : nil
+    }
+
+    private static func load() -> UUID? {
+        var request = query
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
+        return UUID(uuidString: String(decoding: data, as: UTF8.self))
     }
 }
 
@@ -100,8 +113,6 @@ final class OfflineDatabase: @unchecked Sendable {
 
     func load(_ key: String) throws -> OfflineState {
         try queue.sync {
-            let interval = PerfSignpost.begin("DatabaseLoad")
-            defer { PerfSignpost.end("DatabaseLoad", interval) }
             let statement = try prepare("SELECT body FROM state WHERE id = ?", key: key)
             defer { sqlite3_finalize(statement) }
             let result = sqlite3_step(statement)
@@ -129,8 +140,6 @@ final class OfflineDatabase: @unchecked Sendable {
     }
 
     private func writeSync(_ state: OfflineState, key: String) throws {
-        let interval = PerfSignpost.begin("DatabaseSave")
-        defer { PerfSignpost.end("DatabaseSave", interval) }
         let data = try JSONEncoder().encode(state)
         let statement = try prepare(
             "INSERT INTO state (id, body) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body", key: key

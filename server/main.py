@@ -107,20 +107,24 @@ def setting(name, default):
     return int(os.environ.get(name) or default)
 
 
-def admit(connection, request, device):
-    """A few new accounts a day per device, and more per address because homes and offices share one.
-    A client can make up its device, so the address limit is the one that holds against abuse."""
+def admit(connection, device):
+    """A few new accounts a day per device. Addresses don't count, because strangers share them.
+    A script can make up devices, so the server as a whole has a limit too."""
     if os.environ.get("PARTRUN_SIGNUP") == "closed":
         raise HTTPException(403, "signup_closed")
-    device, network = device and digest(str(device)), digest(address(request))
+    if device is None:
+        raise HTTPException(400, "device_required")
+    device = digest(str(device))
     # One new account at a time, so the limits hold under concurrent requests.
     connection.execute("SELECT pg_advisory_xact_lock(738527402)")
     connection.execute("DELETE FROM signups WHERE created_at <= now() - interval '1 day'")
-    row = connection.execute("""SELECT count(*) FILTER (WHERE device = %s) AS device,
-        count(*) FILTER (WHERE address = %s) AS address FROM signups""", (device, network)).fetchone()
-    if row["device"] >= setting("PARTRUN_ACCOUNTS_PER_DEVICE", 2) or row["address"] >= setting("PARTRUN_ACCOUNTS_PER_ADDRESS", 20):
+    row = connection.execute("SELECT count(*) AS everyone, count(*) FILTER (WHERE device = %s) AS device FROM signups",
+                             (device,)).fetchone()
+    if row["device"] >= setting("PARTRUN_ACCOUNTS_PER_DEVICE", 2):
         raise HTTPException(429, "too_many_accounts")
-    connection.execute("INSERT INTO signups (device, address) VALUES (%s, %s)", (device, network))
+    if row["everyone"] >= setting("PARTRUN_ACCOUNTS_PER_DAY", 500):
+        raise HTTPException(429, "signups_full")
+    connection.execute("INSERT INTO signups (device) VALUES (%s)", (device,))
 
 
 @app.middleware("http")
@@ -357,11 +361,11 @@ def health():
 
 @app.post("/v1/accounts", status_code=201)
 def create_account(request: Request, device: Annotated[UUID | None, Header(alias="X-PartRun-Device")] = None):
-    limited(request, "create", 10, 60)
+    limited(request, "create", 60, 60)
     account_id = uuid4()
     verifier = secrets.token_urlsafe(32)
     with database() as connection:
-        admit(connection, request, device)
+        admit(connection, device)
         connection.execute("INSERT INTO accounts VALUES (%s, %s)", (account_id, digest(verifier)))
         for part_id, name, code, spec, requirements in SAMPLE if os.environ.get("PARTRUN_SAMPLE_DATA") == "1" else ():
             connection.execute("INSERT INTO parts VALUES (%s, %s, %s, %s, %s)",

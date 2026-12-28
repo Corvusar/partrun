@@ -5700,13 +5700,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld printed part isn’t printed yet"
+                  "value": "%lld piece not printed yet"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld printed parts aren’t printed yet"
+                  "value": "%lld pieces not printed yet"
                 }
               }
             }
@@ -6938,7 +6938,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "PartRun is free software under the GNU Affero General Public License, version 3 or later. It comes with no warranty."
+            "value": "PartRun is free software under the GNU Affero General Public License, version 3 or later. The app and the free PartRun server come with no warranty."
           }
         }
       }
@@ -7244,7 +7244,18 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This iPhone or network made its new accounts for today. Try again tomorrow, or use your recovery key."
+            "value": "This iPhone made its new accounts for today. Try again tomorrow, or use your recovery key."
+          }
+        }
+      }
+    },
+    "error.signupsFull": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This server took all the new accounts it can today. Try again tomorrow."
           }
         }
       }

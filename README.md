@@ -94,7 +94,7 @@ No agent can approve its own proposals. When an agent asks to run a command or c
 
 ## Yours to host
 
-PartRun is open source, app and server included. Use the hosted server, or [run your own](#run-your-own-server) and keep your parts, projects and purchases on a machine you control. The app lets you choose when you create your account.
+PartRun is open source, app and server included. Use the hosted server, or [run your own](#run-your-own-server) and keep your parts, projects and purchases on a machine you control. The app lets you choose when you create your account. The hosted server is free and comes with no warranty.
 
 Your project files stay on your workstation either way. The server gets only what you or your agent put in PartRun: parts, plans, uploaded 3D models, messages, replies and photos. It also carries the commands and file names an agent asks you to approve, never their output. What you share with an agent still goes to that agent's provider.
 

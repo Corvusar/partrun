@@ -145,10 +145,13 @@ struct PartStatus: Identifiable, Equatable {
         return part.requirements.reduce(0) { $0 + ($1.project == project ? $1.quantity : 0) }
     }
     var progress: Double { needed == 0 ? 1 : 1 - Double(remaining) / Double(needed) }
-    /// Pieces of this row still on the printer: a printed part's open orders.
+    /// Pieces of this row still on the printer: a printed part's open orders, up to what each line still needs.
     var printing: Int {
         guard part.isPrinted else { return 0 }
-        return part.requirements.reduce(0) { $0 + (project == nil || $1.project == project ? $1.incoming ?? 0 : 0) }
+        return part.requirements.reduce(0) { total, line in
+            guard project == nil || line.project == project else { return total }
+            return total + min(line.incoming ?? 0, max(0, line.quantity - line.held))
+        }
     }
     /// Printed pieces not made yet. A bought part on order is as good as bought; one on the printer isn't printed.
     var unprinted: Int { part.isPrinted ? remaining + printing : 0 }
@@ -242,6 +245,8 @@ struct Project: Identifiable, Equatable {
     var open: Int { parts.count { !$0.part.isPrinted && $0.scoped(to: name).remaining > 0 } }
     /// Printed parts that aren't all printed yet.
     var unprinted: Int { parts.count { $0.scoped(to: name).unprinted > 0 } }
+    /// The same work in pieces, which is what the engineer reads.
+    var unprintedPieces: Int { parts.reduce(0) { $0 + $1.scoped(to: name).unprinted } }
     /// Parts to buy at all, covered or not.
     var bought: Int { parts.count { !$0.part.isPrinted } }
 }
@@ -250,8 +255,9 @@ struct Project: Identifiable, Equatable {
 struct RunList: Equatable {
     let toBuy: [PartStatus]
     let covered: [PartStatus]
-    /// Printed parts in the same scope that aren't all printed yet. They aren't shopping, but the project isn't done.
-    let unprinted: Int
+    /// Printed pieces in the same scope not made yet, counted like the project's Print page.
+    /// They aren't shopping, but the project isn't done.
+    let unprintedPieces: Int
 
     init(_ parts: [PartStatus], project: String?) {
         // A part no project needs any more, such as one from a deleted project, is stock, not shopping.
@@ -260,7 +266,7 @@ struct RunList: Equatable {
             project.map { name in status.part.requirements.contains { $0.project == name } }
                 ?? (!status.part.requirements.isEmpty || status.part.needsReview == true || !status.queued.isEmpty)
         }.map { status in project.map(status.scoped) ?? status }
-        unprinted = inScope.count { $0.unprinted > 0 }
+        unprintedPieces = inScope.reduce(0) { $0 + $1.unprinted }
         let scoped = inScope.filter { !$0.part.isPrinted }
         toBuy = scoped.filter { $0.remaining > 0 }
         covered = scoped.filter { $0.remaining == 0 }

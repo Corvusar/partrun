@@ -100,7 +100,6 @@ final class AppModel {
     }
 
     init() {
-        let launchInterval = PerfSignpost.begin("AppModelInit")
         if let restored = SessionVault.load(), let database,
            let saved = try? database.load(restored.cacheKey) {
             session = restored
@@ -111,7 +110,6 @@ final class AppModel {
             refreshConversations()
             countWaiting()
         }
-        PerfSignpost.end("AppModelInit", launchInterval)
         monitor.pathUpdateHandler = { [weak self] path in
             let reachable = path.status == .satisfied
             Task { @MainActor [weak self] in
@@ -166,8 +164,6 @@ final class AppModel {
     }
 
     private func refresh() {
-        let interval = PerfSignpost.begin("AppModelRefresh")
-        defer { PerfSignpost.end("AppModelRefresh", interval) }
         let queued = Dictionary(grouping: state.pending, by: \.partID)
         let workspace = state.projected
         parts = workspace.parts.map { PartStatus(part: $0, queued: queued[$0.id] ?? []) }
@@ -222,7 +218,7 @@ final class AppModel {
                 guard key.count == 81, key.hasPrefix("prk1.") else { throw PartRunError.invalidKey }
                 login = try await api.recover(key)
             } else {
-                login = try await api.create(device: UIDevice.current.identifierForVendor)
+                login = try await api.create(device: DeviceVault.id() ?? UIDevice.current.identifierForVendor ?? UUID())
             }
             let newSession = StoredSession(endpoint: api.endpoint, accountID: login.accountID, token: login.token)
             // The server's address can change. Its accounts and their unsent purchases don't.
@@ -614,6 +610,7 @@ final class AppModel {
         case PartRunError.storage: error = "error.storage"
         case PartRunError.rateLimited: error = "error.rateLimit"
         case PartRunError.refused("too_many_accounts"): error = "error.tooManyAccounts"
+        case PartRunError.refused("signups_full"): error = "error.signupsFull"
         case PartRunError.refused("signup_closed"): error = "error.signupClosed"
         default: error = "error.connection"
         }

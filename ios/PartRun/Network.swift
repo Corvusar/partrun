@@ -79,7 +79,7 @@ struct API {
     }
 
     /// The server allows a few new accounts a day per device, and keeps only a hash of `device` for that day.
-    func create(device: UUID?) async throws -> Login {
+    func create(device: UUID) async throws -> Login {
         let body = try await send("v1/accounts", method: "POST", token: nil, device: device)
         return try JSONDecoder().decode(Login.self, from: body)
     }
@@ -268,6 +268,7 @@ struct API {
             throw PartRunError.rejected
         case 403 where Self.code(body) == "signup_closed": throw PartRunError.refused("signup_closed")
         case 429 where Self.code(body) == "too_many_accounts": throw PartRunError.refused("too_many_accounts")
+        case 429 where Self.code(body) == "signups_full": throw PartRunError.refused("signups_full")
         case 429: throw PartRunError.rateLimited
         default: throw PartRunError.server
         }

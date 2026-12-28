@@ -25,7 +25,7 @@ services:
       PARTRUN_SIGNUP: ${PARTRUN_SIGNUP:-open}
       # New accounts a day, and how much of 3D models one account may keep.
       PARTRUN_ACCOUNTS_PER_DEVICE: ${PARTRUN_ACCOUNTS_PER_DEVICE:-2}
-      PARTRUN_ACCOUNTS_PER_ADDRESS: ${PARTRUN_ACCOUNTS_PER_ADDRESS:-20}
+      PARTRUN_ACCOUNTS_PER_DAY: ${PARTRUN_ACCOUNTS_PER_DAY:-500}
       PARTRUN_MODEL_STORAGE_MB: ${PARTRUN_MODEL_STORAGE_MB:-100}
     depends_on:
       db:

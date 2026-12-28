@@ -439,7 +439,7 @@ do {
     let sled = ProjectInfo(id: UUID(), name: "Sled")
     func printedPart(_ id: String, _ quantity: Int, reserved: Int = 0, incoming: Int = 0) -> Part {
         var part = Part(id: id, name: id, code: id, spec: "", requirements: [
-            .init(project: "Sled", quantity: quantity, lineID: UUID(), toBuy: quantity - reserved - incoming, incoming: incoming,
+            .init(project: "Sled", quantity: quantity, lineID: UUID(), toBuy: max(0, quantity - reserved - incoming), incoming: incoming,
                   reserved: reserved, projectID: sled.id, revision: 1)], purchased: reserved)
         part.metadata = Specifications(category: "printed", material: "PETG")
         return part
@@ -451,12 +451,20 @@ do {
     }
     precondition(now().shop.build.revision == 0 && now().shop.loose[0].items[0].count == .init(need: 4))
     precondition(now().shop.loose[0].plate.material == "PETG" && now().shop.loose[0].state == .toPrint)
-    precondition(now().project.open == 0 && now().project.unprinted == 1 && now().run.isEmpty && now().run.unprinted == 1)
+    precondition(now().project.open == 0 && now().project.unprinted == 1 && now().run.isEmpty && now().run.unprintedPieces == 4)
     // On the printer isn't printed.
     needed.edits = now().shop.start(now().shop.loose[0]).map { QueuedEdit(command: $0, label: "", earlierPurchases: []) }
-    precondition(now().shop.loose[0].state == .printing && now().project.unprinted == 1 && now().run.unprinted == 1)
+    precondition(now().shop.loose[0].state == .printing && now().project.unprinted == 1 && now().run.unprintedPieces == 4)
     needed.edits! += now().shop.finish(now().shop.loose[0]).map { QueuedEdit(command: $0, label: "", earlierPurchases: []) }
     precondition(now().shop.loose.isEmpty && now().project.unprinted == 0 && now().shop.printed == .init(need: 4, printed: 4))
+    // Run counts what the Print page counts, also with more on the printer than the line still needs.
+    for part in [printedPart("Runner", 6, reserved: 1, incoming: 2), printedPart("Runner", 2, incoming: 4)] {
+        let status = [PartStatus(part: part, queued: [])], run = RunList(status, project: "Sled")
+        let count = Workshop(project: "Sled", build: Build(projectID: sled.id, revision: 1, plan: BuildPlan()), parts: [part]).printed
+        precondition(run.unprintedPieces == count.need - count.printed)
+        precondition(run.unprintedPieces == RunList(status, project: nil).unprintedPieces)
+        precondition(run.unprintedPieces == Project(name: "Sled", parts: status).unprintedPieces)
+    }
     // A plate prints two of six, so four are left over. The plate takes the finished and printing copies first.
     let plate = BuildPlan(plates: [.init(id: "A", name: "A", material: "PETG", items: [.init(partID: "Runner", quantity: 2)])])
     func loose(_ part: Part) -> Workshop.Count? {
@@ -563,6 +571,32 @@ let plain = cartModel.looks(cart, view: .assembled, focus: []), inside = cartMod
 precondition(plain[0] == .solid && plain[named("Wheel")[3]] == .waiting && inside[named("Cover")[0]] == nil)
 let pointed = cartModel.looks(cart, view: .internals, focus: [named("Cover")[0]])
 precondition(pointed[named("Cover")[0]] == .focus && pointed[0] == .faded)
+// A 64-piece assembly with eight shell pieces. Count requested scene changes,
+// independent of the simulator's renderer and animation timing.
+do {
+    var states = Array(repeating: ModelPieceState(), count: 64)
+    func changes(_ view: ModelView, dark: Bool = false) -> (Int, Int, Int) {
+        var visibility = 0, repaints = 0, moves = 0
+        for i in states.indices {
+            let change = states[i].update(look: view == .internals && i < 8 ? nil : .solid,
+                                          dark: dark, exploded: view == .exploded)
+            if change.visibility { visibility += 1 }
+            if change.repaint { repaints += 1 }
+            if change.move { moves += 1 }
+        }
+        return (visibility, repaints, moves)
+    }
+    precondition(changes(.assembled) == (0, 64, 0))
+    precondition(changes(.exploded) == (0, 0, 64))
+    precondition(changes(.internals) == (8, 0, 64))
+    precondition(changes(.assembled) == (8, 0, 0))
+    precondition(changes(.assembled) == (0, 0, 0))
+    precondition(changes(.internals, dark: true) == (8, 56, 0))
+    precondition(changes(.exploded, dark: true) == (8, 8, 64))
+    let selection = states[0].update(look: .focus, dark: true, exploded: true)
+    precondition(selection.repaint && !selection.visibility && !selection.move)
+    precondition(changes(.exploded, dark: true) == (0, 1, 0))
+}
 let served = try JSONDecoder().decode(Build.self, from: Data(#"{"projectID":"\#(mini.id)","revision":1,"plan":{"notes":"","plates":[],"parts":[],"steps":[]},"progress":{},"model":{"sha256":"ab","size":9,"meshes":1,"instances":2,"author":null}}"#.utf8))
 precondition(served.model?.instances == 2 && decoded.model == nil)
 

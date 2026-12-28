@@ -7,6 +7,8 @@ struct WorkspaceView: View {
     @State private var screen = Screen.run
     /// A project page to show, asked for from another tab.
     @State private var opening: ProjectLink?
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
 
     var body: some View {
         tabs
@@ -37,7 +39,9 @@ struct WorkspaceView: View {
             Tab("settings.title", systemImage: "gearshape", value: Screen.settings) { SettingsView(model: model) }
         }
         if #available(iOS 26, *) {
-            content.tabBarMinimizeBehavior(.never)
+            // The owner wants the tabs to hide on scroll. Hidden tabs can't be reached with VoiceOver
+            // or Switch Control, so they stay while either is on.
+            content.tabBarMinimizeBehavior(voiceOver || switchControl ? .never : .onScrollDown)
         } else {
             content
         }
