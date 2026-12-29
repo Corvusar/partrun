@@ -1,0 +1,52 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "srgb:0.13725,0.27451,0.82745,1.00000",
+      "srgb:0.01569,0.04314,0.45098,1.00000"
+    ],
+    "orientation" : {
+      "start" : { "x" : 0.5, "y" : 0 },
+      "stop" : { "x" : 0.5, "y" : 1 }
+    }
+  },
+  "groups" : [
+    {
+      "name" : "Hub",
+      "layers" : [
+        { "glass" : false, "image-name" : "05-Etching.png", "name" : "Etching" },
+        { "glass" : false, "image-name" : "04-Titanium.png", "name" : "Titanium" }
+      ],
+      "shadow" : { "kind" : "none", "opacity" : 0.5 },
+      "specular" : false,
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    },
+    {
+      "name" : "Races",
+      "layers" : [
+        { "glass" : true, "image-name" : "03-Crystal.png", "name" : "Crystal" }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.3 },
+      "specular" : true,
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    },
+    {
+      "name" : "Balls",
+      "layers" : [
+        { "glass" : true, "image-name" : "02-Ceramic.png", "name" : "Ceramic" }
+      ],
+      "shadow" : { "kind" : "neutral", "opacity" : 0.3 },
+      "specular" : true,
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    },
+    {
+      "name" : "Channel",
+      "layers" : [
+        { "glass" : false, "image-name" : "01-Channel.png", "name" : "Channel" }
+      ],
+      "shadow" : { "kind" : "none", "opacity" : 0.5 },
+      "specular" : false,
+      "translucency" : { "enabled" : false, "value" : 0.5 }
+    }
+  ],
+  "supported-platforms" : { "squares" : "shared" }
+}
