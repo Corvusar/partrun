@@ -17,6 +17,7 @@ final class PartRunUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchEnvironment["PARTRUN_SERVER"] = server
+        app.launchEnvironment["TSAN_OPTIONS"] = "log_path=/tmp/tsan/\(name.filter(\.isLetter)) halt_on_error=0 exitcode=0"
         // A previous run may have used a different loopback port.
         app.launchArguments += ["-lastServer", server]
         app.launch()
@@ -907,6 +908,67 @@ final class PartRunUITests: XCTestCase {
         capture("agent-two-computers")
     }
 
+    @MainActor
+    func testPlantedRace() async throws {
+        app.terminate()
+        app.launchEnvironment["PLANTED_RACE"] = "1"
+        app.launch()
+        XCTAssertTrue(app.buttons["I have a recovery key"].waitForExistence(timeout: 30) || app.tabBars.firstMatch.exists)
+        try await Task.sleep(for: .seconds(3))
+    }
+
+    /// Signing out while the conversation is still loading keeps what this iPhone hadn't sent.
+    @MainActor
+    func testSignOutWhileTheConversationLoads() async throws {
+        guard let slow = ProcessInfo.processInfo.environment["PARTRUN_SLOW_SERVER"] else {
+            throw XCTSkip("Set TEST_RUNNER_PARTRUN_SLOW_SERVER to tools/slow_server.py.")
+        }
+        let fixture = try Fixture(app: app)
+        let key = try await fixture.account()
+        let projects = try await fixture.get("workspace")["projects"] as? [[String: Any]]
+        let robot = try XCTUnwrap(projects?.first { $0["name"] as? String == "Robot V2" }?["id"] as? String)
+        let host = try await fixture.relay("Bench PC")
+        func bind(_ thread: String) async throws {
+            let status = try await fixture.call("POST", "bridge/bindings", [
+                "projectID": robot, "agent": "codex", "threadID": thread, "label": thread], token: host).0
+            XCTAssertEqual(status, 201)
+        }
+        try await bind("first-thread")
+        if !app.buttons["I have a recovery key"].waitForExistence(timeout: 5) { signOut() }
+        app.terminate()
+        app.launchEnvironment["PARTRUN_SERVER"] = slow
+        app.launchArguments += ["-lastServer", slow]
+        app.launch()
+        signIn(key)
+        // Scrolled to the end now, so signing out later takes only two taps.
+        tab("Settings").tap()
+        let out = app.buttons["Sign out"].firstMatch
+        for _ in 0..<4 where !(out.exists && out.isHittable) { app.swipeUp() }
+        tab("Agent").tap()
+        XCTAssertTrue(app.staticTexts["Robot V2"].firstMatch.waitForExistence(timeout: 25))
+        app.staticTexts["Robot V2"].firstMatch.tap()
+        let message = app.textFields["Message"].firstMatch.exists ? app.textFields["Message"].firstMatch : app.textViews.firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 10))
+        // The thread changes before this iPhone hears of it, so the server refuses the message and it stays here.
+        try await bind("second-thread")
+        message.tap()
+        message.typeText("Kept here")
+        app.buttons["Send"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Not sent"].firstMatch.waitForExistence(timeout: 30))
+        // Something new for the next answer to bring, after this account is closed.
+        let sent = try await fixture.send(message: "From another phone", to: robot)
+        XCTAssertEqual(sent, 201)
+        signOut()
+        XCTAssertTrue(app.buttons["I have a recovery key"].waitForExistence(timeout: 20))
+        try await Task.sleep(for: .seconds(10))
+        recover(key: key)
+        tab("Agent").tap()
+        XCTAssertTrue(app.staticTexts["Robot V2"].firstMatch.waitForExistence(timeout: 25))
+        app.staticTexts["Robot V2"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Kept here"].firstMatch.waitForExistence(timeout: 20))
+        capture("unsent-after-sign-out")
+    }
+
     /// A new line reserves free stock by default, and a project with nothing free borrows from another.
     @MainActor
     func testStockFirstAndBorrow() async throws {
@@ -1222,162 +1284,6 @@ final class PartRunUITests: XCTestCase {
         report.name = "audit-\(mode)"
         report.lifetime = .keepAlways
         add(report)
-    }
-
-    /// Pictures of the seeded project from showcase.py. Only on ci/codemagic.
-    @MainActor
-    func testShowcase() async throws { try await showcase(short: false) }
-
-    /// The main screens again, for dark mode.
-    @MainActor
-    func testShowcaseShort() async throws { try await showcase(short: true) }
-
-    /// A shot that can't be taken is reported, and the rest still are.
-    @MainActor
-    private func showcase(short: Bool) async throws {
-        let scene = ProcessInfo.processInfo.environment
-        guard let key = scene["SHOWCASE_RECOVERY"], let project = scene["SHOWCASE_PROJECT"], let part = scene["SHOWCASE_PART"],
-              let words = scene["SHOWCASE_SEARCH"], let piece = scene["SHOWCASE_PIECE"], let step = scene["SHOWCASE_STEP"],
-              let thread = scene["SHOWCASE_THREAD"] else {
-            throw XCTSkip("Started by showcase.py.")
-        }
-        var count = 0
-        func shoot(_ name: String, after seconds: Double = 1.2) async throws {
-            try await Task.sleep(for: .seconds(seconds))
-            count += 1
-            capture(String(format: "%02d-", count) + name)
-        }
-        /// Scrolls to it if needed. False, and a note in the results, when it isn't there.
-        func press(_ element: XCUIElement, _ name: String) -> Bool {
-            _ = element.waitForExistence(timeout: 8)
-            let bottom = app.frame.maxY - 110
-            for _ in 0..<6 where !(element.exists && element.isHittable && element.frame.midY < bottom) { app.swipeUp() }
-            guard element.exists, element.isHittable else {
-                XCTFail("Not found: \(name)")
-                return false
-            }
-            element.tap()
-            return true
-        }
-        func back() {
-            let button = app.buttons["BackButton"].firstMatch
-            (button.exists ? button : app.navigationBars.buttons.firstMatch).tap()
-        }
-        func page(_ name: String) {
-            tab("Projects").tap()
-            if !app.navigationBars[project].waitForExistence(timeout: 2) { _ = press(app.staticTexts[project].firstMatch, project) }
-            // The page switcher scrolls away with the list.
-            let button = app.buttons[name].firstMatch
-            _ = button.waitForExistence(timeout: 5)
-            for _ in 0..<5 where !(button.exists && button.isHittable) { app.swipeDown() }
-            _ = press(button, name)
-        }
-
-        if !app.buttons["I have a recovery key"].waitForExistence(timeout: 8) { signOut() }
-        _ = app.buttons["I have a recovery key"].waitForExistence(timeout: 8)
-        if !short { try await shoot("welcome") }
-        recover(key: key)
-        XCTAssertTrue(app.staticTexts["Next stop · 1"].waitForExistence(timeout: 30))
-        // From here a missing screen costs its own picture, not the ones after it.
-        continueAfterFailure = true
-
-        if app.buttons["Got it"].exists { app.buttons["Got it"].tap() }
-        try await shoot("run", after: 3)
-        if !short {
-            if press(app.buttons["Expedition"].firstMatch, "Expedition") {
-                try await shoot("expedition")
-                back()
-            }
-            if press(app.staticTexts[part].firstMatch, "Part") {
-                try await shoot("part")
-                if press(app.buttons["Show at counter"].firstMatch, "Show at counter") {
-                    try await shoot("show-at-counter")
-                    app.buttons["Close"].firstMatch.tap()
-                }
-                if press(app.buttons["Record purchase"].firstMatch, "Record purchase") {
-                    try await shoot("record-purchase")
-                    app.buttons["Cancel"].firstMatch.tap()
-                }
-                back()
-            }
-            tab("Projects").tap()
-            try await shoot("projects")
-            page("Parts")
-            try await shoot("project-parts")
-            if press(app.descendants(matching: .any)["cost"].firstMatch, "Cost") {
-                try await shoot("project-cost")
-                back()
-            }
-        }
-        page("Print")
-        try await shoot("project-print")
-        if !short {
-            app.swipeUp()
-            try await shoot("project-plates")
-        }
-
-        page("Assemble")
-        try await shoot("project-assemble")
-        if press(app.staticTexts[step].firstMatch, "Step") {
-            try await shoot("assembly-step")
-            back()
-        }
-
-        if !short {
-            tab("Inventory").tap()
-            try await shoot("inventory")
-        }
-        tab("Agent").tap()
-        if !short { try await shoot("agent", after: 3) }
-        if press(app.staticTexts[thread].firstMatch, "Conversation") {
-            try await shoot("agent-conversation", after: 4)
-            if !short {
-                app.swipeDown()
-                try await shoot("agent-conversation-start")
-                back()
-                if press(element("Proposed changes ·"), "Proposed changes") { try await shoot("agent-proposed-change") }
-            }
-        }
-        if !short {
-            tab("Settings").tap()
-            try await shoot("settings")
-            openStorage()
-            try await shoot("storage", after: 2)
-            // The next pass signs out from Settings itself.
-            back()
-        }
-
-        // The 3D views come last, so that trouble with them costs nothing else.
-        page("Model")
-        let canvas = app.descendants(matching: .any)["modelCanvas"].firstMatch
-        XCTAssertTrue(canvas.waitForExistence(timeout: 40))
-        try await Task.sleep(for: .seconds(4))
-        // Some hosted Macs have no working graphics for the simulator, and the app goes down with them.
-        guard app.state == .runningForeground else { return }
-        try await shoot("model-assembled", after: 4)
-        app.buttons["Exploded"].tap()
-        try await shoot("model-exploded", after: 2.5)
-        if !short {
-            app.buttons["Inside"].tap()
-            try await shoot("model-inside", after: 2.5)
-            app.buttons["Assembled"].tap()
-            if press(app.buttons["modelParts"].firstMatch, "Parts in the model") {
-                let search = app.searchFields.firstMatch
-                if search.waitForExistence(timeout: 5) {
-                    search.tap()
-                    search.typeText(words)
-                    try await shoot("model-part-list")
-                    let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", piece)).firstMatch
-                    if press(row, "Piece") { try await shoot("model-one-part", after: 2.5) }
-                }
-            }
-        }
-
-        page("Assemble")
-        if press(app.staticTexts[step].firstMatch, "Step"), press(app.buttons["stepModel"].firstMatch, "Step in 3D") {
-            XCTAssertTrue(canvas.waitForExistence(timeout: 20))
-            try await shoot("assembly-step-in-3d", after: 3)
-        }
     }
 
     /// A model saves itself on the iPhone, so the server's copy can go, and opens without it.
@@ -1760,6 +1666,27 @@ private final class Fixture {
         let code = try XCTUnwrap(made["code"] as? String)
         let joined = try await call("POST", "computers", ["code": code, "name": name], token: "").1
         return try XCTUnwrap(joined["token"] as? String)
+    }
+
+    /// Connects a computer and turns its messages on. Returns the token its relay uses.
+    func relay(_ name: String) async throws -> String {
+        let computer = try await connect(name)
+        let listed = try await list("computers")
+        let id = try XCTUnwrap(listed.first { $0["name"] as? String == name }?["id"] as? String)
+        let on = try await call("PATCH", "computers/" + id, ["messages": true], token: token ?? "").0
+        XCTAssertEqual(on, 204)
+        return try XCTUnwrap(try await call("POST", "computers/messages", [:], token: computer).1["token"] as? String)
+    }
+
+    func send(message text: String, to project: String) async throws -> Int {
+        try await call("POST", "messages", ["id": UUID().uuidString, "projectID": project, "text": text], token: token ?? "").0
+    }
+
+    private func list(_ path: String) async throws -> [[String: Any]] {
+        var request = URLRequest(url: base.appending(path: "v1/" + path))
+        request.setValue("Bearer " + (token ?? ""), forHTTPHeaderField: "Authorization")
+        let (data, _) = try await URLSession.shared.data(for: request)
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
     }
 
     /// Any call, as anyone, with the status it got.

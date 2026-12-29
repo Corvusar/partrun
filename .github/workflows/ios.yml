@@ -69,7 +69,7 @@ jobs:
             tests: testScreensInDark testScreensWithLargeText
           - part: account
             device: iPhone 17
-            tests: testReplaceRecoveryKey testUnsentPurchaseAfterKeyReplacedElsewhere testReplacedKeyWhenTheAnswerIsLost testConnectComputer testMessagesFromAgentTab
+            tests: testReplaceRecoveryKey testUnsentPurchaseAfterKeyReplacedElsewhere testReplacedKeyWhenTheAnswerIsLost testConnectComputer testMessagesFromAgentTab testSignOutWhileTheConversationLoads
           - part: ledger
             device: iPhone 17
             tests: testBOMConflict testOfflineRevisionAndPartSwap testPurchaseDuringSlowSync testProjectOfflineCreationAndStock testPurchaseUndoOfflineAndRecovery testProjectDeletedElsewhere testExpeditionNextStop testEmptyRunScopes testScopedPurchaseAndCounter testLargeOrderAndLongCode

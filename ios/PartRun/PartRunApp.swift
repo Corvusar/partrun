@@ -4,6 +4,15 @@ import SwiftUI
 struct PartRunApp: App {
     @State private var model = AppModel()
 
+    /// On this branch only: a real data race, to prove the sanitizer reports one.
+    private final class Planted: @unchecked Sendable { var count = 0 }
+
+    init() {
+        guard ProcessInfo.processInfo.environment["PLANTED_RACE"] != nil else { return }
+        let planted = Planted()
+        for _ in 0..<2 { Thread.detachNewThread { for _ in 0..<50_000 { planted.count += 1 } } }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(model: model)
