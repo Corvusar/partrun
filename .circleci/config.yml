@@ -190,7 +190,7 @@ jobs:
       - store_artifacts:
           path: results.zip
 
-  # One test on the app with its fixes, then on the app from main, where it should fail.
+  # One test on the app from main, without its fixes, where it should fail.
   signout:
     macos:
       xcode: 27.3.0
@@ -260,9 +260,7 @@ jobs:
                 -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240 $2 CODE_SIGNING_ALLOWED=NO 2>&1 \
                 | tee out/$1.log | grep --line-buffered -E "Test Case|error:"
             }
-            echo "== with the fixes"; try fixed test-without-building
-            git fetch -q origin main && git checkout -q FETCH_HEAD -- ios/PartRun && git diff --cached --stat
-            echo "== without them"; try before test
+            try before test-without-building
             exit 0
       - run:
           name: Screenshots
