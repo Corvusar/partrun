@@ -1,0 +1,66 @@
+run: Contrast failed · no element
+run: Contrast failed · no element
+run: Contrast failed · no element
+run: Contrast failed · no element
+run: Text clipped · 48 “Navigate” (139.0, 507.0, 111.33334350585938, 25.66668701171875)
+run: Text clipped · 45 “Search parts or projects” (16.0, 102.0, 358.0, 44.0)
+expedition: Text clipped · 48 “Stop 1” (38.5, 160.33333333333334, 11.0, 20.333333333333314)
+expedition: Text clipped · 48 “Add Stop” (35.33333206176758, 304.5, 107.33332824707031, 20.333343505859375)
+part: Contrast failed · no element
+part: Contrast failed · no element
+part: Contrast failed · no element
+part: Contrast failed · no element
+part: Contrast failed · 48 “Tags” (72.0, 634.1666666666667, 36.0, 20.333333333333258)
+part: Contrast failed · 48 “spindle, 8 mm shaft” (192.33333333333334, 634.1666666666667, 150.33333333333334, 20.333333333333258)
+part: Text clipped · 9 “Record purchase” (189.6666717529297, 697.0, 176.3333282470703, 52.0)
+part: Text clipped · 48 “Tags” (72.0, 634.1666666666667, 36.0, 20.333333333333258)
+part: Text clipped · 48 “Stock and orders” (72.0, 483.8333333333333, 130.0, 20.33333333333337)
+part: Text clipped · 48 “Estimate” (72.0, 535.0, 66.0, 20.33333333333337)
+purchase: Contrast failed · 48 “Record purchase” (130.42905982905984, 317.834188034188, 129.14188034188032, 19.81880341880344)
+purchase: Contrast failed · 48 “8 × 22 × 7 mm · 2RS seal” (31.01538461538462, 422.04273504273505, 144.80512820512823, 15.023931623931617)
+purchase: Contrast failed · 48 “Covers everything you need” (92.07008361816406, 521.4564208984375, 207.7777862548828, 17.26153564453125)
+purchase: Text clipped · 9 “Cancel” (27.179487179487193, 310.4820512820513, 73.5213675213675, 34.523076923076985)
+purchase: Text clipped · 48 “8 × 22 × 7 mm · 2RS seal” (31.01538461538462, 422.04273504273505, 144.80512820512823, 15.023931623931617)
+purchase: Text clipped · 48 “Covers everything you need” (92.07008361816406, 521.4564208984375, 207.7777862548828, 17.26153564453125)
+purchase: Text clipped · 9 “Save purchase” (31.015384674072266, 742.0205078125, 327.96923828125, 49.86669921875)
+purchase: Text clipped · 48 “Sealed bearing” (31.01538461538462, 402.86324786324786, 98.13504273504276, 17.261538461538464)
+price: Contrast failed · 48 “Estimate” (161.43589743589743, 420.1247863247863, 66.80854700854701, 19.818803418803498)
+price: Contrast failed · 48 “What one piece costs now. What you really paid goes with the purchase.” (23.343589743589746, 682.5641025641025, 343.3128205128205, 43.79316239316233)
+price: Text clipped · 49 “” (38.68717948717949, 647.0820512820515, 312.6256410256411, 21.097435897435957)
+price: Text clipped · 48 “Price of one” (38.68717948717949, 587.4658119658121, 87.2666666666667, 19.49914529914531)
+price: Text clipped · 48 “Sealed bearing” (38.68717948717949, 530.0871794871796, 98.13504273504276, 17.261538461538407)
+price: Text clipped · 48 “What one piece costs now. What you really paid goes with the purchase.” (23.343589743589746, 682.5641025641025, 343.3128205128205, 43.79316239316233)
+price: Text clipped · 49 “” (137.46153846153848, 586.6666666666667, 156.63247863247867, 21.097435897435957)
+price: Text clipped · 9 “Cancel” (27.179487179487193, 412.77264957264964, 73.5213675213675, 34.52307692307693)
+price: Text clipped · 9 “Remove estimate” (23.343589743589746, 743.2991452991452, 343.3128205128205, 49.86666666666679)
+tags: Contrast failed · 48 “608-2RS” (23.343589743589746, 460.72136752136754, 343.3128205128205, 38.678632478632494)
+tags: Contrast failed · 48 “Searchable by you and agents. Agents can add tags, never remove yours.” (23.343589743589746, 691.194871794872, 343.3128205128205, 43.79316239316233)
+tags: Text clipped · 48 “Searchable by you and agents. Agents can add tags, never remove yours.” (23.343589743589746, 691.194871794872, 343.3128205128205, 43.79316239316233)
+tags: Text clipped · 48 “8 mm shaft” (38.68717948717949, 596.0965811965813, 82.791452991453, 19.49914529914531)
+tags: Text clipped · 48 “spindle” (38.68717948717949, 525.1324786324788, 52.743589743589766, 19.49914529914531)
+tags: Text clipped · 9 “Cancel” (27.179487179487193, 412.77264957264964, 73.5213675213675, 34.52307692307693)
+projects: Text clipped · no element
+project: Text clipped · 48 “Add part” (35.33333206176758, 469.5, 102.66667175292969, 20.333343505859375)
+project-pages: Text clipped · 48 “Add part” (35.33333206176758, 451.5, 102.66667175292969, 20.333343505859375)
+build: Contrast failed · 48 “No nozzle or print settings yet” (33.33333206176758, 806.6666870117188, 203.0, 15.66668701171875)
+build: Contrast failed · 9 “Start printing” (32.0, 826.3333333333334, 99.66666666666666, 44.0)
+build: Contrast failed · 9 “Mark printed” (155.66666666666666, 826.3333333333334, 97.0, 44.0)
+build: Contrast failed · 48 “Lid” (32.0, 743.0, 23.333333333333336, 20.33333333333337)
+build: Contrast failed · 48 “TPU 95A” (32.0, 787.0, 56.33333333333333, 15.666666666666629)
+build: Text clipped · 48 “Print settings” (34.66666793823242, 485.6666564941406, 128.3333282470703, 18.0)
+build-loose: Hit area is too small · 48 “No nozzle or print settings yet” (33.33333206176758, 636.6666870117188, 203.0, 15.66668701171875)
+build-loose: Text clipped · 48 “Print settings” (34.66666793823242, 315.6666564941406, 128.3333282470703, 18.0)
+step: Contrast failed · no element
+inventory: Text clipped · no element
+add-stock: Contrast failed · 9 “Save” (307.6666666666667, 67.0, 62.333333333333314, 36.0)
+add-stock: Text clipped · 49 “” (132.66666666666666, 282.0, 162.66666666666666, 22.0)
+settings: Contrast failed · no element
+settings: Contrast failed · 48 “Off” (16.0, 758.3333333333334, 358.0, 52.0)
+settings: Contrast failed · no element
+settings: Text clipped · 48 “Storage” (31.66666603088379, 452.1666564941406, 100.33333587646484, 20.333343505859375)
+key-confirm: Contrast failed · 9 “Replace recovery key” (24.0, 746.0, 342.0, 52.0)
+key-confirm: Text clipped · 50 “” (24.0, 229.33333333333334, 342.0, 52.99999999999997)
+key-save: Label not human-readable · 48 “prk1.0ff096a7ed1340189cfede7e197b490f.dwo0HdNmZ8xImik6KvYwrEFjMm_8UNSpyEHQH9r6I3E” (40.0, 501.3333333333333, 305.6666666666667, 51.666666666666686)
+storage: Contrast failed · 48 “Zero kB of 100 MB used” (16.0, 141.33333333333334, 358.0, 66.33333333333331)
+storage: Contrast failed · 9 “Clear server storage” (16.0, 207.66666666666666, 358.0, 52.00000000000003)
+storage: Contrast failed · 9 “Delete all from this iPhone” (16.0, 397.6666666666667, 358.0, 52.0)

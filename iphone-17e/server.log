@@ -1,0 +1,53 @@
+INFO:     Started server process [2413]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:18771 (Press CTRL+C to quit)
+INFO:     127.0.0.1:49198 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/accounts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:58321 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58321 - "POST /v1/computers/code HTTP/1.1" 201 Created
+INFO:     127.0.0.1:58321 - "POST /v1/computers HTTP/1.1" 201 Created
+INFO:     127.0.0.1:58436 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58436 - "POST /v1/sessions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58436 - "GET /v1/workspace HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58436 - "GET /v1/hosts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58436 - "GET /v1/relay?after=0&limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60308 - "GET /v1/computers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60363 - "GET /v1/computers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60523 - "POST /v1/recovery HTTP/1.1" 201 Created
+INFO:     127.0.0.1:60523 - "GET /v1/computers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60888 - "GET /v1/computers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60975 - "GET /v1/storage HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/accounts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:61259 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/commands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61259 - "POST /v1/computers/code HTTP/1.1" 201 Created
+INFO:     127.0.0.1:61259 - "POST /v1/computers HTTP/1.1" 201 Created
+INFO:     127.0.0.1:61487 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61487 - "POST /v1/sessions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61487 - "GET /v1/workspace HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61487 - "GET /v1/hosts HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61487 - "GET /v1/relay?after=0&limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63197 - "GET /v1/computers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63242 - "GET /v1/computers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63439 - "POST /v1/recovery HTTP/1.1" 201 Created
+INFO:     127.0.0.1:63439 - "GET /v1/computers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63691 - "GET /v1/computers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63784 - "GET /v1/storage HTTP/1.1" 200 OK

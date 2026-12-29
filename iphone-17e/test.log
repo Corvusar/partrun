@@ -1,0 +1,2005 @@
+⚙️  Generating plists...
+⚙️  Generating project...
+⚙️  Writing project...
+Created project at /Users/runner/work/partrun/partrun/ios/PartRun.xcodeproj
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -project /Users/runner/work/partrun/partrun/ios/PartRun.xcodeproj -scheme PartRun -destination "platform=iOS Simulator,id=8CBBFFAC-0AB7-4380-A486-F96441A7382F" -derivedDataPath /Users/runner/work/partrun/partrun/.build/ios/DerivedData -clonedSourcePackagesDirPath /Users/runner/work/partrun/partrun/.build/ios/SourcePackages -parallel-testing-enabled NO -resultBundlePath /Users/runner/work/partrun/partrun/.build/ios/test.hvt2WC/PartRun.xcresult "-only-testing:PartRunUITests/PartRunUITests/testScreensInDark" "-only-testing:PartRunUITests/PartRunUITests/testScreensWithLargeText" -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 test CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+Writing result bundle at path:
+	/Users/runner/work/partrun/partrun/.build/ios/test.hvt2WC/PartRun.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8CBBFFAC-0AB7-4380-A486-F96441A7382F, OS:26.5, name:PartRun }
+{ platform:iOS Simulator, arch:x86_64, id:8CBBFFAC-0AB7-4380-A486-F96441A7382F, OS:26.5, name:PartRun }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'PartRunUITests' in project 'PartRun'
+        ➜ Explicit dependency on target 'PartRun' in project 'PartRun'
+    Target 'PartRun' in project 'PartRun' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcstringstool compile --dry-run --output-directory /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Intermediates.noindex/PartRun.build/Debug-iphonesimulator/PartRun.build /Users/runner/work/partrun/partrun/ios/PartRun/Localizable.xcstrings
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/partrun/partrun/ios/PartRun/AppIcon.icon /Users/runner/work/partrun/partrun/ios/PartRun/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: dca6adec728ed8e1cc0a1830e20fdf2e
+Build description path: /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Intermediates.noindex/XCBuildData/dca6adec728ed8e1cc0a1830e20fdf2e.xcbuilddata
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk /Users/runner/work/partrun/partrun/.build/ios/DerivedData/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+    cd /Users/runner/work/partrun/partrun/ios/PartRun.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.5.sdk -o /Users/runner/work/partrun/partrun/.build/ios/DerivedData/SDKStatCaches.noindex/iphonesimulator26.5-23F81a-688ef53f1462e2c8f657fdc38a81448ff45c64a1807a658693f2a61704f17a36.sdkstatcache
+
+ProcessInfoPlistFile /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRun.app/Info.plist /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Intermediates.noindex/PartRun.build/Debug-iphonesimulator/PartRun.build/empty-PartRun.plist (in target 'PartRun' from project 'PartRun')
+    cd /Users/runner/work/partrun/partrun/ios
+    builtin-infoPlistUtility /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Intermediates.noindex/PartRun.build/Debug-iphonesimulator/PartRun.build/empty-PartRun.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRun.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Intermediates.noindex/PartRun.build/Debug-iphonesimulator/PartRun.build/assetcatalog_generated_info.plist -o /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRun.app/Info.plist
+
+CopySwiftLibs /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRun.app (in target 'PartRun' from project 'PartRun')
+    cd /Users/runner/work/partrun/partrun/ios
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRun.app/PartRun.debug.dylib --scan-folder /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRun.app/Frameworks --scan-folder /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRun.app/PlugIns --scan-folder /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRun.app/SystemExtensions --scan-folder /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRun.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.3KVTgQ/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRun.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Intermediates.noindex/PartRun.build/Debug-iphonesimulator/PartRun.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+ProcessInfoPlistFile /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRunUITests-Runner.app/PlugIns/PartRunUITests.xctest/Info.plist /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Intermediates.noindex/PartRun.build/Debug-iphonesimulator/PartRunUITests.build/empty-PartRunUITests.plist (in target 'PartRunUITests' from project 'PartRun')
+    cd /Users/runner/work/partrun/partrun/ios
+    builtin-infoPlistUtility /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Intermediates.noindex/PartRun.build/Debug-iphonesimulator/PartRunUITests.build/empty-PartRunUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Intermediates.noindex/PartRun.build/Debug-iphonesimulator/PartRunUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRunUITests-Runner.app/PlugIns/PartRunUITests.xctest/Info.plist
+
+CopySwiftLibs /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRunUITests-Runner.app/PlugIns/PartRunUITests.xctest (in target 'PartRunUITests' from project 'PartRun')
+    cd /Users/runner/work/partrun/partrun/ios
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRunUITests-Runner.app/PlugIns/PartRunUITests.xctest/PartRunUITests --scan-folder /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRunUITests-Runner.app/PlugIns/PartRunUITests.xctest/Frameworks --scan-folder /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRunUITests-Runner.app/PlugIns/PartRunUITests.xctest/PlugIns --scan-folder /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRunUITests-Runner.app/PlugIns/PartRunUITests.xctest/SystemExtensions --scan-folder /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRunUITests-Runner.app/PlugIns/PartRunUITests.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.3KVTgQ/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Products/Debug-iphonesimulator/PartRunUITests-Runner.app/PlugIns/PartRunUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/partrun/partrun/.build/ios/DerivedData/Build/Intermediates.noindex/PartRun.build/Debug-iphonesimulator/PartRunUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+Ignoring --strip-bitcode because --sign was not passed
+
+2026-12-29 21:35:39.714954+0000 PartRunUITests-Runner[45722:119467] [Default] Running tests...
+objc[45722]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x108f18310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x108fa0398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-29 21:35:49.554.
+Test Suite 'PartRunUITests.xctest' started at 2026-12-29 21:35:49.556.
+Test Suite 'PartRunUITests' started at 2026-12-29 21:35:49.556.
+Test Case '-[PartRunUITests.PartRunUITests testScreensInDark]' started.
+    t =     0.00s Start Test at 2026-12-29 21:35:49.559
+    t =     1.30s Set Up
+    t =     1.30s     Setting device orientation to Portrait
+    t =     1.34s         Device orientation changed to Portrait
+    t =     1.40s         Wait for com.apple.springboard to idle
+    t =     1.59s     Open com.corvusar.partrun
+    t =     1.60s         Launch com.corvusar.partrun
+2026-12-29 21:35:52.534 xcodebuild[43969:115314] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 21:35:52.534 xcodebuild[43969:115314] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     9.14s             Setting up automation session
+    t =    13.44s             Wait for com.corvusar.partrun to idle
+    t =    15.80s Waiting 5.0s for "I have a recovery key" Button to exist
+    t =    16.81s     Checking `Expect predicate `existsNoRetry == 1` for object "I have a recovery key" Button`
+    t =    16.81s         Checking existence of `"I have a recovery key" Button`
+2026-12-29 21:36:07.321816+0000 PartRunUITests-Runner[45722:120624] [connection] nw_socket_handle_socket_event [C1.1.1:2] Socket SO_ERROR [61: Connection refused]
+2026-12-29 21:36:07.322580+0000 PartRunUITests-Runner[45722:120624] [connection] nw_endpoint_flow_failed_with_error [C1.1.1 ::1.18771 in_progress socket-flow (satisfied (Path is satisfied), interface: lo0)] already failing, returning
+    t =    18.86s Waiting 5.0s for "I have a recovery key" Button to exist
+    t =    19.94s     Checking `Expect predicate `existsNoRetry == 1` for object "I have a recovery key" Button`
+    t =    19.94s         Checking existence of `"I have a recovery key" Button`
+    t =    20.20s Added attachment named 'dark-welcome'
+    t =    22.53s Tap "I have a recovery key" Button
+    t =    22.53s     Wait for com.corvusar.partrun to idle
+    t =    22.54s     Find the "I have a recovery key" Button
+    t =    22.61s     Check for interrupting elements affecting "I have a recovery key" Button
+    t =    22.64s     Synthesize event
+    t =    23.07s     Wait for com.corvusar.partrun to idle
+    t =    25.14s Checking `Expect predicate `hittable == 1` for object "Recovery key" SecureTextField`
+    t =    25.14s     Find the "Recovery key" SecureTextField
+    t =    25.33s Tap "Recovery key" SecureTextField
+    t =    25.33s     Wait for com.corvusar.partrun to idle
+    t =    25.34s     Find the "Recovery key" SecureTextField
+    t =    25.41s     Check for interrupting elements affecting "Recovery key" SecureTextField
+    t =    25.46s     Synthesize event
+    t =    25.76s     Wait for com.corvusar.partrun to idle
+    t =    27.77s Waiting 4.0s for Keyboard (First Match) to exist
+    t =    28.81s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    28.81s         Checking existence of `Keyboard (First Match)`
+    t =    28.92s Find the "Recovery key" SecureTextField
+    t =    29.10s Type 'prk1.0ff096a7ed134...' into "Recovery key" SecureTextField
+    t =    29.10s     Wait for com.corvusar.partrun to idle
+    t =    29.11s     Find the "Recovery key" SecureTextField
+    t =    29.21s     Check for interrupting elements affecting "Recovery key" SecureTextField
+    t =    29.32s     Synthesize event
+    t =    30.89s     Wait for com.corvusar.partrun to idle
+    t =    31.93s Checking `Expect predicate `enabled == 1` for object "Access account" Button`
+    t =    31.93s     Find the "Access account" Button
+    t =    32.00s Tap "Access account" Button
+    t =    32.00s     Wait for com.corvusar.partrun to idle
+    t =    32.00s     Find the "Access account" Button
+    t =    32.10s     Check for interrupting elements affecting "Access account" Button
+    t =    32.16s     Synthesize event
+    t =    32.47s     Wait for com.corvusar.partrun to idle
+    t =    32.47s Waiting 25.0s for "Recovery key" SecureTextField to not exist
+    t =    33.49s     Checking `Expect predicate `existsNoRetry == 0` for object "Recovery key" SecureTextField`
+    t =    33.49s         Checking existence of `"Recovery key" SecureTextField`
+    t =    35.96s         Capturing element debug description
+    t =    36.47s     Checking `Expect predicate `existsNoRetry == 0` for object "Recovery key" SecureTextField`
+    t =    36.48s         Checking existence of `"Recovery key" SecureTextField`
+    t =    36.87s Waiting 20.0s for "Next stop · 1" StaticText to exist
+    t =    37.92s     Checking `Expect predicate `existsNoRetry == 1` for object "Next stop · 1" StaticText`
+    t =    37.92s         Checking existence of `"Next stop · 1" StaticText`
+    t =    38.24s Added attachment named 'dark-run'
+    t =    44.14s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429372864.286)
+    t =    45.29s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429372864.286) (retry 1)
+    t =    46.38s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429372864.286) (retry 2)
+    t =    46.46s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429368384.290)
+    t =    47.54s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429368384.290) (retry 1)
+    t =    48.63s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429368384.290) (retry 2)
+    t =    48.72s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429338752.296)
+    t =    48.83s Find the "Navigate" StaticText
+    t =    48.91s Find the "Navigate" StaticText
+    t =    48.99s Find the "Navigate" StaticText
+    t =    49.35s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4734960896.179)
+    t =    49.42s Find the "Search parts or projects" SearchField
+    t =    49.51s Find the "Search parts or projects" SearchField
+    t =    49.59s Find the "Search parts or projects" SearchField
+    t =    49.69s Tap "Expedition" Button
+    t =    49.69s     Wait for com.corvusar.partrun to idle
+    t =    49.69s     Find the "Expedition" Button
+    t =    49.80s     Check for interrupting elements affecting "Expedition" Button
+    t =    49.90s     Synthesize event
+    t =    50.26s     Wait for com.corvusar.partrun to idle
+    t =    51.62s Waiting 5.0s for "Karaköy Rulman" StaticText to exist
+    t =    52.67s     Checking `Expect predicate `existsNoRetry == 1` for object "Karaköy Rulman" StaticText`
+    t =    52.67s         Checking existence of `"Karaköy Rulman" StaticText`
+    t =    53.04s Added attachment named 'dark-expedition'
+    t =    57.06s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429345920.369)
+    t =    57.21s Find the "Stop 1" StaticText
+    t =    57.32s Find the "Stop 1" StaticText
+    t =    57.41s Find the "Stop 1" StaticText
+    t =    57.55s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429605376.374)
+    t =    57.63s Find the "Add Stop" StaticText
+    t =    57.69s Find the "Add Stop" StaticText
+    t =    57.76s Find the "Add Stop" StaticText
+    t =    57.83s Checking existence of `"BackButton" Button`
+    t =    57.94s Tap "BackButton" Button
+    t =    57.94s     Wait for com.corvusar.partrun to idle
+    t =    57.94s     Find the "BackButton" Button
+    t =    58.03s     Check for interrupting elements affecting "BackButton" Button
+    t =    58.11s     Synthesize event
+    t =    58.44s     Wait for com.corvusar.partrun to idle
+    t =    59.35s Waiting 10.0s for "608-2RS" StaticText to exist
+    t =    60.36s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    60.36s         Checking existence of `"608-2RS" StaticText`
+    t =    60.62s Find the Target Application 'com.corvusar.partrun'
+    t =    60.69s Checking existence of `"608-2RS" StaticText`
+    t =    60.97s Find the "608-2RS" StaticText
+    t =    61.36s Find the "608-2RS" StaticText
+    t =    61.73s Swipe up Target Application 'com.corvusar.partrun'
+    t =    61.74s     Wait for com.corvusar.partrun to idle
+    t =    61.74s     Find the Target Application 'com.corvusar.partrun'
+    t =    61.83s     Check for interrupting elements affecting "PartRun" Application
+    t =    61.93s     Synthesize event
+    t =    62.36s     Wait for com.corvusar.partrun to idle
+    t =    63.47s Checking existence of `"608-2RS" StaticText`
+    t =    63.96s Find the "608-2RS" StaticText
+    t =    64.30s Find the "608-2RS" StaticText
+    t =    64.70s Checking existence of `"608-2RS" StaticText`
+    t =    65.14s Find the "608-2RS" StaticText
+    t =    65.50s Find the "608-2RS" StaticText
+    t =    65.93s Checking existence of `"608-2RS" StaticText`
+    t =    66.35s Find the "608-2RS" StaticText
+    t =    66.80s Find the "608-2RS" StaticText
+    t =    67.21s Checking existence of `"608-2RS" StaticText`
+    t =    67.53s Find the "608-2RS" StaticText
+    t =    67.91s Find the "608-2RS" StaticText
+    t =    68.31s Checking existence of `"608-2RS" StaticText`
+    t =    68.66s Find the "608-2RS" StaticText
+    t =    69.07s Find the "608-2RS" StaticText
+    t =    69.43s Tap "608-2RS" StaticText
+    t =    69.43s     Wait for com.corvusar.partrun to idle
+    t =    69.43s     Find the "608-2RS" StaticText
+    t =    69.66s     Check for interrupting elements affecting "608-2RS" StaticText
+    t =    69.79s     Synthesize event
+    t =    70.11s     Wait for com.corvusar.partrun to idle
+    t =    70.53s Waiting 5.0s for "Record purchase" Button to exist
+    t =    71.62s     Checking `Expect predicate `existsNoRetry == 1` for object "Record purchase" Button`
+    t =    71.63s         Checking existence of `"Record purchase" Button`
+    t =    72.19s Added attachment named 'dark-part'
+    t =    76.84s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429856064.446)
+    t =    77.93s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429856064.446) (retry 1)
+    t =    79.00s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429856064.446) (retry 2)
+    t =    79.06s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429850688.448)
+    t =    80.13s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429850688.448) (retry 1)
+    t =    81.21s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429850688.448) (retry 2)
+    t =    81.27s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429852480.455)
+    t =    81.35s Find the "Tags" StaticText
+    t =    81.43s Find the "Tags" StaticText
+    t =    81.50s Find the "Tags" StaticText
+    t =    81.58s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429850240.456)
+    t =    81.70s Find the "spindle, 8 mm shaft" StaticText
+    t =    81.81s Find the "spindle, 8 mm shaft" StaticText
+    t =    81.93s Find the "spindle, 8 mm shaft" StaticText
+    t =    82.04s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429326848.434)
+    t =    82.12s Find the "Record purchase" Button
+    t =    82.20s Find the "Record purchase" Button
+    t =    82.27s Find the "Record purchase" Button
+    t =    82.34s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429852480.455)
+    t =    82.43s Find the "Tags" StaticText
+    t =    82.53s Find the "Tags" StaticText
+    t =    82.61s Find the "Tags" StaticText
+    t =    82.72s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429985792.451)
+    t =    82.89s Find the "Stock and orders" StaticText
+    t =    83.01s Find the "Stock and orders" StaticText
+    t =    83.10s Find the "Stock and orders" StaticText
+    t =    83.19s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429846656.453)
+    t =    83.29s Find the "Estimate" StaticText
+    t =    83.38s Find the "Estimate" StaticText
+    t =    83.44s Find the "Estimate" StaticText
+    t =    83.55s Tap "Record purchase" Button
+    t =    83.55s     Wait for com.corvusar.partrun to idle
+    t =    83.58s     Find the "Record purchase" Button
+    t =    83.88s     Check for interrupting elements affecting "Record purchase" Button
+    t =    83.98s     Synthesize event
+    t =    84.32s     Wait for com.corvusar.partrun to idle
+    t =    84.53s Waiting 5.0s for "Save purchase" Button to exist
+    t =    85.58s     Checking `Expect predicate `existsNoRetry == 1` for object "Save purchase" Button`
+    t =    85.58s         Checking existence of `"Save purchase" Button`
+    t =    85.79s Find the "purchase.quantity" TextField
+    t =    86.03s Find the "Save purchase" Button
+    t =    86.51s Added attachment named 'dark-purchase'
+    t =    91.40s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4710394368.566)
+    t =    91.54s Find the "Record purchase" StaticText
+    t =    91.65s Find the "Record purchase" StaticText
+    t =    91.76s Find the "Record purchase" StaticText
+    t =    91.87s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429850688.583)
+    t =    91.99s Find the "8 × 22 × 7 mm · 2RS seal" StaticText
+    t =    92.11s Find the "8 × 22 × 7 mm · 2RS seal" StaticText
+    t =    92.24s Find the "8 × 22 × 7 mm · 2RS seal" StaticText
+    t =    92.35s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4713153408.587)
+    t =    92.50s Find the "Covers everything you need" StaticText
+    t =    92.63s Find the "Covers everything you need" StaticText
+    t =    92.72s Find the "Covers everything you need" StaticText
+    t =    92.87s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429367040.571)
+    t =    92.99s Find the "Cancel" Button
+    t =    93.11s Find the "Cancel" Button
+    t =    93.22s Find the "Cancel" Button
+    t =    93.34s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429850688.583)
+    t =    93.45s Find the "8 × 22 × 7 mm · 2RS seal" StaticText
+    t =    93.56s Find the "8 × 22 × 7 mm · 2RS seal" StaticText
+    t =    93.65s Find the "8 × 22 × 7 mm · 2RS seal" StaticText
+    t =    93.78s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4713153408.587)
+    t =    93.94s Find the "Covers everything you need" StaticText
+    t =    94.08s Find the "Covers everything you need" StaticText
+    t =    94.19s Find the "Covers everything you need" StaticText
+    t =    94.31s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4713157888.574)
+    t =    94.41s Find the "Save purchase" Button
+    t =    94.53s Find the "Save purchase" Button
+    t =    94.64s Find the "Save purchase" Button
+    t =    94.73s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429845760.582)
+    t =    94.83s Find the "Sealed bearing" StaticText
+    t =    94.94s Find the "Sealed bearing" StaticText
+    t =    95.02s Find the "Sealed bearing" StaticText
+    t =    95.14s Tap "Cancel" Button
+    t =    95.14s     Wait for com.corvusar.partrun to idle
+    t =    95.14s     Find the "Cancel" Button
+    t =    95.24s     Check for interrupting elements affecting "Cancel" Button
+    t =    95.34s     Synthesize event
+    t =    95.68s     Wait for com.corvusar.partrun to idle
+    t =    96.32s Waiting 10.0s for "editPrice" Button to exist
+    t =    97.35s     Checking `Expect predicate `existsNoRetry == 1` for object "editPrice" Button`
+    t =    97.35s         Checking existence of `"editPrice" Button`
+    t =    97.69s Find the Target Application 'com.corvusar.partrun'
+    t =    97.76s Checking existence of `"editPrice" Button`
+    t =    98.03s Find the "editPrice" Button
+    t =    98.28s Find the "editPrice" Button
+    t =    98.48s Checking existence of `"editPrice" Button`
+    t =    98.69s Find the "editPrice" Button
+    t =    98.95s Find the "editPrice" Button
+    t =    99.28s Checking existence of `"editPrice" Button`
+    t =    99.51s Find the "editPrice" Button
+    t =    99.75s Find the "editPrice" Button
+    t =    99.96s Checking existence of `"editPrice" Button`
+    t =   100.20s Find the "editPrice" Button
+    t =   100.44s Find the "editPrice" Button
+    t =   100.67s Checking existence of `"editPrice" Button`
+    t =   100.88s Find the "editPrice" Button
+    t =   101.07s Find the "editPrice" Button
+    t =   101.32s Checking existence of `"editPrice" Button`
+    t =   101.50s Find the "editPrice" Button
+    t =   101.75s Find the "editPrice" Button
+    t =   101.96s Tap "editPrice" Button
+    t =   101.96s     Wait for com.corvusar.partrun to idle
+    t =   101.96s     Find the "editPrice" Button
+    t =   102.17s     Check for interrupting elements affecting "editPrice" Button
+    t =   102.24s     Synthesize event
+    t =   102.55s     Wait for com.corvusar.partrun to idle
+    t =   102.74s Waiting 5.0s for "price.amount" TextField to exist
+    t =   103.80s     Checking `Expect predicate `existsNoRetry == 1` for object "price.amount" TextField`
+    t =   103.80s         Checking existence of `"price.amount" TextField`
+    t =   104.32s Added attachment named 'dark-price'
+    t =   110.70s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4710393472.647)
+    t =   110.87s Find the "Estimate" StaticText
+    t =   110.98s Find the "Estimate" StaticText
+    t =   111.12s Find the "Estimate" StaticText
+    t =   111.24s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429950336.708)
+    t =   111.37s Find the "What one piece costs now. What you really paid goes with the purchase." StaticText
+    t =   111.49s Find the "What one piece costs now. What you really paid goes with the purchase." StaticText
+    t =   111.59s Find the "What one piece costs now. What you really paid goes with the purchase." StaticText
+    t =   111.70s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4760053760.707)
+    t =   111.81s Find the "Link to the product page" TextField
+    t =   111.93s Find the "Link to the product page" TextField
+    t =   112.06s Find the "Link to the product page" TextField
+    t =   112.18s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429852928.704)
+    t =   112.32s Find the "Price of one" StaticText
+    t =   112.44s Find the "Price of one" StaticText
+    t =   112.55s Find the "Price of one" StaticText
+    t =   112.64s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429845312.703)
+    t =   112.79s Find the "Sealed bearing" StaticText
+    t =   112.91s Find the "Sealed bearing" StaticText
+    t =   113.05s Find the "Sealed bearing" StaticText
+    t =   113.16s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429950336.708)
+    t =   113.28s Find the "What one piece costs now. What you really paid goes with the purchase." StaticText
+    t =   113.40s Find the "What one piece costs now. What you really paid goes with the purchase." StaticText
+    t =   113.52s Find the "What one piece costs now. What you really paid goes with the purchase." StaticText
+    t =   113.64s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4760051200.705)
+    t =   113.81s Find the "price.amount" TextField
+    t =   113.92s Find the "price.amount" TextField
+    t =   114.03s Find the "price.amount" TextField
+    t =   114.14s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4713145984.654)
+    t =   114.26s Find the "Cancel" Button
+    t =   114.39s Find the "Cancel" Button
+    t =   114.49s Find the "Cancel" Button
+    t =   114.60s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429940032.709)
+    t =   114.75s Find the "Remove estimate" Button
+    t =   114.87s Find the "Remove estimate" Button
+    t =   114.99s Find the "Remove estimate" Button
+    t =   115.11s Tap "Cancel" Button
+    t =   115.11s     Wait for com.corvusar.partrun to idle
+    t =   115.11s     Find the "Cancel" Button
+    t =   115.25s     Check for interrupting elements affecting "Cancel" Button
+    t =   115.37s     Synthesize event
+    t =   115.74s     Wait for com.corvusar.partrun to idle
+    t =   116.45s Waiting 10.0s for "editTags" Button to exist
+    t =   117.49s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   117.49s         Checking existence of `"editTags" Button`
+    t =   118.01s Find the Target Application 'com.corvusar.partrun'
+    t =   118.10s Checking existence of `"editTags" Button`
+    t =   118.81s Find the "editTags" Button
+    t =   119.06s Find the "editTags" Button
+    t =   119.34s Checking existence of `"editTags" Button`
+    t =   119.62s Find the "editTags" Button
+    t =   119.83s Find the "editTags" Button
+    t =   120.21s Checking existence of `"editTags" Button`
+    t =   120.76s Find the "editTags" Button
+    t =   121.22s Find the "editTags" Button
+    t =   121.58s Checking existence of `"editTags" Button`
+    t =   121.81s Find the "editTags" Button
+    t =   122.05s Find the "editTags" Button
+    t =   122.28s Checking existence of `"editTags" Button`
+    t =   122.44s Find the "editTags" Button
+    t =   122.63s Find the "editTags" Button
+    t =   122.80s Checking existence of `"editTags" Button`
+    t =   122.97s Find the "editTags" Button
+    t =   123.15s Find the "editTags" Button
+    t =   123.37s Tap "editTags" Button
+    t =   123.37s     Wait for com.corvusar.partrun to idle
+    t =   123.38s     Find the "editTags" Button
+    t =   123.58s     Check for interrupting elements affecting "editTags" Button
+    t =   123.67s     Synthesize event
+    t =   123.98s     Wait for com.corvusar.partrun to idle
+    t =   124.16s Waiting 5.0s for "tags.new" TextField to exist
+    t =   125.23s     Checking `Expect predicate `existsNoRetry == 1` for object "tags.new" TextField`
+    t =   125.23s         Checking existence of `"tags.new" TextField`
+    t =   125.83s Added attachment named 'dark-tags'
+    t =   132.06s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4713145536.816)
+    t =   132.22s Find the "608-2RS" StaticText
+    t =   132.34s Find the "608-2RS" StaticText
+    t =   132.47s Find the "608-2RS" StaticText
+    t =   132.56s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4713147776.822)
+    t =   132.67s Find the "Searchable by you and agents. Agents can add tags, never remove yours." StaticText
+    t =   132.79s Find the "Searchable by you and agents. Agents can add tags, never remove yours." StaticText
+    t =   132.92s Find the "Searchable by you and agents. Agents can add tags, never remove yours." StaticText
+    t =   133.05s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4713147776.822)
+    t =   133.15s Find the "Searchable by you and agents. Agents can add tags, never remove yours." StaticText
+    t =   133.26s Find the "Searchable by you and agents. Agents can add tags, never remove yours." StaticText
+    t =   133.38s Find the "Searchable by you and agents. Agents can add tags, never remove yours." StaticText
+    t =   133.49s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4713137472.819)
+    t =   133.62s Find the "8 mm shaft" StaticText
+    t =   133.75s Find the "8 mm shaft" StaticText
+    t =   133.86s Find the "8 mm shaft" StaticText
+    t =   133.97s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4713148672.817)
+    t =   134.09s Find the "spindle" StaticText
+    t =   134.17s Find the "spindle" StaticText
+    t =   134.26s Find the "spindle" StaticText
+    t =   134.38s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429336064.771)
+    t =   134.49s Find the "Cancel" Button
+    t =   134.63s Find the "Cancel" Button
+    t =   134.73s Find the "Cancel" Button
+    t =   134.83s Tap "Cancel" Button
+    t =   134.83s     Wait for com.corvusar.partrun to idle
+    t =   134.84s     Find the "Cancel" Button
+    t =   134.95s     Check for interrupting elements affecting "Cancel" Button
+    t =   135.07s     Synthesize event
+    t =   135.40s     Wait for com.corvusar.partrun to idle
+    t =   136.09s Checking existence of `Button (First Match)`
+    t =   136.27s Tap Button (First Match)
+    t =   136.27s     Wait for com.corvusar.partrun to idle
+    t =   136.28s     Find the Button (First Match)
+    t =   136.36s     Check for interrupting elements affecting "Run" Button
+    t =   136.45s     Synthesize event
+    t =   136.78s     Wait for com.corvusar.partrun to idle
+    t =   137.60s Waiting 5.0s for "Run" Button to not exist
+    t =   138.63s     Checking `Expect predicate `existsNoRetry == 0` for object "Run" Button`
+    t =   138.63s         Checking existence of `"Run" Button`
+    t =   139.18s Checking existence of `"Projects" Button`
+    t =   139.28s Checking existence of `"Projects" Button`
+    t =   139.36s Checking existence of `"Projects" Button`
+    t =   139.47s Tap "Projects" Button
+    t =   139.47s     Wait for com.corvusar.partrun to idle
+    t =   139.48s     Find the "Projects" Button
+    t =   139.56s     Check for interrupting elements affecting "folder" Button
+    t =   139.63s     Synthesize event
+    t =   139.97s     Wait for com.corvusar.partrun to idle
+    t =   141.98s Waiting 5.0s for "Mini" StaticText to exist
+    t =   143.01s     Checking `Expect predicate `existsNoRetry == 1` for object "Mini" StaticText`
+    t =   143.01s         Checking existence of `"Mini" StaticText`
+    t =   143.43s Added attachment named 'dark-projects'
+    t =   147.11s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4760048640.912)
+    t =   148.17s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4760048640.912) (retry 1)
+    t =   149.22s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4760048640.912) (retry 2)
+    t =   149.27s Waiting 10.0s for "Robot V2" StaticText to exist
+    t =   150.29s     Checking `Expect predicate `existsNoRetry == 1` for object "Robot V2" StaticText`
+    t =   150.29s         Checking existence of `"Robot V2" StaticText`
+    t =   150.52s Find the Target Application 'com.corvusar.partrun'
+    t =   150.59s Checking existence of `"Robot V2" StaticText`
+    t =   150.78s Find the "Robot V2" StaticText
+    t =   151.04s Find the "Robot V2" StaticText
+    t =   151.33s Checking existence of `"Robot V2" StaticText`
+    t =   151.57s Find the "Robot V2" StaticText
+    t =   151.81s Find the "Robot V2" StaticText
+    t =   152.00s Checking existence of `"Robot V2" StaticText`
+    t =   152.20s Find the "Robot V2" StaticText
+    t =   152.38s Find the "Robot V2" StaticText
+    t =   152.56s Checking existence of `"Robot V2" StaticText`
+    t =   152.73s Find the "Robot V2" StaticText
+    t =   152.92s Find the "Robot V2" StaticText
+    t =   153.15s Checking existence of `"Robot V2" StaticText`
+    t =   153.34s Find the "Robot V2" StaticText
+    t =   153.53s Find the "Robot V2" StaticText
+    t =   153.73s Checking existence of `"Robot V2" StaticText`
+    t =   153.90s Find the "Robot V2" StaticText
+    t =   154.12s Find the "Robot V2" StaticText
+    t =   154.31s Tap "Robot V2" StaticText
+    t =   154.31s     Wait for com.corvusar.partrun to idle
+    t =   154.32s     Find the "Robot V2" StaticText
+    t =   154.49s     Check for interrupting elements affecting "Robot V2" StaticText
+    t =   154.55s     Synthesize event
+    t =   154.86s     Wait for com.corvusar.partrun to idle
+    t =   155.12s Waiting 5.0s for "Robot V2" NavigationBar to exist
+    t =   156.16s     Checking `Expect predicate `existsNoRetry == 1` for object "Robot V2" NavigationBar`
+    t =   156.16s         Checking existence of `"Robot V2" NavigationBar`
+    t =   156.65s Added attachment named 'dark-project'
+    t =   161.45s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4778905088.996)
+    t =   161.54s Find the "Add part" StaticText
+    t =   161.65s Find the "Add part" StaticText
+    t =   161.76s Find the "Add part" StaticText
+    t =   161.84s Waiting 10.0s for "cost" Any to exist
+    t =   162.86s     Checking `Expect predicate `existsNoRetry == 1` for object "cost" Any`
+    t =   162.86s         Checking existence of `"cost" Any`
+    t =   163.19s Find the Target Application 'com.corvusar.partrun'
+    t =   163.26s Checking existence of `"cost" Any`
+    t =   163.68s Find the "cost" Any
+    t =   164.18s Find the "cost" Button
+    t =   164.61s Checking existence of `"cost" Button`
+    t =   165.02s Find the "cost" Button
+    t =   165.47s Find the "cost" Button
+    t =   165.93s Checking existence of `"cost" Button`
+    t =   166.31s Find the "cost" Button
+    t =   166.78s Find the "cost" Button
+    t =   167.17s Checking existence of `"cost" Button`
+    t =   167.51s Find the "cost" Button
+    t =   167.91s Find the "cost" Button
+    t =   168.30s Checking existence of `"cost" Button`
+    t =   168.66s Find the "cost" Button
+    t =   169.06s Find the "cost" Button
+    t =   169.41s Checking existence of `"cost" Button`
+    t =   170.11s Find the "cost" Button
+    t =   170.64s Find the "cost" Button
+    t =   171.46s Tap "cost" Button
+    t =   171.46s     Wait for com.corvusar.partrun to idle
+    t =   171.46s     Find the "cost" Button
+    t =   171.87s     Check for interrupting elements affecting "cost" Button
+    t =   172.03s     Synthesize event
+    t =   172.33s     Wait for com.corvusar.partrun to idle
+    t =   172.45s Waiting 5.0s for "Cost" NavigationBar to exist
+    t =   173.49s     Checking `Expect predicate `existsNoRetry == 1` for object "Cost" NavigationBar`
+    t =   173.49s         Checking existence of `"Cost" NavigationBar`
+    t =   173.85s Added attachment named 'dark-cost'
+    t =   178.98s Checking existence of `"BackButton" Button`
+    t =   179.22s Tap "BackButton" Button
+    t =   179.22s     Wait for com.corvusar.partrun to idle
+    t =   179.36s     Find the "BackButton" Button
+    t =   179.46s     Check for interrupting elements affecting "BackButton" Button
+    t =   179.52s     Synthesize event
+    t =   179.84s     Wait for com.corvusar.partrun to idle
+    t =   180.75s Checking existence of `"Mini" StaticText`
+    t =   181.17s Checking existence of `"BackButton" Button`
+    t =   181.28s Tap "BackButton" Button
+    t =   181.28s     Wait for com.corvusar.partrun to idle
+    t =   181.28s     Find the "BackButton" Button
+    t =   181.42s     Check for interrupting elements affecting "BackButton" Button
+    t =   181.52s     Synthesize event
+    t =   181.84s     Wait for com.corvusar.partrun to idle
+    t =   182.57s Waiting 10.0s for "Mini" StaticText to exist
+    t =   183.59s     Checking `Expect predicate `existsNoRetry == 1` for object "Mini" StaticText`
+    t =   183.59s         Checking existence of `"Mini" StaticText`
+    t =   183.75s Find the Target Application 'com.corvusar.partrun'
+    t =   183.80s Checking existence of `"Mini" StaticText`
+    t =   183.97s Find the "Mini" StaticText
+    t =   184.15s Find the "Mini" StaticText
+    t =   184.28s Checking existence of `"Mini" StaticText`
+    t =   184.41s Find the "Mini" StaticText
+    t =   184.57s Find the "Mini" StaticText
+    t =   184.72s Checking existence of `"Mini" StaticText`
+    t =   184.89s Find the "Mini" StaticText
+    t =   185.07s Find the "Mini" StaticText
+    t =   185.23s Checking existence of `"Mini" StaticText`
+    t =   185.36s Find the "Mini" StaticText
+    t =   185.56s Find the "Mini" StaticText
+    t =   185.71s Checking existence of `"Mini" StaticText`
+    t =   185.84s Find the "Mini" StaticText
+    t =   186.03s Find the "Mini" StaticText
+    t =   186.20s Checking existence of `"Mini" StaticText`
+    t =   186.37s Find the "Mini" StaticText
+    t =   186.53s Find the "Mini" StaticText
+    t =   186.69s Tap "Mini" StaticText
+    t =   186.69s     Wait for com.corvusar.partrun to idle
+    t =   186.69s     Find the "Mini" StaticText
+    t =   186.84s     Check for interrupting elements affecting "Mini" StaticText
+    t =   186.90s     Synthesize event
+    t =   187.20s     Wait for com.corvusar.partrun to idle
+    t =   188.15s Waiting 5.0s for "Assemble" Button to exist
+    t =   189.21s     Checking `Expect predicate `existsNoRetry == 1` for object "Assemble" Button`
+    t =   189.21s         Checking existence of `"Assemble" Button`
+    t =   189.72s Added attachment named 'dark-project-pages'
+    t =   194.29s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4778724864.1186)
+    t =   194.36s Find the "Add part" StaticText
+    t =   194.44s Find the "Add part" StaticText
+    t =   194.52s Find the "Add part" StaticText
+    t =   194.58s Tap "Print" Button
+    t =   194.58s     Wait for com.corvusar.partrun to idle
+    t =   194.58s     Find the "Print" Button
+    t =   194.79s     Check for interrupting elements affecting "Print" Button
+    t =   194.87s     Synthesize event
+    t =   195.22s     Wait for com.corvusar.partrun to idle
+    t =   196.82s Added attachment named 'dark-build'
+    t =   203.09s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4777559808.1210)
+    t =   203.20s Find the "No nozzle or print settings yet" StaticText
+    t =   203.29s Find the "No nozzle or print settings yet" StaticText
+    t =   203.40s Find the "No nozzle or print settings yet" StaticText
+    t =   203.50s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429948096.1211)
+    t =   203.59s Find the "start-2504baf8-3948-4d2e-926f-4f18850b8f0a" Button
+    t =   203.72s Find the "start-2504baf8-3948-4d2e-926f-4f18850b8f0a" Button
+    t =   203.83s Find the "start-2504baf8-3948-4d2e-926f-4f18850b8f0a" Button
+    t =   203.91s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4429943168.1212)
+    t =   204.01s Find the "finish-2504baf8-3948-4d2e-926f-4f18850b8f0a" Button
+    t =   204.12s Find the "finish-2504baf8-3948-4d2e-926f-4f18850b8f0a" Button
+    t =   204.23s Find the "finish-2504baf8-3948-4d2e-926f-4f18850b8f0a" Button
+    t =   204.31s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4777571008.1223)
+    t =   204.41s Find the "Lid" StaticText
+    t =   204.51s Find the "Lid" StaticText
+    t =   204.61s Find the "Lid" StaticText
+    t =   204.72s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4777561600.1225)
+    t =   204.81s Find the "TPU 95A" StaticText
+    t =   204.93s Find the "TPU 95A" StaticText
+    t =   205.02s Find the "TPU 95A" StaticText
+    t =   205.13s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4787063872.1219)
+    t =   205.26s Find the "Print settings" StaticText
+    t =   205.37s Find the "Print settings" StaticText
+    t =   205.47s Find the "Print settings" StaticText
+    t =   205.57s Swipe up Target Application 'com.corvusar.partrun'
+    t =   205.57s     Wait for com.corvusar.partrun to idle
+    t =   205.58s     Find the Target Application 'com.corvusar.partrun'
+    t =   205.68s     Check for interrupting elements affecting "PartRun" Application
+    t =   205.77s     Synthesize event
+    t =   206.23s     Wait for com.corvusar.partrun to idle
+    t =   207.81s Added attachment named 'dark-build-loose'
+    t =   213.80s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4777559808.1210)
+    t =   213.98s Find the "No nozzle or print settings yet" StaticText
+    t =   214.15s Find the "No nozzle or print settings yet" StaticText
+    t =   214.28s Find the "No nozzle or print settings yet" StaticText
+    t =   214.40s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4787063872.1219)
+    t =   214.52s Find the "Print settings" StaticText
+    t =   214.64s Find the "Print settings" StaticText
+    t =   214.77s Find the "Print settings" StaticText
+    t =   214.86s Swipe down Target Application 'com.corvusar.partrun'
+    t =   214.86s     Wait for com.corvusar.partrun to idle
+    t =   214.86s     Find the Target Application 'com.corvusar.partrun'
+    t =   214.94s     Check for interrupting elements affecting "PartRun" Application
+    t =   215.03s     Synthesize event
+    t =   215.48s     Wait for com.corvusar.partrun to idle
+    t =   216.30s Swipe down Target Application 'com.corvusar.partrun'
+    t =   216.30s     Wait for com.corvusar.partrun to idle
+    t =   216.31s     Find the Target Application 'com.corvusar.partrun'
+    t =   216.45s     Check for interrupting elements affecting "PartRun" Application
+    t =   216.58s     Synthesize event
+    t =   217.03s     Wait for com.corvusar.partrun to idle
+    t =   217.82s Tap "Assemble" Button
+    t =   217.82s     Wait for com.corvusar.partrun to idle
+    t =   217.83s     Find the "Assemble" Button
+    t =   218.30s     Check for interrupting elements affecting "Assemble" Button
+    t =   218.42s     Synthesize event
+    t =   218.75s     Wait for com.corvusar.partrun to idle
+    t =   220.04s Added attachment named 'dark-assemble'
+    t =   224.23s Waiting 10.0s for "Stretch the tyres onto the rims" StaticText to exist
+    t =   225.26s     Checking `Expect predicate `existsNoRetry == 1` for object "Stretch the tyres onto the rims" StaticText`
+    t =   225.26s         Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   225.47s Find the Target Application 'com.corvusar.partrun'
+    t =   225.53s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   225.71s Find the "Stretch the tyres onto the rims" StaticText
+    t =   225.93s Find the "Stretch the tyres onto the rims" StaticText
+    t =   226.12s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   226.33s Find the "Stretch the tyres onto the rims" StaticText
+    t =   226.56s Find the "Stretch the tyres onto the rims" StaticText
+    t =   226.78s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   226.97s Find the "Stretch the tyres onto the rims" StaticText
+    t =   227.20s Find the "Stretch the tyres onto the rims" StaticText
+    t =   227.47s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   227.64s Find the "Stretch the tyres onto the rims" StaticText
+    t =   227.84s Find the "Stretch the tyres onto the rims" StaticText
+    t =   227.99s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   228.16s Find the "Stretch the tyres onto the rims" StaticText
+    t =   228.36s Find the "Stretch the tyres onto the rims" StaticText
+    t =   228.56s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   228.75s Find the "Stretch the tyres onto the rims" StaticText
+    t =   228.97s Find the "Stretch the tyres onto the rims" StaticText
+    t =   229.16s Tap "Stretch the tyres onto the rims" StaticText
+    t =   229.16s     Wait for com.corvusar.partrun to idle
+    t =   229.16s     Find the "Stretch the tyres onto the rims" StaticText
+    t =   229.33s     Check for interrupting elements affecting "Stretch the tyres onto the rims" StaticText
+    t =   229.41s     Synthesize event
+    t =   229.71s     Wait for com.corvusar.partrun to idle
+    t =   229.86s Waiting 5.0s for "Step" NavigationBar to exist
+    t =   230.92s     Checking `Expect predicate `existsNoRetry == 1` for object "Step" NavigationBar`
+    t =   230.92s         Checking existence of `"Step" NavigationBar`
+    t =   231.15s Added attachment named 'dark-step'
+    t =   234.83s Checking existence of `Button (First Match)`
+    t =   235.14s Checking existence of `"Inventory" Button`
+    t =   235.22s Checking existence of `"Inventory" Button`
+    t =   235.28s Checking existence of `"Inventory" Button`
+    t =   235.35s Tap "Inventory" Button
+    t =   235.35s     Wait for com.corvusar.partrun to idle
+    t =   235.35s     Find the "Inventory" Button
+    t =   235.44s     Check for interrupting elements affecting "shippingbox" Button
+    t =   235.50s     Synthesize event
+    t =   235.83s     Wait for com.corvusar.partrun to idle
+    t =   237.81s Waiting 5.0s for "addStock" Button to exist
+    t =   238.85s     Checking `Expect predicate `existsNoRetry == 1` for object "addStock" Button`
+    t =   238.85s         Checking existence of `"addStock" Button`
+    t =   239.17s Added attachment named 'dark-inventory'
+    t =   243.53s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4800893952.1534)
+    t =   244.59s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4800893952.1534) (retry 1)
+    t =   245.65s     Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4800893952.1534) (retry 2)
+    t =   245.70s Tap "addStock" Button
+    t =   245.70s     Wait for com.corvusar.partrun to idle
+    t =   245.71s     Find the "addStock" Button
+    t =   245.82s     Check for interrupting elements affecting "addStock" Button
+    t =   245.90s     Synthesize event
+    t =   246.23s     Wait for com.corvusar.partrun to idle
+    t =   247.60s Waiting 5.0s for "addStock.quantity" TextField to exist
+    t =   248.66s     Checking `Expect predicate `existsNoRetry == 1` for object "addStock.quantity" TextField`
+    t =   248.66s         Checking existence of `"addStock.quantity" TextField`
+    t =   249.13s Added attachment named 'dark-add-stock'
+    t =   258.13s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4799791552.1577)
+    t =   258.29s Find the "Save" Button
+    t =   258.46s Find the "Save" Button
+    t =   258.63s Find the "Save" Button
+    t =   258.79s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4805287424.1688)
+    t =   258.96s Find the "price.amount" TextField
+    t =   259.13s Find the "price.amount" TextField
+    t =   259.29s Find the "price.amount" TextField
+    t =   259.45s Tap "Cancel" Button
+    t =   259.45s     Wait for com.corvusar.partrun to idle
+    t =   259.45s     Find the "Cancel" Button
+    t =   259.58s     Check for interrupting elements affecting "Cancel" Button
+    t =   259.74s     Synthesize event
+    t =   260.07s     Wait for com.corvusar.partrun to idle
+    t =   260.95s Checking existence of `Button (First Match)`
+    t =   261.24s Checking existence of `"Agent" Button`
+    t =   261.39s Checking existence of `"Agent" Button`
+    t =   261.51s Checking existence of `"Agent" Button`
+    t =   261.61s Tap "Agent" Button
+    t =   261.61s     Wait for com.corvusar.partrun to idle
+    t =   261.61s     Find the "Agent" Button
+    t =   261.72s     Check for interrupting elements affecting "bubble.left.and.text.bubble.right" Button
+    t =   261.81s     Synthesize event
+    t =   262.15s     Wait for com.corvusar.partrun to idle
+    t =   263.67s Waiting 10.0s for "messages-Bench PC" Switch to exist
+    t =   264.72s     Checking `Expect predicate `existsNoRetry == 1` for object "messages-Bench PC" Switch`
+    t =   264.73s         Checking existence of `"messages-Bench PC" Switch`
+    t =   265.32s Added attachment named 'dark-agent'
+    t =   270.72s Checking existence of `Button (First Match)`
+    t =   271.14s Checking existence of `"Settings" Button`
+    t =   271.22s Checking existence of `"Settings" Button`
+    t =   271.30s Checking existence of `"Settings" Button`
+    t =   271.36s Tap "Settings" Button
+    t =   271.36s     Wait for com.corvusar.partrun to idle
+    t =   271.37s     Find the "Settings" Button
+    t =   271.43s     Check for interrupting elements affecting "gearshape" Button
+    t =   271.49s     Synthesize event
+    t =   271.81s     Wait for com.corvusar.partrun to idle
+    t =   273.95s Waiting 5.0s for "Pause network sync" Switch to exist
+    t =   274.99s     Checking `Expect predicate `existsNoRetry == 1` for object "Pause network sync" Switch`
+    t =   275.00s         Checking existence of `"Pause network sync" Switch`
+    t =   275.45s Added attachment named 'dark-settings'
+    t =   283.32s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4806892096.1920)
+    t =   283.47s Find the "Off" StaticText
+    t =   283.57s Find the "Off" StaticText
+    t =   283.67s Find the "Off" StaticText
+    t =   283.75s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4799791552.1928)
+    t =   283.85s Find the "Storage" StaticText
+    t =   283.92s Find the "Storage" StaticText
+    t =   284.03s Find the "Storage" StaticText
+    t =   284.11s Checking existence of `Button (First Match)`
+    t =   284.41s Checking existence of `"Settings" Button`
+    t =   284.50s Checking existence of `"Settings" Button`
+    t =   284.61s Checking existence of `"Settings" Button`
+    t =   284.71s Tap "Settings" Button
+    t =   284.71s     Wait for com.corvusar.partrun to idle
+    t =   284.72s     Find the "Settings" Button
+    t =   284.85s     Check for interrupting elements affecting "gearshape" Button
+    t =   284.97s     Synthesize event
+    t =   285.29s     Wait for com.corvusar.partrun to idle
+    t =   286.08s Waiting 5.0s for "Pause network sync" Switch to exist
+    t =   287.12s     Checking `Expect predicate `existsNoRetry == 1` for object "Pause network sync" Switch`
+    t =   287.12s         Checking existence of `"Pause network sync" Switch`
+    t =   287.23s Checking existence of `"Replace recovery key" Button`
+    t =   287.62s Swipe up Target Application 'com.corvusar.partrun'
+    t =   287.62s     Wait for com.corvusar.partrun to idle
+    t =   287.63s     Find the Target Application 'com.corvusar.partrun'
+    t =   287.69s     Check for interrupting elements affecting "PartRun" Application
+    t =   287.78s     Synthesize event
+    t =   288.22s     Wait for com.corvusar.partrun to idle
+    t =   289.48s Checking existence of `"Replace recovery key" Button`
+    t =   289.84s Find the "Replace recovery key" Button
+    t =   290.17s Checking existence of `"Replace recovery key" Button`
+    t =   290.55s Find the "Replace recovery key" Button
+    t =   290.89s Checking existence of `"Replace recovery key" Button`
+    t =   291.21s Find the "Replace recovery key" Button
+    t =   291.56s Checking existence of `"Replace recovery key" Button`
+    t =   291.83s Find the "Replace recovery key" Button
+    t =   292.17s Checking existence of `"Replace recovery key" Button`
+    t =   292.47s Find the "Replace recovery key" Button
+    t =   292.74s Tap "Replace recovery key" Button
+    t =   292.74s     Wait for com.corvusar.partrun to idle
+    t =   292.74s     Find the "Replace recovery key" Button
+    t =   293.00s     Check for interrupting elements affecting "Replace recovery key" Button
+    t =   293.12s     Synthesize event
+    t =   293.44s     Wait for com.corvusar.partrun to idle
+    t =   293.87s Waiting 5.0s for "Current recovery key" SecureTextField to exist
+    t =   294.92s     Checking `Expect predicate `existsNoRetry == 1` for object "Current recovery key" SecureTextField`
+    t =   294.92s         Checking existence of `"Current recovery key" SecureTextField`
+    t =   295.08s Find the "Current recovery key" SecureTextField
+    t =   295.25s Find the "Current recovery key" SecureTextField
+    t =   295.37s Find the "Current recovery key" SecureTextField
+    t =   295.51s Find the "Current recovery key" SecureTextField
+    t =   295.64s Find the "Current recovery key" SecureTextField
+    t =   295.89s Added attachment named 'key-current'
+    t =   296.93s Checking `Expect predicate `hittable == 1` for object "Current recovery key" SecureTextField`
+    t =   296.93s     Find the "Current recovery key" SecureTextField
+    t =   297.05s Tap "Current recovery key" SecureTextField
+    t =   297.05s     Wait for com.corvusar.partrun to idle
+    t =   297.06s     Find the "Current recovery key" SecureTextField
+    t =   297.15s     Check for interrupting elements affecting "Current recovery key" SecureTextField
+    t =   297.22s     Synthesize event
+    t =   297.54s     Wait for com.corvusar.partrun to idle
+    t =   298.09s Waiting 4.0s for Keyboard (First Match) to exist
+    t =   299.16s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =   299.16s         Checking existence of `Keyboard (First Match)`
+    t =   299.19s Find the "Current recovery key" SecureTextField
+    t =   299.40s Type 'prk1.0ff096a7ed134...' into "Current recovery key" SecureTextField
+    t =   299.40s     Wait for com.corvusar.partrun to idle
+    t =   299.40s     Find the "Current recovery key" SecureTextField
+    t =   299.56s     Check for interrupting elements affecting "Current recovery key" SecureTextField
+    t =   299.67s     Synthesize event
+    t =   301.24s     Wait for com.corvusar.partrun to idle
+    t =   301.24s Tap "Make a new key" Button
+    t =   301.24s     Wait for com.corvusar.partrun to idle
+    t =   301.25s     Find the "Make a new key" Button
+    t =   301.36s     Check for interrupting elements affecting "Make a new key" Button
+    t =   301.47s     Synthesize event
+    t =   301.78s     Wait for com.corvusar.partrun to idle
+    t =   301.80s Waiting 20.0s for StaticText (First Match) to exist
+    t =   302.86s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =   302.86s         Checking existence of `StaticText (First Match)`
+    t =   303.48s Added attachment named 'key-new'
+    t =   303.49s Find the StaticText (First Match)
+    t =   304.01s Tap "I saved it" Button
+    t =   304.01s     Wait for com.corvusar.partrun to idle
+    t =   304.02s     Find the "I saved it" Button
+    t =   304.28s     Check for interrupting elements affecting "I saved it" Button
+    t =   304.51s     Synthesize event
+    t =   304.91s     Wait for com.corvusar.partrun to idle
+    t =   305.80s Waiting 5.0s for "New recovery key" SecureTextField to exist
+    t =   306.83s     Checking `Expect predicate `existsNoRetry == 1` for object "New recovery key" SecureTextField`
+    t =   306.83s         Checking existence of `"New recovery key" SecureTextField`
+    t =   307.19s Added attachment named 'dark-key-confirm'
+    t =   313.79s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4808135488.2127)
+    t =   313.94s Find the "Replace recovery key" Button
+    t =   314.07s Find the "Replace recovery key" Button
+    t =   314.19s Find the "Replace recovery key" Button
+    t =   314.28s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4820083456.2135)
+    t =   314.38s Find the "New recovery key" SecureTextField
+    t =   314.50s Find the "New recovery key" SecureTextField
+    t =   314.60s Find the "New recovery key" SecureTextField
+    t =   314.69s Checking existence of `"BackButton" Button`
+    t =   314.81s Tap "BackButton" Button
+    t =   314.81s     Wait for com.corvusar.partrun to idle
+    t =   314.81s     Find the "BackButton" Button
+    t =   314.95s     Check for interrupting elements affecting "BackButton" Button
+    t =   315.07s     Synthesize event
+    t =   315.40s     Wait for com.corvusar.partrun to idle
+    t =   316.25s Waiting 5.0s for "I saved it" Button to exist
+    t =   317.30s     Checking `Expect predicate `existsNoRetry == 1` for object "I saved it" Button`
+    t =   317.30s         Checking existence of `"I saved it" Button`
+    t =   317.69s Added attachment named 'dark-key-save'
+    t =   324.22s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4820502272.2119)
+    t =   324.40s Find the "prk1.0ff096a7ed1340189cfede7e197b490f.dwo0HdNmZ8xImik6KvYwrEFjMm_8UNSpyEHQH9r6I3E" StaticText
+    t =   324.53s Find the "prk1.0ff096a7ed1340189cfede7e197b490f.dwo0HdNmZ8xImik6KvYwrEFjMm_8UNSpyEHQH9r6I3E" StaticText
+    t =   324.64s Find the "prk1.0ff096a7ed1340189cfede7e197b490f.dwo0HdNmZ8xImik6KvYwrEFjMm_8UNSpyEHQH9r6I3E" StaticText
+    t =   324.73s Tap "Cancel" Button
+    t =   324.73s     Wait for com.corvusar.partrun to idle
+    t =   324.74s     Find the "Cancel" Button
+    t =   324.83s     Check for interrupting elements affecting "Cancel" Button
+    t =   324.95s     Synthesize event
+    t =   325.28s     Wait for com.corvusar.partrun to idle
+    t =   326.89s Waiting 5.0s for "Stop" Button to exist
+    t =   327.90s     Checking `Expect predicate `existsNoRetry == 1` for object "Stop" Button`
+    t =   327.90s         Checking existence of `"Stop" Button`
+    t =   328.10s Get all elements bound by index for: Elements matching predicate 'label == "Stop"'
+    t =   328.25s Find the Button (Element at index 0)
+    t =   328.42s Tap "Stop" Button
+    t =   328.42s     Wait for com.corvusar.partrun to idle
+    t =   328.42s     Find the "Stop" Button
+    t =   328.56s     Check for interrupting elements affecting "Stop" Button
+    t =   328.70s     Synthesize event
+    t =   329.00s     Wait for com.corvusar.partrun to idle
+    t =   330.12s Waiting 5.0s for "I saved it" Button to not exist
+    t =   331.16s     Checking `Expect predicate `existsNoRetry == 0` for object "I saved it" Button`
+    t =   331.16s         Checking existence of `"I saved it" Button`
+    t =   331.27s Swipe down Target Application 'com.corvusar.partrun'
+    t =   331.27s     Wait for com.corvusar.partrun to idle
+    t =   331.27s     Find the Target Application 'com.corvusar.partrun'
+    t =   331.36s     Check for interrupting elements affecting "PartRun" Application
+    t =   331.45s     Synthesize event
+    t =   331.88s     Wait for com.corvusar.partrun to idle
+    t =   332.81s Swipe down Target Application 'com.corvusar.partrun'
+    t =   332.81s     Wait for com.corvusar.partrun to idle
+    t =   332.82s     Find the Target Application 'com.corvusar.partrun'
+    t =   332.90s     Check for interrupting elements affecting "PartRun" Application
+    t =   332.97s     Synthesize event
+    t =   333.41s     Wait for com.corvusar.partrun to idle
+    t =   333.90s Swipe down Target Application 'com.corvusar.partrun'
+    t =   333.91s     Wait for com.corvusar.partrun to idle
+    t =   333.91s     Find the Target Application 'com.corvusar.partrun'
+    t =   334.03s     Check for interrupting elements affecting "PartRun" Application
+    t =   334.15s     Synthesize event
+    t =   334.63s     Wait for com.corvusar.partrun to idle
+    t =   335.34s Swipe down Target Application 'com.corvusar.partrun'
+    t =   335.34s     Wait for com.corvusar.partrun to idle
+    t =   335.34s     Find the Target Application 'com.corvusar.partrun'
+    t =   335.46s     Check for interrupting elements affecting "PartRun" Application
+    t =   335.54s     Synthesize event
+    t =   335.98s     Wait for com.corvusar.partrun to idle
+    t =   336.49s Waiting 10.0s for "Computers" Button to exist
+    t =   337.52s     Checking `Expect predicate `existsNoRetry == 1` for object "Computers" Button`
+    t =   337.53s         Checking existence of `"Computers" Button`
+    t =   338.07s Find the Target Application 'com.corvusar.partrun'
+    t =   338.13s Checking existence of `"Computers" Button`
+    t =   338.39s Find the "Computers" Button
+    t =   338.66s Find the "Computers" Button
+    t =   338.97s Checking existence of `"Computers" Button`
+    t =   339.31s Find the "Computers" Button
+    t =   339.62s Find the "Computers" Button
+    t =   339.85s Checking existence of `"Computers" Button`
+    t =   340.07s Find the "Computers" Button
+    t =   340.38s Find the "Computers" Button
+    t =   340.64s Checking existence of `"Computers" Button`
+    t =   340.83s Find the "Computers" Button
+    t =   341.06s Find the "Computers" Button
+    t =   341.31s Checking existence of `"Computers" Button`
+    t =   341.56s Find the "Computers" Button
+    t =   341.81s Find the "Computers" Button
+    t =   342.02s Checking existence of `"Computers" Button`
+    t =   342.30s Find the "Computers" Button
+    t =   342.59s Find the "Computers" Button
+    t =   342.84s Tap "Computers" Button
+    t =   342.84s     Wait for com.corvusar.partrun to idle
+    t =   342.85s     Find the "Computers" Button
+    t =   343.12s     Check for interrupting elements affecting "Computers" Button
+    t =   343.21s     Synthesize event
+    t =   343.54s     Wait for com.corvusar.partrun to idle
+    t =   344.53s Waiting 10.0s for "Bench PC" StaticText to exist
+    t =   345.54s     Checking `Expect predicate `existsNoRetry == 1` for object "Bench PC" StaticText`
+    t =   345.54s         Checking existence of `"Bench PC" StaticText`
+    t =   345.93s Added attachment named 'dark-computers'
+    t =   350.12s Checking existence of `"BackButton" Button`
+    t =   350.32s Tap "BackButton" Button
+    t =   350.32s     Wait for com.corvusar.partrun to idle
+    t =   350.33s     Find the "BackButton" Button
+    t =   350.46s     Check for interrupting elements affecting "BackButton" Button
+    t =   350.54s     Synthesize event
+    t =   350.87s     Wait for com.corvusar.partrun to idle
+    t =   351.47s Waiting 10.0s for "Storage" Button to exist
+    t =   352.47s     Checking `Expect predicate `existsNoRetry == 1` for object "Storage" Button`
+    t =   352.47s         Checking existence of `"Storage" Button`
+    t =   352.69s Find the Target Application 'com.corvusar.partrun'
+    t =   352.74s Checking existence of `"Storage" Button`
+    t =   352.98s Find the "Storage" Button
+    t =   353.20s Find the "Storage" Button
+    t =   353.40s Checking existence of `"Storage" Button`
+    t =   353.65s Find the "Storage" Button
+    t =   353.99s Find the "Storage" Button
+    t =   354.24s Checking existence of `"Storage" Button`
+    t =   354.50s Find the "Storage" Button
+    t =   354.84s Find the "Storage" Button
+    t =   355.15s Checking existence of `"Storage" Button`
+    t =   355.39s Find the "Storage" Button
+    t =   355.68s Find the "Storage" Button
+    t =   355.93s Checking existence of `"Storage" Button`
+    t =   356.18s Find the "Storage" Button
+    t =   356.50s Find the "Storage" Button
+    t =   356.75s Checking existence of `"Storage" Button`
+    t =   356.97s Find the "Storage" Button
+    t =   357.20s Find the "Storage" Button
+    t =   357.41s Tap "Storage" Button
+    t =   357.41s     Wait for com.corvusar.partrun to idle
+    t =   357.42s     Find the "Storage" Button
+    t =   357.63s     Check for interrupting elements affecting "Storage" Button
+    t =   357.71s     Synthesize event
+    t =   358.02s     Wait for com.corvusar.partrun to idle
+    t =   358.98s Waiting 10.0s for "storage.phoneSize" StaticText to exist
+    t =   359.99s     Checking `Expect predicate `existsNoRetry == 1` for object "storage.phoneSize" StaticText`
+    t =   359.99s         Checking existence of `"storage.phoneSize" StaticText`
+    t =   360.19s Added attachment named 'dark-storage'
+    t =   364.73s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4820440768.2393)
+    t =   364.79s Find the "Zero kB of 100 MB used" StaticText
+    t =   364.85s Find the "Zero kB of 100 MB used" StaticText
+    t =   364.93s Find the "Zero kB of 100 MB used" StaticText
+    t =   364.98s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4820463424.2395)
+    t =   365.06s Find the "Clear server storage" Button
+    t =   365.12s Find the "Clear server storage" Button
+    t =   365.18s Find the "Clear server storage" Button
+    t =   365.24s Find the Any (Descendant with identity binding to AX element pid: 46762, elementOrHash.elementID: 4820099840.2399)
+    t =   365.29s Find the "Delete all from this iPhone" Button
+    t =   365.35s Find the "Delete all from this iPhone" Button
+    t =   365.41s Find the "Delete all from this iPhone" Button
+    t =   365.46s Setting device orientation to Landscape Left
+    t =   365.48s     Device orientation changed to Landscape Left
+    t =   365.90s     Interface orientation changed to Landscape Right
+    t =   366.06s     Wait for com.corvusar.partrun to idle
+    t =   370.04s Added attachment named 'dark-settings-landscape'
+    t =   370.04s Checking existence of `Button (First Match)`
+    t =   370.63s Checking existence of `"Projects" Button`
+    t =   370.73s Checking existence of `"Projects" Button`
+    t =   370.80s Checking existence of `"Projects" Button`
+    t =   370.85s Tap "Projects" Button
+    t =   370.85s     Wait for com.corvusar.partrun to idle
+    t =   370.86s     Find the "Projects" Button
+    t =   370.95s     Check for interrupting elements affecting "folder" Button
+    t =   371.03s     Synthesize event
+    t =   371.35s     Wait for com.corvusar.partrun to idle
+    t =   374.49s Added attachment named 'dark-projects-landscape'
+    t =   374.49s Checking existence of `"CNC Prototype" StaticText`
+    t =   374.55s Setting device orientation to Portrait
+    t =   374.56s     Device orientation changed to Portrait
+    t =   374.68s     Interface orientation changed to Portrait
+    t =   374.68s     Wait for com.corvusar.partrun to idle
+    t =   378.47s Added attachment named 'dark-projects-portrait-again'
+    t =   378.47s Added attachment named 'audit-dark'
+    t =   378.47s Setting device orientation to Portrait
+    t =   378.48s     Wait for com.corvusar.partrun to idle
+    t =   378.48s Tear Down
+Test Case '-[PartRunUITests.PartRunUITests testScreensInDark]' passed (379.055 seconds).
+Test Case '-[PartRunUITests.PartRunUITests testScreensWithLargeText]' started.
+    t =     0.00s Start Test at 2026-12-29 21:42:08.615
+    t =     0.11s Set Up
+    t =     0.11s     Setting device orientation to Portrait
+    t =     0.12s         Wait for com.corvusar.partrun to idle
+    t =     0.12s     Open com.corvusar.partrun
+    t =     0.13s         Launch com.corvusar.partrun
+    t =     0.13s             Terminate com.corvusar.partrun:46762
+2026-12-29 21:42:10.550 xcodebuild[43969:115314] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 21:42:10.550 xcodebuild[43969:115314] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     3.14s             Setting up automation session
+    t =     6.47s             Wait for com.corvusar.partrun to idle
+    t =     8.78s Terminate com.corvusar.partrun:65072
+    t =     9.83s Open com.corvusar.partrun
+    t =     9.83s     Launch com.corvusar.partrun
+2026-12-29 21:42:18.468 xcodebuild[43969:115314] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-29 21:42:18.468 xcodebuild[43969:115314] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    10.76s         Setting up automation session
+    t =    12.53s         Wait for com.corvusar.partrun to idle
+2026-12-29 21:42:22.900003+0000 PartRunUITests-Runner[45722:158522] [connection] nw_socket_handle_socket_event [C2.1.1:2] Socket SO_ERROR [61: Connection refused]
+2026-12-29 21:42:22.900216+0000 PartRunUITests-Runner[45722:158522] [connection] nw_endpoint_flow_failed_with_error [C2.1.1 ::1.18771 in_progress socket-flow (satisfied (Path is satisfied), interface: lo0)] already failing, returning
+    t =    15.51s Waiting 5.0s for "I have a recovery key" Button to exist
+    t =    16.53s     Checking `Expect predicate `existsNoRetry == 1` for object "I have a recovery key" Button`
+    t =    16.53s         Checking existence of `"I have a recovery key" Button`
+    t =    16.77s Added attachment named 'large-welcome'
+    t =    18.91s Tap "I have a recovery key" Button
+    t =    18.91s     Wait for com.corvusar.partrun to idle
+    t =    18.92s     Find the "I have a recovery key" Button
+    t =    19.00s     Check for interrupting elements affecting "I have a recovery key" Button
+    t =    19.07s     Synthesize event
+    t =    19.38s     Wait for com.corvusar.partrun to idle
+    t =    20.78s Checking `Expect predicate `hittable == 1` for object "Recovery key" SecureTextField`
+    t =    20.78s     Find the "Recovery key" SecureTextField
+    t =    20.99s Tap "Recovery key" SecureTextField
+    t =    20.99s     Wait for com.corvusar.partrun to idle
+    t =    21.00s     Find the "Recovery key" SecureTextField
+    t =    21.10s     Check for interrupting elements affecting "Recovery key" SecureTextField
+    t =    21.20s     Synthesize event
+    t =    21.60s     Wait for com.corvusar.partrun to idle
+    t =    22.68s Waiting 4.0s for Keyboard (First Match) to exist
+    t =    23.69s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    23.69s         Checking existence of `Keyboard (First Match)`
+    t =    23.77s Find the "Recovery key" SecureTextField
+    t =    23.86s Type 'prk1.5b76eebe43de4...' into "Recovery key" SecureTextField
+    t =    23.86s     Wait for com.corvusar.partrun to idle
+    t =    23.88s     Find the "Recovery key" SecureTextField
+    t =    23.96s     Check for interrupting elements affecting "Recovery key" SecureTextField
+    t =    24.08s     Synthesize event
+    t =    25.65s     Wait for com.corvusar.partrun to idle
+    t =    26.66s Checking `Expect predicate `enabled == 1` for object "Access account" Button`
+    t =    26.66s     Find the "Access account" Button
+    t =    26.77s Tap "Access account" Button
+    t =    26.77s     Wait for com.corvusar.partrun to idle
+    t =    26.77s     Find the "Access account" Button
+    t =    26.86s     Check for interrupting elements affecting "Access account" Button
+    t =    26.95s     Synthesize event
+    t =    27.28s     Wait for com.corvusar.partrun to idle
+    t =    27.29s Waiting 25.0s for "Recovery key" SecureTextField to not exist
+    t =    28.34s     Checking `Expect predicate `existsNoRetry == 0` for object "Recovery key" SecureTextField`
+    t =    28.34s         Checking existence of `"Recovery key" SecureTextField`
+    t =    28.97s         Capturing element debug description
+    t =    29.30s     Checking `Expect predicate `existsNoRetry == 0` for object "Recovery key" SecureTextField`
+    t =    29.30s         Checking existence of `"Recovery key" SecureTextField`
+    t =    29.97s Waiting 20.0s for "Next stop · 1" StaticText to exist
+    t =    31.02s     Checking `Expect predicate `existsNoRetry == 1` for object "Next stop · 1" StaticText`
+    t =    31.02s         Checking existence of `"Next stop · 1" StaticText`
+    t =    31.37s Added attachment named 'large-run'
+    t =    36.75s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408437696.265)
+    t =    36.88s Find the "Tap a number to record what you bought. Swipe right if you got them all." StaticText
+    t =    36.99s Find the "Tap a number to record what you bought. Swipe right if you got them all." StaticText
+    t =    37.11s Find the "Tap a number to record what you bought. Swipe right if you got them all." StaticText
+    t =    37.18s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408438592.266)
+    t =    37.29s Find the "Got it" Button
+    t =    37.39s Find the "Got it" Button
+    t =    37.46s Find the "Got it" Button
+    t =    37.56s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4708435200.188)
+    t =    37.63s Find the "Search parts or projects" SearchField
+    t =    37.73s Find the "Search parts or projects" SearchField
+    t =    37.82s Find the "Search parts or projects" SearchField
+    t =    37.90s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408435904.277)
+    t =    37.99s Find the "Navigate" StaticText
+    t =    38.09s Find the "Navigate" StaticText
+    t =    38.17s Find the "Navigate" StaticText
+    t =    38.24s Tap "Expedition" Button
+    t =    38.24s     Wait for com.corvusar.partrun to idle
+    t =    38.25s     Find the "Expedition" Button
+    t =    38.41s     Check for interrupting elements affecting "Expedition" Button
+    t =    38.51s     Synthesize event
+    t =    38.83s     Wait for com.corvusar.partrun to idle
+    t =    39.91s Waiting 5.0s for "Karaköy Rulman" StaticText to exist
+    t =    40.95s     Checking `Expect predicate `existsNoRetry == 1` for object "Karaköy Rulman" StaticText`
+    t =    40.95s         Checking existence of `"Karaköy Rulman" StaticText`
+    t =    41.41s Added attachment named 'large-expedition'
+    t =    45.49s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408381824.333)
+    t =    45.62s Find the "Add Stop" StaticText
+    t =    45.75s Find the "Add Stop" StaticText
+    t =    45.87s Find the "Add Stop" StaticText
+    t =    46.02s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4361749824.328)
+    t =    46.11s Find the "Stop 1" StaticText
+    t =    46.18s Find the "Stop 1" StaticText
+    t =    46.27s Find the "Stop 1" StaticText
+    t =    46.32s Checking existence of `"BackButton" Button`
+    t =    46.41s Tap "BackButton" Button
+    t =    46.41s     Wait for com.corvusar.partrun to idle
+    t =    46.41s     Find the "BackButton" Button
+    t =    46.57s     Check for interrupting elements affecting "BackButton" Button
+    t =    46.63s     Synthesize event
+    t =    46.95s     Wait for com.corvusar.partrun to idle
+    t =    47.89s Waiting 10.0s for "608-2RS" StaticText to exist
+    t =    48.93s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    48.93s         Checking existence of `"608-2RS" StaticText`
+    t =    49.16s         Capturing element debug description
+    t =    49.95s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    49.95s         Checking existence of `"608-2RS" StaticText`
+    t =    50.16s         Capturing element debug description
+    t =    50.90s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    50.90s         Checking existence of `"608-2RS" StaticText`
+    t =    51.11s         Capturing element debug description
+    t =    51.93s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    51.93s         Checking existence of `"608-2RS" StaticText`
+    t =    52.20s         Capturing element debug description
+    t =    52.93s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    52.93s         Checking existence of `"608-2RS" StaticText`
+    t =    53.32s         Capturing element debug description
+    t =    53.93s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    53.93s         Checking existence of `"608-2RS" StaticText`
+    t =    54.20s         Capturing element debug description
+    t =    54.93s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    54.93s         Checking existence of `"608-2RS" StaticText`
+    t =    55.17s         Capturing element debug description
+    t =    55.90s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    55.91s         Checking existence of `"608-2RS" StaticText`
+    t =    56.16s         Capturing element debug description
+    t =    56.90s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    56.90s         Checking existence of `"608-2RS" StaticText`
+    t =    57.12s         Capturing element debug description
+    t =    57.90s     Checking `Expect predicate `existsNoRetry == 1` for object "608-2RS" StaticText`
+    t =    57.90s         Checking existence of `"608-2RS" StaticText`
+    t =    58.12s         Capturing element debug description
+    t =    58.12s     Checking existence of `"608-2RS" StaticText`
+    t =    58.32s Collecting debug information to assist test failure triage
+    t =    58.33s     Requesting snapshot of accessibility hierarchy for app with pid 65296
+    t =    58.56s Find the Target Application 'com.corvusar.partrun'
+    t =    58.67s Checking existence of `"608-2RS" StaticText`
+    t =    59.06s Swipe up Target Application 'com.corvusar.partrun'
+    t =    59.06s     Wait for com.corvusar.partrun to idle
+    t =    59.06s     Find the Target Application 'com.corvusar.partrun'
+    t =    59.13s     Check for interrupting elements affecting "PartRun" Application
+    t =    59.21s     Synthesize event
+    t =    59.64s     Wait for com.corvusar.partrun to idle
+    t =    62.13s Checking existence of `"608-2RS" StaticText`
+    t =    62.75s Find the "608-2RS" StaticText
+    t =    63.25s Find the "608-2RS" StaticText
+    t =    63.68s Checking existence of `"608-2RS" StaticText`
+    t =    63.89s Find the "608-2RS" StaticText
+    t =    64.19s Find the "608-2RS" StaticText
+    t =    64.38s Checking existence of `"608-2RS" StaticText`
+    t =    64.65s Find the "608-2RS" StaticText
+    t =    64.89s Find the "608-2RS" StaticText
+    t =    65.14s Checking existence of `"608-2RS" StaticText`
+    t =    65.40s Find the "608-2RS" StaticText
+    t =    65.64s Find the "608-2RS" StaticText
+    t =    65.85s Checking existence of `"608-2RS" StaticText`
+    t =    66.06s Find the "608-2RS" StaticText
+    t =    66.28s Find the "608-2RS" StaticText
+    t =    66.54s Tap "608-2RS" StaticText
+    t =    66.54s     Wait for com.corvusar.partrun to idle
+    t =    66.55s     Find the "608-2RS" StaticText
+    t =    66.76s     Check for interrupting elements affecting "608-2RS" StaticText
+    t =    66.85s     Synthesize event
+    t =    67.16s     Wait for com.corvusar.partrun to idle
+    t =    67.43s Waiting 5.0s for "Record purchase" Button to exist
+    t =    68.45s     Checking `Expect predicate `existsNoRetry == 1` for object "Record purchase" Button`
+    t =    68.45s         Checking existence of `"Record purchase" Button`
+    t =    68.92s Added attachment named 'large-part'
+    t =    73.04s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408753472.425)
+    t =    73.12s Find the "Estimate" StaticText
+    t =    73.17s Find the "Estimate" StaticText
+    t =    73.23s Find the "Estimate" StaticText
+    t =    73.29s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408744512.426)
+    t =    73.34s Find the "TRY 92.50 each" StaticText
+    t =    73.40s Find the "TRY 92.50 each" StaticText
+    t =    73.46s Find the "TRY 92.50 each" StaticText
+    t =    73.50s Tap "Record purchase" Button
+    t =    73.50s     Wait for com.corvusar.partrun to idle
+    t =    73.51s     Find the "Record purchase" Button
+    t =    73.62s     Check for interrupting elements affecting "Record purchase" Button
+    t =    73.69s     Synthesize event
+    t =    74.00s     Wait for com.corvusar.partrun to idle
+    t =    74.21s Waiting 5.0s for "Save purchase" Button to exist
+    t =    75.27s     Checking `Expect predicate `existsNoRetry == 1` for object "Save purchase" Button`
+    t =    75.27s         Checking existence of `"Save purchase" Button`
+    t =    75.38s Find the "purchase.quantity" TextField
+    t =    75.49s Find the "Save purchase" Button
+    t =    75.75s Added attachment named 'large-purchase'
+    t =    80.62s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408965120.520)
+    t =    80.71s Find the "Covers everything you need" StaticText
+    t =    80.78s Find the "Covers everything you need" StaticText
+    t =    80.86s Find the "Covers everything you need" StaticText
+    t =    80.95s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408985792.506)
+    t =    81.03s Find the "Save purchase" Button
+    t =    81.11s Find the "Save purchase" Button
+    t =    81.20s Find the "Save purchase" Button
+    t =    81.29s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408643520.503)
+    t =    81.38s Find the "Cancel" Button
+    t =    81.47s Find the "Cancel" Button
+    t =    81.57s Find the "Cancel" Button
+    t =    81.66s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4737687040.539)
+    t =    81.74s Find the "purchase.quantity" TextField
+    t =    81.83s Find the "purchase.quantity" TextField
+    t =    81.92s Find the "purchase.quantity" TextField
+    t =    82.00s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408961984.515)
+    t =    82.11s Find the "Sealed bearing" StaticText
+    t =    82.20s Find the "Sealed bearing" StaticText
+    t =    82.29s Find the "Sealed bearing" StaticText
+    t =    82.38s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408962432.516)
+    t =    82.51s Find the "8 × 22 × 7 mm · 2RS seal" StaticText
+    t =    82.61s Find the "8 × 22 × 7 mm · 2RS seal" StaticText
+    t =    82.71s Find the "8 × 22 × 7 mm · 2RS seal" StaticText
+    t =    82.81s Tap "Cancel" Button
+    t =    82.81s     Wait for com.corvusar.partrun to idle
+    t =    82.81s     Find the "Cancel" Button
+    t =    82.95s     Check for interrupting elements affecting "Cancel" Button
+    t =    83.04s     Synthesize event
+    t =    83.40s     Wait for com.corvusar.partrun to idle
+    t =    84.06s Waiting 10.0s for "editPrice" Button to exist
+    t =    85.10s     Checking `Expect predicate `existsNoRetry == 1` for object "editPrice" Button`
+    t =    85.10s         Checking existence of `"editPrice" Button`
+    t =    85.34s Find the Target Application 'com.corvusar.partrun'
+    t =    85.40s Checking existence of `"editPrice" Button`
+    t =    85.62s Find the "editPrice" Button
+    t =    86.00s Swipe up Target Application 'com.corvusar.partrun'
+    t =    86.00s     Wait for com.corvusar.partrun to idle
+    t =    86.01s     Find the Target Application 'com.corvusar.partrun'
+    t =    86.06s     Check for interrupting elements affecting "PartRun" Application
+    t =    86.13s     Synthesize event
+    t =    86.57s     Wait for com.corvusar.partrun to idle
+    t =    88.69s Checking existence of `"editPrice" Button`
+    t =    89.49s Find the "editPrice" Button
+    t =    90.00s Find the "editPrice" Button
+    t =    90.43s Checking existence of `"editPrice" Button`
+    t =    90.74s Find the "editPrice" Button
+    t =    91.06s Find the "editPrice" Button
+    t =    91.45s Checking existence of `"editPrice" Button`
+    t =    91.82s Find the "editPrice" Button
+    t =    92.43s Find the "editPrice" Button
+    t =    92.94s Checking existence of `"editPrice" Button`
+    t =    93.43s Find the "editPrice" Button
+    t =    94.01s Find the "editPrice" Button
+    t =    94.31s Checking existence of `"editPrice" Button`
+    t =    94.96s Find the "editPrice" Button
+    t =    95.32s Find the "editPrice" Button
+    t =    95.53s Tap "editPrice" Button
+    t =    95.53s     Wait for com.corvusar.partrun to idle
+    t =    95.53s     Find the "editPrice" Button
+    t =    95.75s     Check for interrupting elements affecting "editPrice" Button
+    t =    95.83s     Synthesize event
+    t =    96.14s     Wait for com.corvusar.partrun to idle
+    t =    96.27s Waiting 5.0s for "price.amount" TextField to exist
+    t =    97.30s     Checking `Expect predicate `existsNoRetry == 1` for object "price.amount" TextField`
+    t =    97.30s         Checking existence of `"price.amount" TextField`
+    t =    97.61s Added attachment named 'large-price'
+    t =   104.07s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408886592.685)
+    t =   104.22s Find the "What one piece costs now. What you really paid goes with the purchase." StaticText
+    t =   104.33s Find the "What one piece costs now. What you really paid goes with the purchase." StaticText
+    t =   104.45s Find the "What one piece costs now. What you really paid goes with the purchase." StaticText
+    t =   104.53s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408895552.681)
+    t =   104.63s Find the "Price of one" StaticText
+    t =   104.76s Find the "Price of one" StaticText
+    t =   104.87s Find the "Price of one" StaticText
+    t =   104.99s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408527488.680)
+    t =   105.09s Find the "Sealed bearing" StaticText
+    t =   105.19s Find the "Sealed bearing" StaticText
+    t =   105.33s Find the "Sealed bearing" StaticText
+    t =   105.41s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4737687040.682)
+    t =   105.54s Find the "price.amount" TextField
+    t =   105.63s Find the "price.amount" TextField
+    t =   105.73s Find the "price.amount" TextField
+    t =   105.81s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4737689600.684)
+    t =   105.91s Find the "Link to the product page" TextField
+    t =   106.01s Find the "Link to the product page" TextField
+    t =   106.11s Find the "Link to the product page" TextField
+    t =   106.21s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408966464.633)
+    t =   106.36s Find the "Cancel" Button
+    t =   106.43s Find the "Cancel" Button
+    t =   106.54s Find the "Cancel" Button
+    t =   106.63s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408887936.686)
+    t =   106.71s Find the "Remove estimate" Button
+    t =   106.82s Find the "Remove estimate" Button
+    t =   106.91s Find the "Remove estimate" Button
+    t =   107.03s Tap "Cancel" Button
+    t =   107.03s     Wait for com.corvusar.partrun to idle
+    t =   107.03s     Find the "Cancel" Button
+    t =   107.14s     Check for interrupting elements affecting "Cancel" Button
+    t =   107.24s     Synthesize event
+    t =   107.59s     Wait for com.corvusar.partrun to idle
+    t =   108.33s Waiting 10.0s for "editTags" Button to exist
+    t =   109.33s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   109.33s         Checking existence of `"editTags" Button`
+    t =   109.54s         Capturing element debug description
+    t =   110.33s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   110.33s         Checking existence of `"editTags" Button`
+    t =   110.53s         Capturing element debug description
+    t =   111.33s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   111.33s         Checking existence of `"editTags" Button`
+    t =   111.66s         Capturing element debug description
+    t =   112.35s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   112.35s         Checking existence of `"editTags" Button`
+    t =   112.54s         Capturing element debug description
+    t =   113.33s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   113.33s         Checking existence of `"editTags" Button`
+    t =   113.51s         Capturing element debug description
+    t =   114.35s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   114.35s         Checking existence of `"editTags" Button`
+    t =   114.57s         Capturing element debug description
+    t =   115.33s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   115.33s         Checking existence of `"editTags" Button`
+    t =   115.61s         Capturing element debug description
+    t =   116.34s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   116.34s         Checking existence of `"editTags" Button`
+    t =   116.51s         Capturing element debug description
+    t =   117.35s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   117.35s         Checking existence of `"editTags" Button`
+    t =   117.53s         Capturing element debug description
+    t =   118.33s     Checking `Expect predicate `existsNoRetry == 1` for object "editTags" Button`
+    t =   118.34s         Checking existence of `"editTags" Button`
+    t =   118.50s         Capturing element debug description
+    t =   118.50s     Checking existence of `"editTags" Button`
+    t =   118.67s Collecting debug information to assist test failure triage
+    t =   118.67s     Requesting snapshot of accessibility hierarchy for app with pid 65296
+    t =   118.78s Find the Target Application 'com.corvusar.partrun'
+    t =   118.84s Checking existence of `"editTags" Button`
+    t =   119.01s Swipe up Target Application 'com.corvusar.partrun'
+    t =   119.01s     Wait for com.corvusar.partrun to idle
+    t =   119.01s     Find the Target Application 'com.corvusar.partrun'
+    t =   119.05s     Check for interrupting elements affecting "PartRun" Application
+    t =   119.10s     Synthesize event
+    t =   119.55s     Wait for com.corvusar.partrun to idle
+    t =   121.65s Checking existence of `"editTags" Button`
+    t =   122.15s Find the "editTags" Button
+    t =   122.70s Find the "editTags" Button
+    t =   123.00s Checking existence of `"editTags" Button`
+    t =   123.22s Find the "editTags" Button
+    t =   123.47s Find the "editTags" Button
+    t =   123.69s Checking existence of `"editTags" Button`
+    t =   123.92s Find the "editTags" Button
+    t =   124.14s Find the "editTags" Button
+    t =   124.36s Checking existence of `"editTags" Button`
+    t =   124.68s Find the "editTags" Button
+    t =   124.96s Find the "editTags" Button
+    t =   125.20s Checking existence of `"editTags" Button`
+    t =   125.41s Find the "editTags" Button
+    t =   125.81s Find the "editTags" Button
+    t =   126.12s Tap "editTags" Button
+    t =   126.12s     Wait for com.corvusar.partrun to idle
+    t =   126.13s     Find the "editTags" Button
+    t =   126.34s     Check for interrupting elements affecting "editTags" Button
+    t =   126.40s     Synthesize event
+    t =   126.72s     Wait for com.corvusar.partrun to idle
+    t =   126.92s Waiting 5.0s for "tags.new" TextField to exist
+    t =   127.93s     Checking `Expect predicate `existsNoRetry == 1` for object "tags.new" TextField`
+    t =   127.93s         Checking existence of `"tags.new" TextField`
+    t =   128.29s Added attachment named 'large-tags'
+    t =   134.16s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4691434944.793)
+    t =   134.31s Find the "spindle" StaticText
+    t =   134.40s Find the "spindle" StaticText
+    t =   134.50s Find the "spindle" StaticText
+    t =   134.58s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4691437184.795)
+    t =   134.66s Find the "8 mm shaft" StaticText
+    t =   134.75s Find the "8 mm shaft" StaticText
+    t =   134.84s Find the "8 mm shaft" StaticText
+    t =   134.92s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408643520.749)
+    t =   135.00s Find the "Cancel" Button
+    t =   135.08s Find the "Cancel" Button
+    t =   135.17s Find the "Cancel" Button
+    t =   135.25s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408897344.798)
+    t =   135.35s Find the "Searchable by you and agents. Agents can add tags, never remove yours." StaticText
+    t =   135.43s Find the "Searchable by you and agents. Agents can add tags, never remove yours." StaticText
+    t =   135.51s Find the "Searchable by you and agents. Agents can add tags, never remove yours." StaticText
+    t =   135.59s Tap "Cancel" Button
+    t =   135.59s     Wait for com.corvusar.partrun to idle
+    t =   135.59s     Find the "Cancel" Button
+    t =   135.68s     Check for interrupting elements affecting "Cancel" Button
+    t =   135.76s     Synthesize event
+    t =   136.08s     Wait for com.corvusar.partrun to idle
+    t =   136.73s Checking existence of `Button (First Match)`
+    t =   136.78s Tap Button (First Match)
+    t =   136.79s     Wait for com.corvusar.partrun to idle
+    t =   136.79s     Find the Button (First Match)
+    t =   136.84s     Check for interrupting elements affecting "Run" Button
+    t =   136.90s     Synthesize event
+    t =   137.20s     Wait for com.corvusar.partrun to idle
+    t =   138.04s Waiting 5.0s for "Run" Button to not exist
+    t =   139.06s     Checking `Expect predicate `existsNoRetry == 0` for object "Run" Button`
+    t =   139.07s         Checking existence of `"Run" Button`
+    t =   139.27s Checking existence of `"Projects" Button`
+    t =   139.34s Checking existence of `"Projects" Button`
+    t =   139.41s Checking existence of `"Projects" Button`
+    t =   139.48s Tap "Projects" Button
+    t =   139.48s     Wait for com.corvusar.partrun to idle
+    t =   139.48s     Find the "Projects" Button
+    t =   139.56s     Check for interrupting elements affecting "folder" Button
+    t =   139.62s     Synthesize event
+    t =   139.95s     Wait for com.corvusar.partrun to idle
+    t =   141.58s Waiting 5.0s for "Mini" StaticText to exist
+    t =   142.62s     Checking `Expect predicate `existsNoRetry == 1` for object "Mini" StaticText`
+    t =   142.62s         Checking existence of `"Mini" StaticText`
+    t =   143.02s Added attachment named 'large-projects'
+    t =   146.64s Waiting 10.0s for "Robot V2" StaticText to exist
+    t =   147.67s     Checking `Expect predicate `existsNoRetry == 1` for object "Robot V2" StaticText`
+    t =   147.67s         Checking existence of `"Robot V2" StaticText`
+    t =   147.87s Find the Target Application 'com.corvusar.partrun'
+    t =   147.92s Checking existence of `"Robot V2" StaticText`
+    t =   148.14s Find the "Robot V2" StaticText
+    t =   148.38s Find the "Robot V2" StaticText
+    t =   148.61s Checking existence of `"Robot V2" StaticText`
+    t =   148.77s Find the "Robot V2" StaticText
+    t =   148.97s Find the "Robot V2" StaticText
+    t =   149.18s Checking existence of `"Robot V2" StaticText`
+    t =   149.34s Find the "Robot V2" StaticText
+    t =   149.53s Find the "Robot V2" StaticText
+    t =   149.70s Checking existence of `"Robot V2" StaticText`
+    t =   149.87s Find the "Robot V2" StaticText
+    t =   150.05s Find the "Robot V2" StaticText
+    t =   150.21s Checking existence of `"Robot V2" StaticText`
+    t =   150.37s Find the "Robot V2" StaticText
+    t =   150.54s Find the "Robot V2" StaticText
+    t =   150.73s Checking existence of `"Robot V2" StaticText`
+    t =   150.88s Find the "Robot V2" StaticText
+    t =   151.06s Find the "Robot V2" StaticText
+    t =   151.22s Tap "Robot V2" StaticText
+    t =   151.22s     Wait for com.corvusar.partrun to idle
+    t =   151.23s     Find the "Robot V2" StaticText
+    t =   151.41s     Check for interrupting elements affecting "Robot V2" StaticText
+    t =   151.46s     Synthesize event
+    t =   151.78s     Wait for com.corvusar.partrun to idle
+    t =   151.99s Waiting 5.0s for "Robot V2" NavigationBar to exist
+    t =   153.05s     Checking `Expect predicate `existsNoRetry == 1` for object "Robot V2" NavigationBar`
+    t =   153.05s         Checking existence of `"Robot V2" NavigationBar`
+    t =   153.50s Added attachment named 'large-project'
+    t =   158.37s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4752041152.980)
+    t =   158.49s Find the "Add part" StaticText
+    t =   158.59s Find the "Add part" StaticText
+    t =   158.65s Find the "Add part" StaticText
+    t =   158.72s Waiting 10.0s for "cost" Any to exist
+    t =   159.73s     Checking `Expect predicate `existsNoRetry == 1` for object "cost" Any`
+    t =   159.73s         Checking existence of `"cost" Any`
+    t =   160.31s Find the Target Application 'com.corvusar.partrun'
+    t =   160.37s Checking existence of `"cost" Any`
+    t =   161.16s Find the "cost" Any
+    t =   161.82s Find the "cost" Button
+    t =   162.48s Checking existence of `"cost" Button`
+    t =   163.10s Find the "cost" Button
+    t =   163.67s Find the "cost" Button
+    t =   164.21s Checking existence of `"cost" Button`
+    t =   164.76s Find the "cost" Button
+    t =   165.40s Find the "cost" Button
+    t =   166.09s Checking existence of `"cost" Button`
+    t =   166.89s Find the "cost" Button
+    t =   168.12s Find the "cost" Button
+    t =   168.93s Checking existence of `"cost" Button`
+    t =   169.65s Find the "cost" Button
+    t =   170.12s Find the "cost" Button
+    t =   170.67s Checking existence of `"cost" Button`
+    t =   171.05s Find the "cost" Button
+    t =   171.69s Find the "cost" Button
+    t =   172.20s Tap "cost" Button
+    t =   172.20s     Wait for com.corvusar.partrun to idle
+    t =   172.20s     Find the "cost" Button
+    t =   172.70s     Check for interrupting elements affecting "cost" Button
+    t =   172.89s     Synthesize event
+    t =   173.22s     Wait for com.corvusar.partrun to idle
+    t =   173.36s Waiting 5.0s for "Cost" NavigationBar to exist
+    t =   174.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Cost" NavigationBar`
+    t =   174.42s         Checking existence of `"Cost" NavigationBar`
+    t =   174.89s Added attachment named 'large-cost'
+    t =   179.89s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4757920768.1073)
+    t =   179.96s Find the "By Part" StaticText
+    t =   180.02s Find the "By Part" StaticText
+    t =   180.07s Find the "By Part" StaticText
+    t =   180.13s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4752037120.1075)
+    t =   180.18s Find the "Socket head bolt" StaticText
+    t =   180.24s Find the "Socket head bolt" StaticText
+    t =   180.30s Find the "Socket head bolt" StaticText
+    t =   180.36s Checking existence of `"BackButton" Button`
+    t =   180.48s Tap "BackButton" Button
+    t =   180.48s     Wait for com.corvusar.partrun to idle
+    t =   180.49s     Find the "BackButton" Button
+    t =   180.58s     Check for interrupting elements affecting "BackButton" Button
+    t =   180.65s     Synthesize event
+    t =   180.97s     Wait for com.corvusar.partrun to idle
+    t =   181.87s Checking existence of `"Mini" StaticText`
+    t =   182.21s Checking existence of `"BackButton" Button`
+    t =   182.34s Tap "BackButton" Button
+    t =   182.34s     Wait for com.corvusar.partrun to idle
+    t =   182.34s     Find the "BackButton" Button
+    t =   182.42s     Check for interrupting elements affecting "BackButton" Button
+    t =   182.50s     Synthesize event
+    t =   182.84s     Wait for com.corvusar.partrun to idle
+    t =   183.54s Waiting 10.0s for "Mini" StaticText to exist
+    t =   184.55s     Checking `Expect predicate `existsNoRetry == 1` for object "Mini" StaticText`
+    t =   184.55s         Checking existence of `"Mini" StaticText`
+    t =   184.82s Find the Target Application 'com.corvusar.partrun'
+    t =   184.87s Checking existence of `"Mini" StaticText`
+    t =   185.07s Find the "Mini" StaticText
+    t =   185.28s Find the "Mini" StaticText
+    t =   185.49s Checking existence of `"Mini" StaticText`
+    t =   185.68s Find the "Mini" StaticText
+    t =   185.90s Find the "Mini" StaticText
+    t =   186.13s Checking existence of `"Mini" StaticText`
+    t =   186.32s Find the "Mini" StaticText
+    t =   186.55s Find the "Mini" StaticText
+    t =   186.75s Checking existence of `"Mini" StaticText`
+    t =   186.97s Find the "Mini" StaticText
+    t =   187.23s Find the "Mini" StaticText
+    t =   187.42s Checking existence of `"Mini" StaticText`
+    t =   187.60s Find the "Mini" StaticText
+    t =   187.80s Find the "Mini" StaticText
+    t =   187.97s Checking existence of `"Mini" StaticText`
+    t =   188.23s Find the "Mini" StaticText
+    t =   188.62s Find the "Mini" StaticText
+    t =   188.86s Tap "Mini" StaticText
+    t =   188.86s     Wait for com.corvusar.partrun to idle
+    t =   188.89s     Find the "Mini" StaticText
+    t =   189.11s     Check for interrupting elements affecting "Mini" StaticText
+    t =   189.17s     Synthesize event
+    t =   189.47s     Wait for com.corvusar.partrun to idle
+    t =   190.41s Waiting 5.0s for "Assemble" Button to exist
+    t =   191.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Assemble" Button`
+    t =   191.42s         Checking existence of `"Assemble" Button`
+    t =   192.10s Added attachment named 'large-project-pages'
+    t =   196.76s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4751806848.1165)
+    t =   196.84s Find the "Add part" StaticText
+    t =   196.90s Find the "Add part" StaticText
+    t =   196.97s Find the "Add part" StaticText
+    t =   197.03s Tap "Print" Button
+    t =   197.03s     Wait for com.corvusar.partrun to idle
+    t =   197.04s     Find the "Print" Button
+    t =   197.27s     Check for interrupting elements affecting "Print" Button
+    t =   197.36s     Synthesize event
+    t =   197.69s     Wait for com.corvusar.partrun to idle
+    t =   199.32s Added attachment named 'large-build'
+    t =   205.30s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408989376.1190)
+    t =   205.38s Find the "Mini-Tyre" StaticText
+    t =   205.48s Find the "Mini-Tyre" StaticText
+    t =   205.60s Find the "Mini-Tyre" StaticText
+    t =   205.68s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4751810880.1188)
+    t =   205.77s Find the "Print settings" StaticText
+    t =   205.87s Find the "Print settings" StaticText
+    t =   205.95s Find the "Print settings" StaticText
+    t =   206.05s Waiting 5.0s for Any (First Match) to exist
+    t =   207.07s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   207.07s         Checking existence of `Any (First Match)`
+    t =   207.43s Find the Any (First Match)
+    t =   207.84s Swipe up Target Application 'com.corvusar.partrun'
+    t =   207.84s     Wait for com.corvusar.partrun to idle
+    t =   207.85s     Find the Target Application 'com.corvusar.partrun'
+    t =   207.92s     Check for interrupting elements affecting "PartRun" Application
+    t =   208.04s     Synthesize event
+    t =   208.48s     Wait for com.corvusar.partrun to idle
+    t =   210.98s Added attachment named 'large-build-loose'
+    t =   217.09s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4751810880.1188)
+    t =   217.29s Find the "Print settings" StaticText
+    t =   217.47s Find the "Print settings" StaticText
+    t =   217.57s Find the "Print settings" StaticText
+    t =   217.66s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408993856.1189)
+    t =   217.77s Find the "Tyre" StaticText
+    t =   217.86s Find the "Tyre" StaticText
+    t =   217.96s Find the "Tyre" StaticText
+    t =   218.04s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408989376.1190)
+    t =   218.14s Find the "Mini-Tyre" StaticText
+    t =   218.21s Find the "Mini-Tyre" StaticText
+    t =   218.28s Find the "Mini-Tyre" StaticText
+    t =   218.36s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4408990720.1191)
+    t =   218.45s Find the "0/4" StaticText
+    t =   218.52s Find the "0/4" StaticText
+    t =   218.60s Find the "0/4" StaticText
+    t =   218.71s Swipe down Target Application 'com.corvusar.partrun'
+    t =   218.71s     Wait for com.corvusar.partrun to idle
+    t =   218.71s     Find the Target Application 'com.corvusar.partrun'
+    t =   218.78s     Check for interrupting elements affecting "PartRun" Application
+    t =   218.85s     Synthesize event
+    t =   219.30s     Wait for com.corvusar.partrun to idle
+    t =   221.47s Swipe down Target Application 'com.corvusar.partrun'
+    t =   221.47s     Wait for com.corvusar.partrun to idle
+    t =   222.05s     Find the Target Application 'com.corvusar.partrun'
+    t =   222.21s     Check for interrupting elements affecting "PartRun" Application
+    t =   222.34s     Synthesize event
+    t =   222.78s     Wait for com.corvusar.partrun to idle
+    t =   223.28s Tap "Assemble" Button
+    t =   223.28s     Wait for com.corvusar.partrun to idle
+    t =   223.29s     Find the "Assemble" Button
+    t =   223.73s     Check for interrupting elements affecting "Assemble" Button
+    t =   223.79s     Synthesize event
+    t =   224.12s     Wait for com.corvusar.partrun to idle
+    t =   225.43s Added attachment named 'large-assemble'
+    t =   230.14s Waiting 10.0s for "Stretch the tyres onto the rims" StaticText to exist
+    t =   231.15s     Checking `Expect predicate `existsNoRetry == 1` for object "Stretch the tyres onto the rims" StaticText`
+    t =   231.15s         Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   231.67s Find the Target Application 'com.corvusar.partrun'
+    t =   231.75s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   232.23s Find the "Stretch the tyres onto the rims" StaticText
+    t =   232.67s Find the "Stretch the tyres onto the rims" StaticText
+    t =   233.09s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   233.50s Find the "Stretch the tyres onto the rims" StaticText
+    t =   233.87s Find the "Stretch the tyres onto the rims" StaticText
+    t =   234.26s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   234.71s Find the "Stretch the tyres onto the rims" StaticText
+    t =   235.13s Find the "Stretch the tyres onto the rims" StaticText
+    t =   235.61s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   235.99s Find the "Stretch the tyres onto the rims" StaticText
+    t =   236.41s Find the "Stretch the tyres onto the rims" StaticText
+    t =   236.72s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   237.11s Find the "Stretch the tyres onto the rims" StaticText
+    t =   237.50s Find the "Stretch the tyres onto the rims" StaticText
+    t =   237.84s Checking existence of `"Stretch the tyres onto the rims" StaticText`
+    t =   238.15s Find the "Stretch the tyres onto the rims" StaticText
+    t =   238.46s Find the "Stretch the tyres onto the rims" StaticText
+    t =   238.78s Tap "Stretch the tyres onto the rims" StaticText
+    t =   238.78s     Wait for com.corvusar.partrun to idle
+    t =   238.78s     Find the "Stretch the tyres onto the rims" StaticText
+    t =   239.14s     Check for interrupting elements affecting "Stretch the tyres onto the rims" StaticText
+    t =   239.22s     Synthesize event
+    t =   239.55s     Wait for com.corvusar.partrun to idle
+    t =   239.82s Waiting 5.0s for "Step" NavigationBar to exist
+    t =   240.86s     Checking `Expect predicate `existsNoRetry == 1` for object "Step" NavigationBar`
+    t =   240.87s         Checking existence of `"Step" NavigationBar`
+    t =   241.60s Added attachment named 'large-step'
+    t =   247.24s Checking existence of `Button (First Match)`
+    t =   247.66s Checking existence of `"Inventory" Button`
+    t =   247.79s Checking existence of `"Inventory" Button`
+    t =   247.87s Checking existence of `"Inventory" Button`
+    t =   247.97s Tap "Inventory" Button
+    t =   247.97s     Wait for com.corvusar.partrun to idle
+    t =   247.97s     Find the "Inventory" Button
+    t =   248.05s     Check for interrupting elements affecting "shippingbox" Button
+    t =   248.13s     Synthesize event
+    t =   248.45s     Wait for com.corvusar.partrun to idle
+    t =   250.44s Waiting 5.0s for "addStock" Button to exist
+    t =   251.47s     Checking `Expect predicate `existsNoRetry == 1` for object "addStock" Button`
+    t =   251.47s         Checking existence of `"addStock" Button`
+    t =   251.80s Added attachment named 'large-inventory'
+    t =   256.41s Tap "addStock" Button
+    t =   256.41s     Wait for com.corvusar.partrun to idle
+    t =   256.94s     Find the "addStock" Button
+    t =   257.10s     Check for interrupting elements affecting "addStock" Button
+    t =   257.19s     Synthesize event
+    t =   257.50s     Wait for com.corvusar.partrun to idle
+    t =   258.89s Waiting 5.0s for "addStock.quantity" TextField to exist
+    t =   259.93s     Checking `Expect predicate `existsNoRetry == 1` for object "addStock.quantity" TextField`
+    t =   259.93s         Checking existence of `"addStock.quantity" TextField`
+    t =   260.46s Added attachment named 'large-add-stock'
+    t =   268.69s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4774574080.1568)
+    t =   268.89s Find the "Save" Button
+    t =   269.10s Find the "Save" Button
+    t =   269.30s Find the "Save" Button
+    t =   269.50s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4787002880.1639)
+    t =   269.61s Find the "price.amount" TextField
+    t =   269.73s Find the "price.amount" TextField
+    t =   269.85s Find the "price.amount" TextField
+    t =   269.94s Tap "Cancel" Button
+    t =   269.94s     Wait for com.corvusar.partrun to idle
+    t =   269.94s     Find the "Cancel" Button
+    t =   270.06s     Check for interrupting elements affecting "Cancel" Button
+    t =   270.17s     Synthesize event
+    t =   270.51s     Wait for com.corvusar.partrun to idle
+    t =   271.22s Checking existence of `Button (First Match)`
+    t =   271.58s Checking existence of `"Agent" Button`
+    t =   271.70s Checking existence of `"Agent" Button`
+    t =   271.78s Checking existence of `"Agent" Button`
+    t =   271.87s Tap "Agent" Button
+    t =   271.87s     Wait for com.corvusar.partrun to idle
+    t =   271.88s     Find the "Agent" Button
+    t =   272.04s     Check for interrupting elements affecting "bubble.left.and.text.bubble.right" Button
+    t =   272.12s     Synthesize event
+    t =   272.42s     Wait for com.corvusar.partrun to idle
+    t =   273.83s Waiting 10.0s for "messages-Bench PC" Switch to exist
+    t =   274.90s     Checking `Expect predicate `existsNoRetry == 1` for object "messages-Bench PC" Switch`
+    t =   274.91s         Checking existence of `"messages-Bench PC" Switch`
+    t =   275.27s Added attachment named 'large-agent'
+    t =   279.31s Checking existence of `Button (First Match)`
+    t =   279.70s Checking existence of `"Settings" Button`
+    t =   279.80s Checking existence of `"Settings" Button`
+    t =   279.89s Checking existence of `"Settings" Button`
+    t =   279.93s Tap "Settings" Button
+    t =   279.93s     Wait for com.corvusar.partrun to idle
+    t =   279.94s     Find the "Settings" Button
+    t =   280.00s     Check for interrupting elements affecting "gearshape" Button
+    t =   280.05s     Synthesize event
+    t =   280.35s     Wait for com.corvusar.partrun to idle
+    t =   282.23s Waiting 5.0s for "Pause network sync" Switch to exist
+    t =   283.27s     Checking `Expect predicate `existsNoRetry == 1` for object "Pause network sync" Switch`
+    t =   283.27s         Checking existence of `"Pause network sync" Switch`
+    t =   283.56s Added attachment named 'large-settings'
+    t =   290.49s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4788293568.1829)
+    t =   291.58s     Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4788293568.1829) (retry 1)
+    t =   292.69s     Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4788293568.1829) (retry 2)
+    t =   292.78s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4788294912.1842)
+    t =   292.85s Find the "Show prices" StaticText
+    t =   292.92s Find the "Show prices" StaticText
+    t =   292.99s Find the "Show prices" StaticText
+    t =   293.07s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4788291328.1839)
+    t =   293.15s Find the "Storage" StaticText
+    t =   293.22s Find the "Storage" StaticText
+    t =   293.30s Find the "Storage" StaticText
+    t =   293.41s Checking existence of `Button (First Match)`
+    t =   293.70s Checking existence of `"Settings" Button`
+    t =   293.82s Checking existence of `"Settings" Button`
+    t =   293.91s Checking existence of `"Settings" Button`
+    t =   294.01s Tap "Settings" Button
+    t =   294.02s     Wait for com.corvusar.partrun to idle
+    t =   294.02s     Find the "Settings" Button
+    t =   294.13s     Check for interrupting elements affecting "gearshape" Button
+    t =   294.23s     Synthesize event
+    t =   294.55s     Wait for com.corvusar.partrun to idle
+    t =   296.01s Waiting 5.0s for "Pause network sync" Switch to exist
+    t =   297.03s     Checking `Expect predicate `existsNoRetry == 1` for object "Pause network sync" Switch`
+    t =   297.06s         Checking existence of `"Pause network sync" Switch`
+    t =   297.23s Checking existence of `"Replace recovery key" Button`
+    t =   297.56s Swipe up Target Application 'com.corvusar.partrun'
+    t =   297.56s     Wait for com.corvusar.partrun to idle
+    t =   297.57s     Find the Target Application 'com.corvusar.partrun'
+    t =   297.65s     Check for interrupting elements affecting "PartRun" Application
+    t =   297.74s     Synthesize event
+    t =   298.19s     Wait for com.corvusar.partrun to idle
+    t =   300.62s Checking existence of `"Replace recovery key" Button`
+    t =   301.16s Swipe up Target Application 'com.corvusar.partrun'
+    t =   301.16s     Wait for com.corvusar.partrun to idle
+    t =   301.79s     Find the Target Application 'com.corvusar.partrun'
+    t =   301.87s     Check for interrupting elements affecting "PartRun" Application
+    t =   301.94s     Synthesize event
+    t =   302.37s     Wait for com.corvusar.partrun to idle
+    t =   303.58s Checking existence of `"Replace recovery key" Button`
+    t =   303.91s Find the "Replace recovery key" Button
+    t =   304.15s Checking existence of `"Replace recovery key" Button`
+    t =   304.35s Find the "Replace recovery key" Button
+    t =   304.71s Checking existence of `"Replace recovery key" Button`
+    t =   304.92s Find the "Replace recovery key" Button
+    t =   305.09s Checking existence of `"Replace recovery key" Button`
+    t =   305.24s Find the "Replace recovery key" Button
+    t =   305.45s Tap "Replace recovery key" Button
+    t =   305.45s     Wait for com.corvusar.partrun to idle
+    t =   305.48s     Find the "Replace recovery key" Button
+    t =   305.73s     Check for interrupting elements affecting "Replace recovery key" Button
+    t =   305.82s     Synthesize event
+    t =   306.12s     Wait for com.corvusar.partrun to idle
+    t =   306.54s Waiting 5.0s for "Current recovery key" SecureTextField to exist
+    t =   307.62s     Checking `Expect predicate `existsNoRetry == 1` for object "Current recovery key" SecureTextField`
+    t =   307.62s         Checking existence of `"Current recovery key" SecureTextField`
+    t =   307.77s Find the "Current recovery key" SecureTextField
+    t =   307.93s Swipe up Target Application 'com.corvusar.partrun'
+    t =   307.93s     Wait for com.corvusar.partrun to idle
+    t =   307.94s     Find the Target Application 'com.corvusar.partrun'
+    t =   308.01s     Check for interrupting elements affecting "PartRun" Application
+    t =   308.11s     Synthesize event
+    t =   308.54s     Wait for com.corvusar.partrun to idle
+    t =   310.11s Find the "Current recovery key" SecureTextField
+    t =   310.38s Find the "Current recovery key" SecureTextField
+    t =   310.71s Find the "Current recovery key" SecureTextField
+    t =   310.84s Find the "Current recovery key" SecureTextField
+    t =   311.19s Added attachment named 'key-current'
+    t =   312.26s Checking `Expect predicate `hittable == 1` for object "Current recovery key" SecureTextField`
+    t =   312.27s     Find the "Current recovery key" SecureTextField
+    t =   312.39s Tap "Current recovery key" SecureTextField
+    t =   312.39s     Wait for com.corvusar.partrun to idle
+    t =   312.39s     Find the "Current recovery key" SecureTextField
+    t =   312.48s     Check for interrupting elements affecting "Current recovery key" SecureTextField
+    t =   312.58s     Synthesize event
+    t =   312.90s     Wait for com.corvusar.partrun to idle
+    t =   313.49s Waiting 4.0s for Keyboard (First Match) to exist
+    t =   314.55s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =   314.55s         Checking existence of `Keyboard (First Match)`
+    t =   314.74s Find the "Current recovery key" SecureTextField
+    t =   315.19s Type 'prk1.5b76eebe43de4...' into "Current recovery key" SecureTextField
+    t =   315.19s     Wait for com.corvusar.partrun to idle
+    t =   315.19s     Find the "Current recovery key" SecureTextField
+    t =   315.34s     Check for interrupting elements affecting "Current recovery key" SecureTextField
+    t =   315.52s     Synthesize event
+    t =   317.09s     Wait for com.corvusar.partrun to idle
+    t =   317.09s Tap "Make a new key" Button
+    t =   317.09s     Wait for com.corvusar.partrun to idle
+    t =   317.10s     Find the "Make a new key" Button
+    t =   317.23s     Check for interrupting elements affecting "Make a new key" Button
+    t =   317.35s     Synthesize event
+    t =   317.65s     Wait for com.corvusar.partrun to idle
+    t =   317.66s Waiting 20.0s for StaticText (First Match) to exist
+    t =   318.72s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =   318.72s         Checking existence of `StaticText (First Match)`
+    t =   320.93s Added attachment named 'key-new'
+    t =   320.94s Find the StaticText (First Match)
+    t =   321.35s Tap "I saved it" Button
+    t =   321.35s     Wait for com.corvusar.partrun to idle
+    t =   321.35s     Find the "I saved it" Button
+    t =   321.49s     Check for interrupting elements affecting "I saved it" Button
+    t =   321.60s     Synthesize event
+    t =   321.92s     Wait for com.corvusar.partrun to idle
+    t =   322.74s Waiting 5.0s for "New recovery key" SecureTextField to exist
+    t =   323.75s     Checking `Expect predicate `existsNoRetry == 1` for object "New recovery key" SecureTextField`
+    t =   323.75s         Checking existence of `"New recovery key" SecureTextField`
+    t =   324.14s Added attachment named 'large-key-confirm'
+    t =   331.35s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4821281728.2089)
+    t =   331.48s Find the "Replace recovery key" Button
+    t =   331.60s Find the "Replace recovery key" Button
+    t =   331.73s Find the "Replace recovery key" Button
+    t =   331.83s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4820917760.2097)
+    t =   331.93s Find the "New recovery key" SecureTextField
+    t =   332.00s Find the "New recovery key" SecureTextField
+    t =   332.08s Find the "New recovery key" SecureTextField
+    t =   332.18s Checking existence of `"BackButton" Button`
+    t =   332.24s Tap "BackButton" Button
+    t =   332.24s     Wait for com.corvusar.partrun to idle
+    t =   332.25s     Find the "BackButton" Button
+    t =   332.29s     Check for interrupting elements affecting "BackButton" Button
+    t =   332.40s     Synthesize event
+    t =   332.72s     Wait for com.corvusar.partrun to idle
+    t =   333.60s Waiting 5.0s for "I saved it" Button to exist
+    t =   334.64s     Checking `Expect predicate `existsNoRetry == 1` for object "I saved it" Button`
+    t =   334.64s         Checking existence of `"I saved it" Button`
+    t =   334.98s Added attachment named 'large-key-save'
+    t =   342.82s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4821354240.2073)
+    t =   342.92s Find the "prk1.5b76eebe43de4da187d1ec5162c25f10.TPRVbkVfLzxNmGaOSVHDuHc7FLVUnu_4XiuVr8-pRPo" StaticText
+    t =   343.01s Find the "prk1.5b76eebe43de4da187d1ec5162c25f10.TPRVbkVfLzxNmGaOSVHDuHc7FLVUnu_4XiuVr8-pRPo" StaticText
+    t =   343.11s Find the "prk1.5b76eebe43de4da187d1ec5162c25f10.TPRVbkVfLzxNmGaOSVHDuHc7FLVUnu_4XiuVr8-pRPo" StaticText
+    t =   343.19s Tap "Cancel" Button
+    t =   343.19s     Wait for com.corvusar.partrun to idle
+    t =   343.20s     Find the "Cancel" Button
+    t =   343.28s     Check for interrupting elements affecting "Cancel" Button
+    t =   343.36s     Synthesize event
+    t =   343.67s     Wait for com.corvusar.partrun to idle
+    t =   345.37s Waiting 5.0s for "Stop" Button to exist
+    t =   346.42s     Checking `Expect predicate `existsNoRetry == 1` for object "Stop" Button`
+    t =   346.42s         Checking existence of `"Stop" Button`
+    t =   346.76s Get all elements bound by index for: Elements matching predicate 'label == "Stop"'
+    t =   346.91s Find the Button (Element at index 0)
+    t =   347.06s Tap "Stop" Button
+    t =   347.06s     Wait for com.corvusar.partrun to idle
+    t =   347.07s     Find the "Stop" Button
+    t =   347.22s     Check for interrupting elements affecting "Stop" Button
+    t =   347.33s     Synthesize event
+    t =   347.66s     Wait for com.corvusar.partrun to idle
+    t =   348.80s Waiting 5.0s for "I saved it" Button to not exist
+    t =   349.82s     Checking `Expect predicate `existsNoRetry == 0` for object "I saved it" Button`
+    t =   349.82s         Checking existence of `"I saved it" Button`
+    t =   349.96s Swipe down Target Application 'com.corvusar.partrun'
+    t =   349.96s     Wait for com.corvusar.partrun to idle
+    t =   349.97s     Find the Target Application 'com.corvusar.partrun'
+    t =   350.02s     Check for interrupting elements affecting "PartRun" Application
+    t =   350.10s     Synthesize event
+    t =   350.54s     Wait for com.corvusar.partrun to idle
+    t =   351.47s Swipe down Target Application 'com.corvusar.partrun'
+    t =   351.47s     Wait for com.corvusar.partrun to idle
+    t =   351.48s     Find the Target Application 'com.corvusar.partrun'
+    t =   351.63s     Check for interrupting elements affecting "PartRun" Application
+    t =   351.76s     Synthesize event
+    t =   352.20s     Wait for com.corvusar.partrun to idle
+    t =   353.63s Swipe down Target Application 'com.corvusar.partrun'
+    t =   353.63s     Wait for com.corvusar.partrun to idle
+    t =   353.64s     Find the Target Application 'com.corvusar.partrun'
+    t =   353.79s     Check for interrupting elements affecting "PartRun" Application
+    t =   353.92s     Synthesize event
+    t =   354.39s     Wait for com.corvusar.partrun to idle
+    t =   355.41s Swipe down Target Application 'com.corvusar.partrun'
+    t =   355.41s     Wait for com.corvusar.partrun to idle
+    t =   355.42s     Find the Target Application 'com.corvusar.partrun'
+    t =   355.52s     Check for interrupting elements affecting "PartRun" Application
+    t =   355.62s     Synthesize event
+    t =   356.08s     Wait for com.corvusar.partrun to idle
+    t =   357.11s Waiting 10.0s for "Computers" Button to exist
+    t =   358.15s     Checking `Expect predicate `existsNoRetry == 1` for object "Computers" Button`
+    t =   358.15s         Checking existence of `"Computers" Button`
+    t =   358.38s Find the Target Application 'com.corvusar.partrun'
+    t =   358.43s Checking existence of `"Computers" Button`
+    t =   358.70s Find the "Computers" Button
+    t =   358.96s Find the "Computers" Button
+    t =   359.24s Checking existence of `"Computers" Button`
+    t =   359.52s Find the "Computers" Button
+    t =   359.79s Find the "Computers" Button
+    t =   360.07s Checking existence of `"Computers" Button`
+    t =   360.29s Find the "Computers" Button
+    t =   360.55s Find the "Computers" Button
+    t =   360.85s Checking existence of `"Computers" Button`
+    t =   361.15s Find the "Computers" Button
+    t =   361.43s Find the "Computers" Button
+    t =   361.72s Checking existence of `"Computers" Button`
+    t =   362.00s Find the "Computers" Button
+    t =   362.26s Find the "Computers" Button
+    t =   362.57s Checking existence of `"Computers" Button`
+    t =   362.86s Find the "Computers" Button
+    t =   363.10s Find the "Computers" Button
+    t =   363.35s Tap "Computers" Button
+    t =   363.35s     Wait for com.corvusar.partrun to idle
+    t =   363.35s     Find the "Computers" Button
+    t =   363.60s     Check for interrupting elements affecting "Computers" Button
+    t =   363.68s     Synthesize event
+    t =   364.00s     Wait for com.corvusar.partrun to idle
+    t =   365.09s Waiting 10.0s for "Bench PC" StaticText to exist
+    t =   366.14s     Checking `Expect predicate `existsNoRetry == 1` for object "Bench PC" StaticText`
+    t =   366.14s         Checking existence of `"Bench PC" StaticText`
+    t =   366.69s Added attachment named 'large-computers'
+    t =   372.44s Checking existence of `"BackButton" Button`
+    t =   372.53s Tap "BackButton" Button
+    t =   372.53s     Wait for com.corvusar.partrun to idle
+    t =   372.54s     Find the "BackButton" Button
+    t =   372.64s     Check for interrupting elements affecting "BackButton" Button
+    t =   372.69s     Synthesize event
+    t =   373.01s     Wait for com.corvusar.partrun to idle
+    t =   373.68s Waiting 10.0s for "Storage" Button to exist
+    t =   374.72s     Checking `Expect predicate `existsNoRetry == 1` for object "Storage" Button`
+    t =   374.72s         Checking existence of `"Storage" Button`
+    t =   374.98s Find the Target Application 'com.corvusar.partrun'
+    t =   375.05s Checking existence of `"Storage" Button`
+    t =   375.26s Find the "Storage" Button
+    t =   375.49s Find the "Storage" Button
+    t =   375.76s Checking existence of `"Storage" Button`
+    t =   376.01s Find the "Storage" Button
+    t =   376.30s Find the "Storage" Button
+    t =   376.60s Checking existence of `"Storage" Button`
+    t =   376.81s Find the "Storage" Button
+    t =   377.00s Find the "Storage" Button
+    t =   377.21s Checking existence of `"Storage" Button`
+    t =   377.41s Find the "Storage" Button
+    t =   377.63s Find the "Storage" Button
+    t =   377.93s Checking existence of `"Storage" Button`
+    t =   378.12s Find the "Storage" Button
+    t =   378.34s Find the "Storage" Button
+    t =   378.53s Checking existence of `"Storage" Button`
+    t =   378.93s Find the "Storage" Button
+    t =   379.18s Find the "Storage" Button
+    t =   379.47s Tap "Storage" Button
+    t =   379.47s     Wait for com.corvusar.partrun to idle
+    t =   379.49s     Find the "Storage" Button
+    t =   379.73s     Check for interrupting elements affecting "Storage" Button
+    t =   379.82s     Synthesize event
+    t =   380.12s     Wait for com.corvusar.partrun to idle
+    t =   381.09s Waiting 10.0s for "storage.phoneSize" StaticText to exist
+    t =   382.13s     Checking `Expect predicate `existsNoRetry == 1` for object "storage.phoneSize" StaticText`
+    t =   382.13s         Checking existence of `"storage.phoneSize" StaticText`
+    t =   382.56s Added attachment named 'large-storage'
+    t =   388.86s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4821278592.2351)
+    t =   389.10s Find the "Clear server storage" Button
+    t =   389.31s Find the "Clear server storage" Button
+    t =   389.48s Find the "Clear server storage" Button
+    t =   389.62s Find the Any (Descendant with identity binding to AX element pid: 65296, elementOrHash.elementID: 4821294528.2355)
+    t =   389.71s Find the "Delete all from this iPhone" Button
+    t =   389.86s Find the "Delete all from this iPhone" Button
+    t =   389.97s Find the "Delete all from this iPhone" Button
+    t =   390.04s Setting device orientation to Landscape Left
+    t =   390.05s     Device orientation changed to Landscape Left
+    t =   390.37s     Interface orientation changed to Landscape Right
+    t =   390.39s     Wait for com.corvusar.partrun to idle
+    t =   394.04s Added attachment named 'large-settings-landscape'
+    t =   394.04s Checking existence of `Button (First Match)`
+    t =   394.24s Checking existence of `"Projects" Button`
+    t =   394.31s Checking existence of `"Projects" Button`
+    t =   394.40s Checking existence of `"Projects" Button`
+    t =   394.49s Tap "Projects" Button
+    t =   394.49s     Wait for com.corvusar.partrun to idle
+    t =   394.49s     Find the "Projects" Button
+    t =   394.60s     Check for interrupting elements affecting "folder" Button
+    t =   394.69s     Synthesize event
+    t =   395.00s     Wait for com.corvusar.partrun to idle
+    t =   398.27s Added attachment named 'large-projects-landscape'
+    t =   398.27s Checking existence of `"CNC Prototype" StaticText`
+    t =   398.36s Setting device orientation to Portrait
+    t =   398.37s     Device orientation changed to Portrait
+    t =   398.52s     Interface orientation changed to Portrait
+    t =   398.52s     Wait for com.corvusar.partrun to idle
+    t =   402.71s Added attachment named 'large-projects-portrait-again'
+    t =   402.71s Added attachment named 'audit-large'
+    t =   402.71s Setting device orientation to Portrait
+    t =   402.72s     Wait for com.corvusar.partrun to idle
+    t =   402.73s Tear Down
+Test Case '-[PartRunUITests.PartRunUITests testScreensWithLargeText]' passed (403.498 seconds).
+Test Suite 'PartRunUITests' passed at 2026-12-29 21:48:52.115.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 782.553 (782.558) seconds
+Test Suite 'PartRunUITests.xctest' passed at 2026-12-29 21:48:52.117.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 782.553 (782.561) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 21:48:52.117.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 782.553 (782.563) seconds
+2026-12-29 21:48:55.515 xcodebuild[43969:115314] [MT] IDETestOperationsObserverDebug: 820.039 elapsed -- Testing started completed.
+2026-12-29 21:48:55.516 xcodebuild[43969:115314] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-29 21:48:55.516 xcodebuild[43969:115314] [MT] IDETestOperationsObserverDebug: 820.039 sec, +820.039 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/partrun/partrun/.build/ios/test.hvt2WC/PartRun.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
+Passed: 2. Failed: 0.
