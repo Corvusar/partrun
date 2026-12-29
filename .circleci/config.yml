@@ -170,15 +170,16 @@ jobs:
             xcodebuild -project ios/PartRun.xcodeproj -scheme PartRun -destination "platform=iOS Simulator,id=$SIMULATOR" \
               -derivedDataPath .build/ios/DerivedData -parallel-testing-enabled NO -enableThreadSanitizer YES \
               -resultBundlePath .build/ios/test.races/PartRun.xcresult "${only[@]}" -test-timeouts-enabled YES \
-              -maximum-test-execution-time-allowance 420 test-without-building CODE_SIGNING_ALLOWED=NO > out/tests.log 2>&1
-            grep -hE "Test Case.*(passed|failed)|error:" out/tests.log | cut -c1-300
-            cp -R /tmp/tsan out/tsan; ls -la out/tsan
-            grep -h "SUMMARY: ThreadSanitizer" out/tsan/* | sort | uniq -c
+              -maximum-test-execution-time-allowance 420 test-without-building CODE_SIGNING_ALLOWED=NO 2>&1 \
+              | tee out/tests.log | grep --line-buffered -E "Test Case|error:" | cut -c1-300
+            ls -la /tmp/tsan
+            grep -h "SUMMARY: ThreadSanitizer" /tmp/tsan/* | sort | uniq -c
             exit 0
       - run:
           name: Screenshots
           when: always
           command: |
+            cp -R /tmp/tsan out/tsan || true
             for result in .build/ios/test.*/PartRun.xcresult; do
               [ -d "$result" ] || continue
               xcrun xcresulttool export attachments --path "$result" --output-path "out/shots/$(basename "$(dirname "$result")")" || true
