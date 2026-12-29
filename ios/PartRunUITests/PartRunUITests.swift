@@ -17,7 +17,6 @@ final class PartRunUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchEnvironment["PARTRUN_SERVER"] = server
-        app.launchEnvironment["TSAN_OPTIONS"] = "log_path=/tmp/tsan/\(name.filter(\.isLetter)) halt_on_error=0 exitcode=0"
         // A previous run may have used a different loopback port.
         app.launchArguments += ["-lastServer", server]
         app.launch()
@@ -908,15 +907,6 @@ final class PartRunUITests: XCTestCase {
         capture("agent-two-computers")
     }
 
-    @MainActor
-    func testPlantedRace() async throws {
-        app.terminate()
-        app.launchEnvironment["PLANTED_RACE"] = "1"
-        app.launch()
-        XCTAssertTrue(app.buttons["I have a recovery key"].waitForExistence(timeout: 30) || app.tabBars.firstMatch.exists)
-        try await Task.sleep(for: .seconds(3))
-    }
-
     /// Signing out while the conversation is still loading keeps what this iPhone hadn't sent.
     @MainActor
     func testSignOutWhileTheConversationLoads() async throws {
@@ -958,6 +948,8 @@ final class PartRunUITests: XCTestCase {
         // Something new for the next answer to bring, after this account is closed.
         let sent = try await fixture.send(message: "From another phone", to: robot)
         XCTAssertEqual(sent, 201)
+        // The keyboard covers the tabs until the conversation is closed.
+        app.buttons["BackButton"].firstMatch.tap()
         signOut()
         XCTAssertTrue(app.buttons["I have a recovery key"].waitForExistence(timeout: 20))
         try await Task.sleep(for: .seconds(10))

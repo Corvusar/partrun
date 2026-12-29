@@ -17,6 +17,11 @@ from uuid import uuid4
 
 import typer
 
+try:
+    import fcntl
+except ImportError:  # Windows
+    fcntl = None
+
 from partrun.api import CONNECT, Client, Problem, check_origin, saved_credentials
 from partrun.codex import AgentError, Busy, Codex, Gone
 
@@ -316,6 +321,8 @@ class Relay:
     def handle(self, message):
         if message["state"] in ("checking", "running"):
             return self.reconcile(message)
+        # Read again each time, so what the engineer allows, removes or binds while this runs counts at once.
+        self.config = load_config() or self.config
         binding = self.bindings.get(message["binding"])
         local = self.config["bindings"].get(message["binding"])
         if binding is None:
@@ -335,7 +342,7 @@ class Relay:
             return self.journal.move(message["id"], "done", event=self.status(message, "failed", reason="thread_mismatch"))
         try:
             with self.agent.session(binding["threadID"], local["checkout"]) as session:
-                self.send(message, binding, session)
+                self.send(message, binding, session, local["checkout"])
         except Busy:
             if message["state"] != "waiting":
                 self.log(f"{binding['project']}: the thread is open in another Codex window. "
@@ -386,18 +393,18 @@ class Relay:
             file.write(response.content)
         return path
 
-    def send(self, message, binding, session):
+    def send(self, message, binding, session, checkout):
         photo = self.photo(message)
         if photo is False:
             # The engineer cancelled it, and the server dropped the photo with it.
             return self.journal.move(message["id"], "dropped")
         try:
-            self.deliver(message, binding, session, photo)
+            self.deliver(message, binding, session, checkout, photo)
         finally:
             if photo:
                 photo.unlink(missing_ok=True)
 
-    def deliver(self, message, binding, session, photo):
+    def deliver(self, message, binding, session, checkout, photo):
         claimed = self.claim(message)
         if claimed is None:
             raise Problem("offline", "offline")
@@ -412,7 +419,7 @@ class Relay:
         turn = session.start(client_id(message), message["text"], photo)
         self.journal.move(message["id"], "running", turn=turn, event=self.status(message, "running", turnID=turn))
         self.log(f"{binding['project']}: sent. Codex is working.")
-        asks = Asks(self, message, self.config["bindings"][message["binding"]]["checkout"])
+        asks = Asks(self, message, checkout)
         status = session.follow(turn, lambda event: self.item(message, event), self.revoked, asks)
         self.finish(message, binding["project"], status)
 
@@ -556,9 +563,25 @@ def canonical_or_none(path):
         return None
 
 
+def only_one():
+    """Two relays would share one journal and take each other's messages for ones lost in a crash.
+    The system lets go of the lock when this process ends, however it ends."""
+    if fcntl is None:
+        return None
+    lock = open(home() / "bridge.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as error:
+        lock.close()
+        raise Problem("The relay is already running on this computer.", "already_running") from error
+    return lock
+
+
 def open_relay(config, agent=None):
     home().mkdir(parents=True, exist_ok=True, mode=0o700)
+    lock = only_one()
     relay = Relay(config, agent=agent)
+    relay.lock = lock
     relay.recover()
     return relay
 

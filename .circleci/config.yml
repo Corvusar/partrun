@@ -190,6 +190,94 @@ jobs:
       - store_artifacts:
           path: results.zip
 
+  # One test on the app with its fixes, then on the app from main, where it should fail.
+  signout:
+    macos:
+      xcode: 27.3.0
+    resource_class: m4pro.medium
+    environment:
+      DATABASE_URL: postgresql://localhost/partrun_test_ui
+      PARTRUN_SAMPLE_DATA: "1"
+      PARTRUN_ACCOUNTS_PER_DEVICE: "1000"
+      PARTRUN_ACCOUNTS_PER_DAY: "1000"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - checkout
+      - run:
+          name: Tools and disposable server
+          no_output_timeout: 6m
+          command: |
+            mkdir -p out
+            brew install -q xcodegen postgresql@17
+            export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
+            initdb -D /tmp/pg --auth=trust >/dev/null
+            pg_ctl -D /tmp/pg -l /tmp/pg.log -w start
+            createdb partrun_test_ui
+            python3 -m venv /tmp/venv
+            /tmp/venv/bin/pip install -q -r server/requirements.txt
+      - run:
+          name: Server
+          background: true
+          command: cd server && /tmp/venv/bin/python -m uvicorn main:app --port 18771 > /tmp/server.log 2>&1
+      - run:
+          name: Slow server
+          background: true
+          command: |
+            curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://localhost:18771/health
+            cd server && /tmp/venv/bin/python -m uvicorn --app-dir ../tools slow_server:app --port 18772 > /tmp/slow.log 2>&1
+      - run:
+          name: Build the tests
+          no_output_timeout: 12m
+          command: |
+            curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://localhost:18771/health
+            id=$(xcrun simctl create PartRun "iPhone 17" com.apple.CoreSimulator.SimRuntime.iOS-27-3)
+            echo "export SIMULATOR=$id" >> "$BASH_ENV"
+            xcodegen generate --spec ios/project.yml --project ios
+            xcodebuild -quiet -project ios/PartRun.xcodeproj -scheme PartRun -destination "platform=iOS Simulator,id=$id" \
+              -derivedDataPath .build/ios/DerivedData build-for-testing CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/build.log
+      - run:
+          name: Simulator
+          no_output_timeout: 8m
+          command: |
+            xcrun simctl bootstatus "$SIMULATOR" -b
+            for _ in $(seq 20); do
+              load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+              echo "$(date +%T) load $load" | tee -a out/load.log
+              [ "$load" -ge 10 ] || break
+              sleep 12
+            done
+      - run:
+          name: Tests
+          no_output_timeout: 6m
+          command: |
+            export TEST_RUNNER_PARTRUN_SERVER=http://localhost:18771 TEST_RUNNER_PARTRUN_SLOW_SERVER=http://localhost:18772
+            set +e
+            try() {
+              xcodebuild -project ios/PartRun.xcodeproj -scheme PartRun -destination "platform=iOS Simulator,id=$SIMULATOR" \
+                -derivedDataPath .build/ios/DerivedData -parallel-testing-enabled NO -test-iterations 2 \
+                -resultBundlePath .build/ios/test.$1/PartRun.xcresult -only-testing:PartRunUITests/PartRunUITests/testSignOutWhileTheConversationLoads \
+                -test-timeouts-enabled YES -maximum-test-execution-time-allowance 240 $2 CODE_SIGNING_ALLOWED=NO 2>&1 \
+                | tee out/$1.log | grep --line-buffered -E "Test Case|error:"
+            }
+            echo "== with the fixes"; try fixed test-without-building
+            git fetch -q origin main && git checkout -q FETCH_HEAD -- ios/PartRun && git diff --cached --stat
+            echo "== without them"; try before test
+            exit 0
+      - run:
+          name: Screenshots
+          when: always
+          command: |
+            for result in .build/ios/test.*/PartRun.xcresult; do
+              [ -d "$result" ] || continue
+              xcrun xcresulttool export attachments --path "$result" --output-path "out/shots/$(basename "$(dirname "$result")")" || true
+            done
+            find out/shots -name '*.png' -exec sips -Z 1000 {} \; >/dev/null 2>&1 || true
+            tail -500 /tmp/server.log > out/server.log || true
+            zip -qr results.zip out
+      - store_artifacts:
+          path: results.zip
+
   # Every appearance of the app icon from Apple's own renderer, and a build that has to pick it up.
   icon:
     macos:
@@ -298,6 +386,10 @@ jobs:
           destination: PartRun.ipa
 
 workflows:
+  signout:
+    when:
+      equal: [signout, << pipeline.parameters.run >>]
+    jobs: [signout]
   icon:
     when:
       equal: [icon, << pipeline.parameters.run >>]

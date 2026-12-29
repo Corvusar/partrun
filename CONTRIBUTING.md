@@ -30,6 +30,8 @@ Each of these needs its own empty database whose name starts with `partrun_test_
 ```sh
 createdb partrun_test_ledger
 DATABASE_URL=postgresql:///partrun_test_ledger python tools/check-ledger.py
+createdb partrun_test_races
+DATABASE_URL=postgresql:///partrun_test_races python tools/check-races.py
 createdb partrun_test_cli
 DATABASE_URL=postgresql:///partrun_test_cli python tools/check-cli.py
 createdb partrun_test_relay

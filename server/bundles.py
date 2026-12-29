@@ -78,9 +78,10 @@ def check(data):
     return manifest
 
 
-def live_project(connection, account, project):
-    row = connection.execute("SELECT deleted_at FROM projects WHERE account_id = %s AND id = %s",
-                             (account, project)).fetchone()
+def live_project(connection, account, project, held=False):
+    """`held` keeps the project from being deleted until this transaction ends."""
+    row = connection.execute("SELECT deleted_at FROM projects WHERE account_id = %s AND id = %s"
+                             + (" FOR SHARE" if held else ""), (account, project)).fetchone()
     if row is None:
         raise HTTPException(404, "record_missing")
     if row["deleted_at"]:
@@ -92,7 +93,7 @@ def store(account, project, data, author):
     digest = hashlib.sha256(data).hexdigest()
     packed = gzip.compress(data, 6)
     with database() as connection:
-        live_project(connection, account, project)
+        live_project(connection, account, project, held=True)
         # One upload at a time per account, so two can't both take the last space.
         lock_account(connection, account)
         freed = make_room(connection, account, project, len(packed))
@@ -108,11 +109,12 @@ def store(account, project, data, author):
 
 def make_room(connection, account, project, size):
     """Drops the server's copy of the oldest models a phone has saved, until this one fits. Returns their projects.
-    Without enough of those it refuses, because dropping any other copy would lose the model."""
+    Without enough of those it refuses, because dropping any other copy would lose the model.
+    Locked, so a phone can't report its copy gone in between."""
     others = connection.execute("""SELECT m.id, p.name, octet_length(m.gz) AS bytes, m.kept_at IS NOT NULL AS kept
         FROM model_bundles m JOIN projects p ON p.account_id = m.account_id AND p.id = m.id
         WHERE m.account_id = %s AND m.id <> %s AND octet_length(m.gz) > 0 AND p.deleted_at IS NULL
-        ORDER BY m.updated_at, m.id""", (account, project)).fetchall()
+        ORDER BY m.updated_at, m.id FOR NO KEY UPDATE OF m""", (account, project)).fetchall()
     limit = storage_limit()
     over, drop = sum(m["bytes"] for m in others) + size - limit, []
     for model in others:

@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [ledger, cli, relay]
+        suite: [ledger, races, cli, relay]
     services:
       postgres:
         image: postgres:17
