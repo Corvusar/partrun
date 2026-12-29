@@ -138,7 +138,7 @@ extension AppModel {
         }
         guard let data else { throw PartRunError.storage }
         let loaded = try await LoadedModel.build(data, sha: sha)
-        if isOpen(session) { loadedModel = loaded }
+        loadedModel = loaded
         return loaded
     }
 }

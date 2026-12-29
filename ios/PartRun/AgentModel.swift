@@ -134,32 +134,17 @@ extension AppModel {
     /// Sends what waits on this iPhone, then reads the workstations and the transcript.
     /// An older server without the relay leaves the ledger sync untouched.
     func refreshRelay(api: API, session: StoredSession) async throws {
-        guard !relayRefreshing else {
-            // Only for something to send. Polling reads again soon anyway, and must not keep a slow refresh going.
-            if relay.outbox.contains(where: { $0.refused == nil }) { relayRefreshAgain = true }
-            return
-        }
+        guard !relayRefreshing else { return }
         relayRefreshing = true
         defer { relayRefreshing = false }
-        repeat {
-            relayRefreshAgain = false
-            try await refreshRelayOnce(api: api, session: session)
-        } while relayRefreshAgain && isOpen(session) && !pauseSync
-    }
-
-    private func refreshRelayOnce(api: API, session: StoredSession) async throws {
         do {
-            for id in relay.outbox.map(\.id) {
-                guard isOpen(session) else { return }
-                // Discarded, changed or refused while an earlier one was sent.
-                guard let queued = relay.outbox.first(where: { $0.id == id }), queued.refused == nil else { continue }
+            for queued in relay.outbox where queued.refused == nil {
                 let photo: Data?
                 if let file = queued.photo {
                     photo = await PhotoStore.dataAsync(file)
                 } else {
                     photo = nil
                 }
-                guard isOpen(session), relay.outbox.contains(queued) else { continue }
                 if queued.photo != nil, photo == nil {
                     try updateOutbox(for: session) { $0.mark(queued.id, refused: "photo_missing") }
                     continue
@@ -183,7 +168,6 @@ extension AppModel {
                 cursor = page.cursor
                 if page.events.count < 200 { break }
             }
-            guard isOpen(session) else { return }
             let hasNewEvents = pages.contains { !$0.events.isEmpty } || cursor > relay.cursor
             let topologyChanged = !Self.sameHostTopology(relay.hosts, hosts)
             let live = Set(state.workspace.projects?.map(\.id) ?? [])
@@ -224,16 +208,14 @@ extension AppModel {
     func refreshRelay() async {
         guard let session, !pauseSync, let api = try? API(session.endpoint.absoluteString) else { return }
         do {
-            // By itself, so leaving the conversation doesn't cancel it and look like a lost connection.
-            try await Task { try await refreshRelay(api: api, session: session) }.value
-            guard isOpen(session), !pauseSync else { return }
+            try await refreshRelay(api: api, session: session)
             connected = true
             // A question can expire between changes.
             countWaiting()
         } catch PartRunError.unauthorized {
             await sync()
         } catch {
-            if isOpen(session) { connected = false }
+            connected = false
         }
     }
 

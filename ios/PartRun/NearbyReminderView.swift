@@ -125,21 +125,7 @@ extension AppModel {
 
     /// Notices a reminder iOS has shown, then arms again when there is something to buy and the cooldown is over.
     func updateReminder() async {
-        guard !reminderUpdating else {
-            reminderUpdateAgain = true
-            return
-        }
-        reminderUpdating = true
-        defer { reminderUpdating = false }
-        repeat {
-            reminderUpdateAgain = false
-            await updateReminderOnce()
-        } while reminderUpdateAgain
-    }
-
-    private func updateReminderOnce() async {
         guard let session, let reminders, var reminder = state.reminder else { return }
-        let started = reminder
         let shop = shops.first { $0.id == reminder.shopID }
         guard shop != nil || state.workspace.shops == nil else {
             // The shop was deleted.
@@ -166,13 +152,7 @@ extension AppModel {
                 reminder.armedAt = nil
             }
         }
-        // Turned off, moved to another shop or signed out meanwhile: iOS must not keep watching for the old one.
-        guard self.session?.cacheKey == session.cacheKey, state.reminder == started else {
-            reminders.disarm()
-            reminderUpdateAgain = true
-            return
-        }
-        guard reminder != started else { return }
+        guard reminder != state.reminder, state.reminder?.shopID == reminder.shopID else { return }
         var next = state
         next.reminder = reminder
         try? replace(next, for: session)
