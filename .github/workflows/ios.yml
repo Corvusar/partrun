@@ -39,10 +39,142 @@ jobs:
           path: out
           retention-days: 7
 
-  compile:
-    runs-on: xcode-27
-    timeout-minutes: 30
+  # Short jobs, so losing one Mac costs one part of the results. Each saves its own.
+  test:
+    # An IPA to try by hand first, with the tests to follow in a later push.
+    if: ${{ !contains(github.event.head_commit.message, '[ipa]') }}
+    name: ${{ matrix.part }}
+    # Since image 20261216 a booted simulator overloads the xcode-27 Macs for good, so tests run on
+    # iOS 26.5 here until that is fixed: https://github.com/actions/runner-images/issues/15553
+    runs-on: macos-26
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      # GitHub drops a job that waits about fifteen minutes for a Mac, so only two wait at once.
+      max-parallel: 2
+      matrix:
+        include:
+          - part: inventory
+            device: iPhone 17
+            tests: testUseStockAndInventory testTagsAndPrices testInstallAndPutBack testStockFirstAndBorrow testBuildPrintAndAssemble testPrintedPartsWithoutAPlan testBuildModel testStorage testModelsOfTwoAccounts
+          - part: iphone-17
+            device: iPhone 17
+            tests: testScreensInLight testScreensWithLargeText
+          - part: iphone-17-pro-max
+            device: iPhone 17 Pro Max
+            tests: testScreensInLight testScreensWithLargeText
+          - part: iphone-17e
+            device: iPhone 17e
+            dark: "1"
+            tests: testScreensInDark testScreensWithLargeText
+          - part: account
+            device: iPhone 17
+            tests: testReplaceRecoveryKey testUnsentPurchaseAfterKeyReplacedElsewhere testReplacedKeyWhenTheAnswerIsLost testConnectComputer testMessagesFromAgentTab testSignOutWhileTheConversationLoads
+          - part: ledger
+            device: iPhone 17
+            tests: testBOMConflict testOfflineRevisionAndPartSwap testPurchaseDuringSlowSync testProjectOfflineCreationAndStock testPurchaseUndoOfflineAndRecovery testProjectDeletedElsewhere testExpeditionNextStop testEmptyRunScopes testScopedPurchaseAndCounter testLargeOrderAndLongCode
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DATABASE_URL: postgresql://localhost/partrun_test_ui
+      PARTRUN_SAMPLE_DATA: "1"
+      # Every test makes its own accounts, from one simulator.
+      PARTRUN_ACCOUNTS_PER_DEVICE: "1000"
+      PARTRUN_ACCOUNTS_PER_DAY: "1000"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - uses: actions/checkout@v7
-      - run: HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
-      - run: xcodebuild -version && tools/ios.sh build-tests 'generic/platform=iOS Simulator'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the tests
+        # Before the simulator starts, because its first minutes take the whole Mac.
+        timeout-minutes: 15
+        run: |
+          mkdir -p out
+          brew install -q xcodegen postgresql@17
+          id=$(xcrun simctl create "PartRun" "${{ matrix.device }}" com.apple.CoreSimulator.SimRuntime.iOS-26-5)
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+          tools/ios.sh build-tests "platform=iOS Simulator,id=$id" 2>&1 | tee out/build.log
+      - name: Disposable server
+        run: |
+          export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
+          initdb -D "$RUNNER_TEMP/pg" --auth=trust >/dev/null
+          pg_ctl -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -w start
+          createdb partrun_test_ui
+          pip install -q -r server/requirements.txt
+          cd server
+          nohup python -m uvicorn main:app --port 18771 > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:18771/health
+          nohup python -m uvicorn --app-dir ../tools slow_server:app --port 18772 > "$RUNNER_TEMP/slow.log" 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:18772/health
+      - name: Simulator
+        timeout-minutes: 25
+        run: |
+          xcrun simctl bootstatus "$SIMULATOR" -b
+          if [ -n "${{ matrix.dark }}" ]; then xcrun simctl ui "$SIMULATOR" appearance dark; fi
+          # A new simulator keeps the Mac busy for about ten minutes, and tests time out meanwhile.
+          for _ in $(seq 60); do
+            load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+            echo "$(date +%T) load $load" | tee -a out/load.log
+            [ "$load" -ge 12 ] || break
+            sleep 15
+          done
+      - name: Tests
+        # Shorter than the job, so a hang still leaves time to save the results.
+        timeout-minutes: 50
+        env:
+          TEST_RUNNER_PARTRUN_SERVER: http://localhost:18771
+          TEST_RUNNER_PARTRUN_SLOW_SERVER: http://localhost:18772
+          TEST_RUNNER_PARTRUN_DARK: ${{ matrix.dark }}
+        run: |
+          only=()
+          for name in ${{ matrix.tests }}; do only+=("-only-testing:PartRunUITests/PartRunUITests/$name"); done
+          tools/ios.sh test "platform=iOS Simulator,id=$SIMULATOR" "${only[@]}" \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 2>&1 | tee out/test.log
+      - name: Screenshots
+        if: always()
+        timeout-minutes: 10
+        run: |
+          mkdir -p out/shots
+          for result in .build/ios/test.*/PartRun.xcresult; do
+            [ -d "$result" ] || continue
+            xcrun xcresulttool export attachments --path "$result" --output-path "out/shots/$(basename "$(dirname "$result")")" ||
+              echo "No screenshots in an unfinished result" | tee -a out/test.log
+          done
+          # Smaller copies are enough to judge a layout.
+          find out/shots -name '*.png' -exec sips -Z 1000 {} \; >/dev/null || true
+          # GitHub refuses files over 100 MB, and one refused recording loses every result.
+          find out/shots -name '*.mp4' | while read -r video; do
+            if avconvert --source "$video" --output "$video.small.mp4" --preset Preset640x480 </dev/null >/dev/null; then
+              mv "$video.small.mp4" "$video"
+            fi
+          done
+          find out/shots -size +90M -print -delete
+          tail -1000 "$RUNNER_TEMP/server.log" > out/server.log || true
+          tail -100 "$RUNNER_TEMP/slow.log" > out/slow.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.part }}
+          path: out
+          retention-days: 7
+
+  # One throwaway commit, replaced on every run, for reading results over plain Git.
+  publish:
+    needs: [build, test]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - run: |
+          mkdir -p results && cd results
+          git init -q --object-format=sha256 -b results
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "$GITHUB_SHA build=${{ needs.build.result }} test=${{ needs.test.result }}" > RUN
+          git add -A && git commit -qm "iOS results for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" results:ci/ios-results
