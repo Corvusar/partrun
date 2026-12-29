@@ -1,3 +1,7 @@
+<p align="center">
+  <img alt="PartRun icon: a glass ball bearing with the PR monogram on its cap" src="docs/images/icon.png" width="160">
+</p>
+
 <h1 align="center">PartRun</h1>
 
 <p align="center">
