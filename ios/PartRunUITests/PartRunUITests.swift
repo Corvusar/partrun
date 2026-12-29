@@ -1665,7 +1665,8 @@ private final class Fixture {
         let id = try XCTUnwrap(listed.first { $0["name"] as? String == name }?["id"] as? String)
         let on = try await call("PATCH", "computers/" + id, ["messages": true], token: token ?? "").0
         XCTAssertEqual(on, 204)
-        return try XCTUnwrap(try await call("POST", "computers/messages", [:], token: computer).1["token"] as? String)
+        let messages = try await call("POST", "computers/messages", [:], token: computer).1
+        return try XCTUnwrap(messages["token"] as? String)
     }
 
     func send(message text: String, to project: String) async throws -> Int {
