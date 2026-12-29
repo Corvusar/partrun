@@ -190,6 +190,46 @@ jobs:
       - store_artifacts:
           path: results.zip
 
+  # Every appearance of the app icon from Apple's own renderer, and a build that has to pick it up.
+  icon:
+    macos:
+      xcode: 27.3.0
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Render
+          command: |
+            mkdir -p out
+            tool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+            "$tool" --help > out/help.txt 2>&1 || true
+            cp -R "$(xcode-select -p)/Library/Xcode/Templates/File Templates/MultiPlatform/Resource/Icon Composer Icon.xctemplate" out/template || true
+            for look in Default Dark TintedLight TintedDark ClearLight ClearDark; do
+              for size in 1024 60; do
+                "$tool" ios/PartRun/AppIcon.icon --export-image --output-file "$PWD/out/$look-$size.png" --platform iOS --rendition $look \
+                  --width $size --height $size --scale 1 >> out/render.log 2>&1 || echo "$look $size failed"
+              done
+            done
+            tail -5 out/render.log; ls out
+      - run:
+          name: Build
+          command: |
+            brew install -q xcodegen; xcodegen --version
+            xcodegen generate --spec ios/project.yml --project ios
+            grep AppIcon ios/PartRun.xcodeproj/project.pbxproj
+            xcodebuild -quiet -project ios/PartRun.xcodeproj -scheme PartRun -destination "generic/platform=iOS" \
+              -derivedDataPath .build/dd build CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/build.log | grep -E "error|warning.*[Ii]con" || true
+            app=.build/dd/Build/Products/Debug-iphoneos/PartRun.app; ls "$app"
+            plutil -p "$app/Info.plist" | grep -A12 CFBundleIcons
+            xcrun assetutil --info "$app/Assets.car" > out/assets.json; grep -c AppIcon out/assets.json
+            cp "$app"/AppIcon*.png out/ || true
+      - run:
+          name: Save
+          when: always
+          command: zip -qr results.zip out
+      - store_artifacts:
+          path: results.zip
+
   # Pictures of one project, encrypted here because these pages are public. SHOWCASE_KEY is a project variable.
   showcase:
     macos:
@@ -258,6 +298,10 @@ jobs:
           destination: PartRun.ipa
 
 workflows:
+  icon:
+    when:
+      equal: [icon, << pipeline.parameters.run >>]
+    jobs: [icon]
   races:
     when:
       equal: [races, << pipeline.parameters.run >>]
