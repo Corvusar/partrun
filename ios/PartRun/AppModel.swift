@@ -81,6 +81,11 @@ final class AppModel {
     @ObservationIgnored private var hold: Task<Void, Never>?
     /// One relay refresh at a time. The conversation polls while the ledger syncs.
     @ObservationIgnored var relayRefreshing = false
+    /// Someone asked for a refresh while one was running, such as for a message written meanwhile.
+    @ObservationIgnored var relayRefreshAgain = false
+    /// One update of the nearby reminder at a time, and whether something changed during it.
+    @ObservationIgnored var reminderUpdating = false
+    @ObservationIgnored var reminderUpdateAgain = false
     /// The model last opened, so going back to it is instant.
     @ObservationIgnored var loadedModel: LoadedModel?
     /// 3D models saved on this iPhone, by SHA-256, with their size.
@@ -88,6 +93,7 @@ final class AppModel {
     /// What the server keeps, once the Storage page has asked.
     var storage: ServerStorage?
     @ObservationIgnored var keepingModels = false
+    @ObservationIgnored var keepModelsAgain = false
     /// The nearby reminder. Previews have none.
     @ObservationIgnored private(set) var reminders: ReminderCenter?
     /// A stop to open, from a tapped reminder.
@@ -225,6 +231,10 @@ final class AppModel {
             try database.adopt(account: newSession.accountID, as: newSession.cacheKey)
             let cached = try database.load(newSession.cacheKey)
             keep(newSession)
+            // An ended session leaves these behind, and the next account may be another one.
+            storage = nil
+            savedModels = [:]
+            loadedModel = nil
             UserDefaults.standard.set(api.endpoint.absoluteString, forKey: "lastServer")
             state = cached
             recovery = login.recoveryKey.map { Recovery(key: $0) }
@@ -451,7 +461,11 @@ final class AppModel {
         return state.workspace.parts.filter { $0.id == partID }.flatMap(\.requirements).first { $0.lineID == id }
     }
 
-    func sync() async {
+    /// Runs on by itself: the view that asked can go away, and its cancellation must not look like a lost connection
+    /// or stop what others are waiting for.
+    func sync() async { await Task { await syncNow() }.value }
+
+    private func syncNow() async {
         // The running sync may be past the point where it would notice what this one is for,
         // such as a purchase whose undo time just ended.
         guard !syncing else {
@@ -587,7 +601,13 @@ final class AppModel {
 
     func clearError() { error = nil }
 
+    /// Whether this work still belongs to the open session. It may have ended while a request was under way.
+    func isOpen(_ session: StoredSession) -> Bool { self.session?.token == session.token }
+
+    /// Refuses to write for an account that is no longer open. `next` was made from the state on screen, so it would
+    /// replace the closed account's saved purchases with nothing, or with another account's.
     func replace(_ next: OfflineState, for session: StoredSession) throws {
+        guard self.session?.cacheKey == session.cacheKey else { throw PartRunError.unauthorized }
         guard let database else { throw PartRunError.storage }
         try database.save(next, key: session.cacheKey)
         state = next
@@ -596,6 +616,7 @@ final class AppModel {
     /// Persists non-critical background sync updates off the main actor.
     func replace(_ next: OfflineState, for session: StoredSession, deferred: Bool) {
         if deferred {
+            guard self.session?.cacheKey == session.cacheKey else { return }
             database?.saveInBackground(next, key: session.cacheKey)
             state = next
         } else {

@@ -930,35 +930,42 @@ final class PartRunUITests: XCTestCase {
         app.launchArguments += ["-lastServer", slow]
         app.launch()
         signIn(key)
-        // Scrolled to the end now, so signing out later takes only two taps.
-        tab("Settings").tap()
-        let out = app.buttons["Sign out"].firstMatch
-        for _ in 0..<4 where !(out.exists && out.isHittable) { app.swipeUp() }
         tab("Agent").tap()
         XCTAssertTrue(app.staticTexts["Robot V2"].firstMatch.waitForExistence(timeout: 25))
         app.staticTexts["Robot V2"].firstMatch.tap()
         let message = app.textFields["Message"].firstMatch.exists ? app.textFields["Message"].firstMatch : app.textViews.firstMatch
         XCTAssertTrue(message.waitForExistence(timeout: 10))
-        // The thread changes before this iPhone hears of it, so the server refuses the message and it stays here.
-        try await bind("second-thread")
         message.tap()
         message.typeText("Kept here")
+        // Right after one answer, so the message goes out by itself and not with the next reading of the thread.
+        // The thread changes before this iPhone hears of it, so the server refuses the message and it stays here.
+        try await relayAnswers("quick", on: slow)
+        try await relayAnswers("next", on: slow)
+        try await bind("second-thread")
+        try await relayAnswers("hold", on: slow)
         app.buttons["Send"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Not sent"].firstMatch.waitForExistence(timeout: 30))
-        // Something new for the next answer to bring, after this account is closed.
-        let sent = try await fixture.send(message: "From another phone", to: robot)
-        XCTAssertEqual(sent, 201)
         // The keyboard covers the tabs until the conversation is closed.
         app.buttons["BackButton"].firstMatch.tap()
         signOut()
         XCTAssertTrue(app.buttons["I have a recovery key"].waitForExistence(timeout: 20))
-        try await Task.sleep(for: .seconds(10))
+        // The answer was made for the open account and arrives now, with the changed thread to save.
+        try await relayAnswers("release", on: slow)
+        try await Task.sleep(for: .seconds(3))
         recover(key: key)
         tab("Agent").tap()
         XCTAssertTrue(app.staticTexts["Robot V2"].firstMatch.waitForExistence(timeout: 25))
         app.staticTexts["Robot V2"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Kept here"].firstMatch.waitForExistence(timeout: 20))
         capture("unsent-after-sign-out")
+    }
+
+    /// Takes over when tools/slow_server.py answers the relay.
+    private func relayAnswers(_ command: String, on server: String) async throws {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: server + "/test/relay/" + command)))
+        request.httpMethod = "POST"
+        let (_, response) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 204)
     }
 
     /// A new line reserves free stock by default, and a project with nothing free borrows from another.
@@ -1669,10 +1676,6 @@ private final class Fixture {
         XCTAssertEqual(on, 204)
         let messages = try await call("POST", "computers/messages", [:], token: computer).1
         return try XCTUnwrap(messages["token"] as? String)
-    }
-
-    func send(message text: String, to project: String) async throws -> Int {
-        try await call("POST", "messages", ["id": UUID().uuidString, "projectID": project, "text": text], token: token ?? "").0
     }
 
     private func list(_ path: String) async throws -> [[String: Any]] {

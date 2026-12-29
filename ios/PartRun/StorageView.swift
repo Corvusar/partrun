@@ -61,22 +61,34 @@ extension AppModel {
     /// Saves every model on this iPhone, and tells the server which ones are here. Only those may make room there.
     func keepModels() async {
         await listModels()
-        guard takesStorage, !keepingModels, let session, let api = try? API(session.endpoint.absoluteString) else { return }
-        let account = session.accountID
+        guard !keepingModels else {
+            keepModelsAgain = true
+            return
+        }
         keepingModels = true
         defer { keepingModels = false }
+        repeat {
+            keepModelsAgain = false
+            await keepModelsOnce()
+        } while keepModelsAgain
+    }
+
+    private func keepModelsOnce() async {
+        guard takesStorage, let session, let api = try? API(session.endpoint.absoluteString) else { return }
+        let account = session.accountID
         for build in builds {
             guard self.session?.token == session.token, !pauseSync else { return }
             guard let item = build.model else { continue }
             let sha = item.sha256
             do {
-                if savedModels[sha] != nil {
-                    if item.kept != true { try await api.keep(model: sha, project: build.projectID, true, token: session.token) }
-                } else if let told = droppedModels(account)[sha] {
+                // First, because a deleted copy can still be on its way out.
+                if let told = droppedModels(account)[sha] {
                     if !told {
                         try await api.keep(model: sha, project: build.projectID, false, token: session.token)
                         setDropped(sha, true, account: account)
                     }
+                } else if savedModels[sha] != nil {
+                    if item.kept != true { try await api.keep(model: sha, project: build.projectID, true, token: session.token) }
                 } else if item.stored == true {
                     let data = try await api.model(project: build.projectID, token: session.token, quietly: true)
                     // Replaced since the last sync. The next one brings the new hash.
@@ -106,7 +118,8 @@ extension AppModel {
         await listModels()
         guard let session, let api = try? API(session.endpoint.absoluteString) else { return "error.session" }
         do {
-            storage = try await api.storage(token: session.token)
+            let found = try await api.storage(token: session.token)
+            if isOpen(session) { storage = found }
             return nil
         } catch {
             return Self.storageMessage(error)
@@ -130,8 +143,10 @@ extension AppModel {
         guard let account = session?.accountID else { return }
         for sha in shas { setDropped(sha, false, account: account) }
         if let loadedModel, shas.contains(loadedModel.sha) { self.loadedModel = nil }
+        // The server hears first when it can. Until then it may drop its own copy to make room, counting on this one.
+        if connected { await keepModels() }
         await ModelFiles.delete(shas, account: account)
-        // Tells the server, so it no longer counts on the copy that was here.
+        // Offline before: the server hears with the next sync.
         await keepModels()
     }
 
