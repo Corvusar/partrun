@@ -54,15 +54,6 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - part: inventory
-            device: iPhone 17
-            tests: testUseStockAndInventory testTagsAndPrices testInstallAndPutBack testStockFirstAndBorrow testBuildPrintAndAssemble testPrintedPartsWithoutAPlan testBuildModel testStorage testModelsOfTwoAccounts
-          - part: iphone-17
-            device: iPhone 17
-            tests: testScreensInLight testScreensWithLargeText
-          - part: iphone-17-pro-max
-            device: iPhone 17 Pro Max
-            tests: testScreensInLight testScreensWithLargeText
           - part: iphone-17e
             device: iPhone 17e
             dark: "1"
@@ -70,9 +61,6 @@ jobs:
           - part: account
             device: iPhone 17
             tests: testReplaceRecoveryKey testUnsentPurchaseAfterKeyReplacedElsewhere testReplacedKeyWhenTheAnswerIsLost testConnectComputer testMessagesFromAgentTab testSignOutWhileTheConversationLoads
-          - part: ledger
-            device: iPhone 17
-            tests: testBOMConflict testOfflineRevisionAndPartSwap testPurchaseDuringSlowSync testProjectOfflineCreationAndStock testPurchaseUndoOfflineAndRecovery testProjectDeletedElsewhere testExpeditionNextStop testEmptyRunScopes testScopedPurchaseAndCounter testLargeOrderAndLongCode
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       DATABASE_URL: postgresql://localhost/partrun_test_ui

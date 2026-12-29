@@ -486,6 +486,14 @@ def run(origin, home):
     http("POST", "messages", {"id": str(uuid4()), "projectID": robot, "text": "x"}, bom_token, 403)
     start()
     reach(message("Connected with one code")["id"], "completed")
+    assert "already running" in cli("bridge", "run", code=1)
+    # What changes on this computer while the relay runs counts from the next message.
+    cli("bridge", "allow", str(checkout), "--remove")
+    reach(message("Not in there any more")["id"], "failed")
+    cli("bridge", "allow", str(checkout))
+    cli("bridge", "bind", ROBOT, "--thread", "thr-rover-0002", "--checkout", str(checkout))
+    reach(message("In the other thread")["id"], "completed")
+    cli("bridge", "bind", ROBOT, "--thread", "thr-rover-0001", "--checkout", str(checkout))
     assert reader()["online"]
     # Renewing the computer's access leaves the running relay and its thread alone.
     cli("login", http("POST", "computers/code", token=engineer, status=201)["code"], "--server", origin,

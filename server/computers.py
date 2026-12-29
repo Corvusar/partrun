@@ -54,6 +54,8 @@ def host_of(connection, account, computer):
 
 def disconnect(connection, account, computer):
     """Ends everything the computer can do. Also takes a workstation paired with its own code, by its host ID."""
+    # Collecting access to messages takes this lock too, so it can't slip in behind.
+    lock_account(connection, account)
     host = host_of(connection, account, computer)
     if host:
         revoke(connection, account, host["id"])

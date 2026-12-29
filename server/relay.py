@@ -84,7 +84,14 @@ async def listen():
             await asyncio.sleep(2)
 
 
+# Any two-part key works, as long as nothing else locks with the same first part.
+FEED = "738527403, hashtext(%s::text)"
+
+
 def record(connection, account, binding, message, kind, body, event_id=None):
+    # An event's number is given out before its transaction ends, so a later number can become visible first.
+    # Writers share this lock, and a reader waits for the ones still under way instead of reading past them.
+    connection.execute(f"SELECT pg_advisory_xact_lock_shared({FEED})", (account,))
     connection.execute("""INSERT INTO relay_events (account_id, event_id, binding_id, message_id, kind, body)
         VALUES (%s, %s, %s, %s, %s, %s)""", (account, event_id or uuid4(), binding, message, kind, Jsonb(body)))
 
@@ -300,7 +307,7 @@ def unbind(connection, account, binding_id, host_id, reason):
 
 def unbind_project(connection, account, project_id):
     row = connection.execute("""SELECT id, host_id FROM bindings WHERE account_id = %s AND project_id = %s
-        AND removed_at IS NULL FOR UPDATE""", (account, project_id)).fetchone()
+        AND removed_at IS NULL FOR NO KEY UPDATE""", (account, project_id)).fetchone()
     if row:
         unbind(connection, account, row["id"], row["host_id"], "project_deleted")
 
@@ -319,7 +326,8 @@ def bind(body: BindBody, host: HostAuth):
         # Revoked since this request was let in. A binding made now would keep the project from any other computer.
         if not connection.execute("SELECT 1 FROM hosts WHERE id = %s AND revoked_at IS NULL FOR SHARE", (host.id,)).fetchone():
             raise HTTPException(401, "unauthorized")
-        if not connection.execute("SELECT 1 FROM projects WHERE account_id = %s AND id = %s AND deleted_at IS NULL",
+        # Shared locks on what a change depends on. Whoever is ending it finishes first, or sees this change.
+        if not connection.execute("SELECT 1 FROM projects WHERE account_id = %s AND id = %s AND deleted_at IS NULL FOR SHARE",
                                   (host.account, body.projectID)).fetchone():
             raise HTTPException(404, "record_missing")
         current = connection.execute("""SELECT id, host_id, thread_id, agent FROM bindings
@@ -342,7 +350,7 @@ def bind(body: BindBody, host: HostAuth):
 @router.delete("/v1/bridge/bindings/{binding_id}", status_code=204)
 def host_unbind(binding_id: UUID, host: HostAuth):
     with database() as connection:
-        if not connection.execute("SELECT 1 FROM bindings WHERE id = %s AND host_id = %s AND removed_at IS NULL FOR UPDATE",
+        if not connection.execute("SELECT 1 FROM bindings WHERE id = %s AND host_id = %s AND removed_at IS NULL FOR NO KEY UPDATE",
                                   (binding_id, host.id)).fetchone():
             raise HTTPException(404, "record_missing")
         unbind(connection, host.account, binding_id, host.id, "unbound")
@@ -353,7 +361,7 @@ def host_unbind(binding_id: UUID, host: HostAuth):
 def engineer_unbind(binding_id: UUID, auth: Engineer):
     with database() as connection:
         row = connection.execute("""SELECT host_id FROM bindings WHERE id = %s AND account_id = %s
-            AND removed_at IS NULL FOR UPDATE""", (binding_id, auth.account)).fetchone()
+            AND removed_at IS NULL FOR NO KEY UPDATE""", (binding_id, auth.account)).fetchone()
         if not row:
             raise HTTPException(404, "record_missing")
         unbind(connection, auth.account, binding_id, row["host_id"], "unbound")
@@ -398,7 +406,7 @@ def send_message(body: MessageBody, auth: Engineer):
                 raise HTTPException(409, "id_reused")
         else:
             binding = connection.execute("""SELECT id, host_id FROM bindings WHERE account_id = %s
-                AND project_id = %s AND removed_at IS NULL""", (auth.account, body.projectID)).fetchone()
+                AND project_id = %s AND removed_at IS NULL FOR SHARE""", (auth.account, body.projectID)).fetchone()
             if not binding:
                 raise HTTPException(409, "not_bound")
             if body.bindingID and body.bindingID != binding["id"]:
@@ -428,6 +436,9 @@ def list_messages(auth: Engineer, project: UUID, limit: Annotated[int, Query(ge=
 
 def engineer_move(auth, message_id, allowed, change):
     with database() as connection:
+        # The thread first, in the order unbinding and revoking lock them.
+        connection.execute("""SELECT 1 FROM bindings WHERE id = (SELECT binding_id FROM relay_messages
+            WHERE account_id = %s AND id = %s) FOR SHARE""", (auth.account, message_id))
         row = connection.execute("""SELECT m.state, m.attempt, m.binding_id, b.host_id, b.removed_at
             FROM relay_messages m JOIN bindings b ON b.id = m.binding_id
             WHERE m.account_id = %s AND m.id = %s FOR UPDATE OF m""", (auth.account, message_id)).fetchone()
@@ -515,6 +526,7 @@ def relay_feed(auth: Engineer, after: Annotated[int | None, Query(ge=0, le=2**63
                limit: Annotated[int, Query(ge=1, le=200)] = 100):
     """Transcript events in order. Without `after`, only the current cursor, to follow from now on."""
     with database() as connection:
+        connection.execute(f"SELECT pg_advisory_xact_lock({FEED})", (auth.account,))
         if after is None:
             row = connection.execute("SELECT COALESCE(max(seq), 0) AS seq FROM relay_events WHERE account_id = %s",
                                      (auth.account,)).fetchone()
